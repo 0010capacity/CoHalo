@@ -230,7 +230,21 @@
     "archiving": "보관 중...",
     "already_archived": "이미 보관됨",
     "archive_company": "회사 보관",
-    "failed_to_archive": "회사 보관 실패"
+    "failed_to_archive": "회사 보관 실패",
+    "delete_desc": "이 회사와 모든 데이터를 영구 삭제합니다. 이 작업은 취소할 수 없습니다.",
+    "delete_confirm": "\"{{name}}\" 회사와 모든 데이터를 영구 삭제하시겠습니까? 이 작업은 취소할 수 없습니다!",
+    "deleting": "삭제 중...",
+    "delete_company": "영구 삭제",
+    "failed_to_delete": "회사 삭제 실패",
+    "restore_desc": "이 회사는 보관되어 있습니다. 복원하여 다시 표시하세요.",
+    "restoring": "복원 중...",
+    "restore_company": "회사 복원",
+    "failed_to_restore": "회사 복원 실패",
+    "restore_confirm": "\"{{name}}\" 회사를 복원하시겠습니까?",
+    "permanent_delete": "영구 삭제",
+    "archived_companies": "보관된 회사",
+    "no_archived_companies": "보관된 회사가 없습니다.",
+    "restore": "복원"
   },
   "org": {
     "title": "조직",
@@ -358,6 +372,38 @@
     "cost_summary": "비용 요약",
     "no_cost_data": "아직 비용 데이터가 없습니다.",
     "properties": "속성"
+  },
+  "chat": {
+    "title": "비서",
+    "select_company": "채팅을 시작하려면 회사를 선택하세요."
+  },
+  "meetings": {
+    "title": "미팅",
+    "new": "새 미팅",
+    "sync": "동기",
+    "async": "비동기",
+    "filter": {
+      "all": "전체",
+      "active": "활성",
+      "sync": "동기",
+      "async": "비동기"
+    },
+    "empty": "미팅이 없습니다",
+    "select": "미팅을 선택하세요",
+    "create_title": "미팅 생성",
+    "create": "생성",
+    "create_error": "미팅 생성 실패",
+    "title_required": "제목이 필요합니다",
+    "agents_required": "최소 한 명의 에이전트가 필요합니다",
+    "label_title": "제목",
+    "title_placeholder": "미팅 제목",
+    "label_type": "유형",
+    "sync_label": "동기식",
+    "async_label": "비동기식",
+    "sync_desc": "모든 참여자와 실시간 미팅",
+    "async_desc": "응답이 지연되는 미팅",
+    "label_agents": "참여자",
+    "select_company": "미팅을 보려면 회사를 선택하세요."
   },
   "agent_detail": {
     "not_found": "에이전트를 찾을 수 없습니다",

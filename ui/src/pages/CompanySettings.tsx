@@ -157,6 +157,37 @@ export function CompanySettings() {
     }
   });
 
+  const restoreMutation = useMutation({
+    mutationFn: ({ companyId }: { companyId: string }) =>
+      companiesApi.restore(companyId),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.companies.all
+      });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: ({
+      companyId,
+      nextCompanyId
+    }: {
+      companyId: string;
+      nextCompanyId: string | null;
+    }) => companiesApi.remove(companyId).then(() => ({ nextCompanyId })),
+    onSuccess: async ({ nextCompanyId }) => {
+      if (nextCompanyId) {
+        setSelectedCompanyId(nextCompanyId);
+      }
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.companies.all
+      });
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.companies.stats
+      });
+    },
+  });
+
   useEffect(() => {
     setBreadcrumbs([
       { label: selectedCompany?.name ?? t("settings.company"), href: "/dashboard" },
@@ -387,51 +418,169 @@ export function CompanySettings() {
           {t("settings.danger_zone")}
         </div>
         <div className="space-y-3 rounded-md border border-destructive/40 bg-destructive/5 px-4 py-4">
-          <p className="text-sm text-muted-foreground">
-            {t("settings.archive_desc")}
-          </p>
-          <div className="flex items-center gap-2">
-            <Button
-              size="sm"
-              variant="destructive"
-              disabled={
-                archiveMutation.isPending ||
-                selectedCompany.status === "archived"
-              }
-              onClick={() => {
-                if (!selectedCompanyId) return;
-                const confirmed = window.confirm(
-                  t("settings.archive_confirm", { name: selectedCompany.name })
-                );
-                if (!confirmed) return;
-                const nextCompanyId =
-                  companies.find(
-                    (company) =>
-                      company.id !== selectedCompanyId &&
-                      company.status !== "archived"
-                  )?.id ?? null;
-                archiveMutation.mutate({
-                  companyId: selectedCompanyId,
-                  nextCompanyId
-                });
-              }}
-            >
-              {archiveMutation.isPending
-                ? t("settings.archiving")
-                : selectedCompany.status === "archived"
-                ? t("settings.already_archived")
-                : t("settings.archive_company")}
-            </Button>
-            {archiveMutation.isError && (
-              <span className="text-xs text-destructive">
-                {archiveMutation.error instanceof Error
-                  ? archiveMutation.error.message
-                  : t("settings.failed_to_archive")}
-              </span>
-            )}
+          {selectedCompany.status === "archived" ? (
+            <>
+              <p className="text-sm text-muted-foreground">
+                {t("settings.restore_desc")}
+              </p>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={restoreMutation.isPending}
+                  onClick={() => {
+                    if (!selectedCompanyId) return;
+                    const confirmed = window.confirm(
+                      t("settings.restore_confirm", { name: selectedCompany.name })
+                    );
+                    if (!confirmed) return;
+                    restoreMutation.mutate({ companyId: selectedCompanyId });
+                  }}
+                >
+                  {restoreMutation.isPending
+                    ? t("settings.restoring")
+                    : t("settings.restore_company")}
+                </Button>
+                {restoreMutation.isError && (
+                  <span className="text-xs text-destructive">
+                    {restoreMutation.error instanceof Error
+                      ? restoreMutation.error.message
+                      : t("settings.failed_to_restore")}
+                  </span>
+                )}
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="text-sm text-muted-foreground">
+                {t("settings.archive_desc")}
+              </p>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  disabled={archiveMutation.isPending}
+                  onClick={() => {
+                    if (!selectedCompanyId) return;
+                    const confirmed = window.confirm(
+                      t("settings.archive_confirm", { name: selectedCompany.name })
+                    );
+                    if (!confirmed) return;
+                    const nextCompanyId =
+                      companies.find(
+                        (company) =>
+                          company.id !== selectedCompanyId &&
+                          company.status !== "archived"
+                      )?.id ?? null;
+                    archiveMutation.mutate({
+                      companyId: selectedCompanyId,
+                      nextCompanyId
+                    });
+                  }}
+                >
+                  {archiveMutation.isPending
+                    ? t("settings.archiving")
+                    : t("settings.archive_company")}
+                </Button>
+                {archiveMutation.isError && (
+                  <span className="text-xs text-destructive">
+                    {archiveMutation.error instanceof Error
+                      ? archiveMutation.error.message
+                      : t("settings.failed_to_archive")}
+                  </span>
+                )}
+              </div>
+            </>
+          )}
+          <div className="border-t border-destructive/20 my-4 pt-3">
+            <p className="text-sm text-destructive font-medium">
+              {t("settings.permanent_delete")}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {t("settings.delete_desc")}
+            </p>
+            <div className="mt-2">
+              <Button
+                size="sm"
+                variant="destructive"
+                disabled={deleteMutation.isPending}
+                onClick={() => {
+                  if (!selectedCompanyId) return;
+                  const confirmed = window.confirm(
+                    t("settings.delete_confirm", { name: selectedCompany.name })
+                  );
+                  if (!confirmed) return;
+                  const nextCompanyId =
+                    companies.find(
+                      (company) =>
+                        company.id !== selectedCompanyId &&
+                        company.status !== "archived"
+                    )?.id ?? null;
+                  deleteMutation.mutate({
+                    companyId: selectedCompanyId,
+                    nextCompanyId
+                  });
+                }}
+              >
+                {deleteMutation.isPending
+                  ? t("settings.deleting")
+                  : t("settings.delete_company")}
+              </Button>
+              {deleteMutation.isError && (
+                <span className="text-xs text-destructive ml-2">
+                  {deleteMutation.error instanceof Error
+                    ? deleteMutation.error.message
+                    : t("settings.failed_to_delete")}
+                </span>
+              )}
+            </div>
           </div>
         </div>
       </div>
+
+      {/* Archived Companies */}
+      {(() => {
+        const archivedCompanies = companies.filter(
+          (company) => company.status === "archived"
+        );
+        if (archivedCompanies.length === 0) return null;
+        return (
+          <div className="space-y-4">
+            <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+              {t("settings.archived_companies")}
+            </div>
+            <div className="space-y-2 rounded-md border border-border px-4 py-4">
+              {archivedCompanies.map((company) => (
+                <div
+                  key={company.id}
+                  className="flex items-center justify-between py-1.5"
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="h-2 w-2 rounded-full bg-neutral-400" />
+                    <span className="text-sm">{company.name}</span>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={restoreMutation.isPending}
+                    onClick={() => {
+                      const confirmed = window.confirm(
+                        t("settings.restore_confirm", { name: company.name })
+                      );
+                      if (!confirmed) return;
+                      restoreMutation.mutate({ companyId: company.id });
+                    }}
+                  >
+                    {restoreMutation.isPending
+                      ? t("settings.restoring")
+                      : t("settings.restore")}
+                  </Button>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
