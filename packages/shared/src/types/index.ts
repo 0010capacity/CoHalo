@@ -86,3 +86,26 @@ export type {
   ChatContentType,
   ChatActionStatus,
 } from "./chat.js";
+export type {
+  Skill,
+  AgentSkill,
+  SkillWithAssignment,
+  SkillInstallSpec,
+  SkillCategory,
+} from "./skill.js";
+export { SKILL_CATEGORIES } from "./skill.js";
+export type {
+  WorkflowPack,
+  WorkflowPackKey,
+  WorkflowPackSeed,
+  WorkflowInputSchema,
+  WorkflowPromptPreset,
+  WorkflowQaRules,
+  WorkflowOutputTemplate,
+  WorkflowCostProfile,
+} from "./workflow-pack.js";
+export {
+  WORKFLOW_PACK_KEYS,
+  DEFAULT_WORKFLOW_PACK_KEY,
+  isWorkflowPackKey,
+} from "./workflow-pack.js";

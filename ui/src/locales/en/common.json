@@ -47,6 +47,7 @@
     "updating": "Updating...",
     "creating": "Creating...",
     "initializing": "Initializing...",
+    "cancelling": "Cancelling...",
     "no_results": "No results found",
     "empty": "No items"
   },

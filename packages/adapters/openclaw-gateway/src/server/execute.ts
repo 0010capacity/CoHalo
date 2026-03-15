@@ -16,6 +16,11 @@ type WakePayload = {
   approvalId: string | null;
   approvalStatus: string | null;
   issueIds: string[];
+  meetingId: string | null;
+  meetingTitle: string | null;
+  messageId: string | null;
+  senderType: string | null;
+  messageContent: string | null;
 };
 
 type GatewayDeviceIdentity = {
@@ -294,6 +299,11 @@ function buildWakePayload(ctx: AdapterExecutionContext): WakePayload {
           (value): value is string => typeof value === "string" && value.trim().length > 0,
         )
       : [],
+    meetingId: nonEmpty(context.meetingId),
+    meetingTitle: nonEmpty(context.meetingTitle),
+    messageId: nonEmpty(context.messageId),
+    senderType: nonEmpty(context.senderType),
+    messageContent: nonEmpty(context.content),
   };
 }
 
@@ -327,6 +337,11 @@ function buildPaperclipEnvForWake(ctx: AdapterExecutionContext, wakePayload: Wak
   if (wakePayload.issueIds.length > 0) {
     paperclipEnv.PAPERCLIP_LINKED_ISSUE_IDS = wakePayload.issueIds.join(",");
   }
+  if (wakePayload.meetingId) paperclipEnv.PAPERCLIP_MEETING_ID = wakePayload.meetingId;
+  if (wakePayload.meetingTitle) paperclipEnv.PAPERCLIP_MEETING_TITLE = wakePayload.meetingTitle;
+  if (wakePayload.messageId) paperclipEnv.PAPERCLIP_MESSAGE_ID = wakePayload.messageId;
+  if (wakePayload.senderType) paperclipEnv.PAPERCLIP_SENDER_TYPE = wakePayload.senderType;
+  if (wakePayload.messageContent) paperclipEnv.PAPERCLIP_MESSAGE_CONTENT = wakePayload.messageContent;
 
   return paperclipEnv;
 }

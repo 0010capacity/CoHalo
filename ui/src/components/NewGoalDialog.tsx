@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { GOAL_STATUSES, GOAL_LEVELS } from "@paperclipai/shared";
@@ -10,6 +10,8 @@ import { queryKeys } from "../lib/queryKeys";
 import {
   Dialog,
   DialogContent,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -46,6 +48,27 @@ export function NewGoalDialog() {
 
   // Apply defaults when dialog opens
   const appliedParentId = parentId || newGoalDefaults.parentId || "";
+
+  // Handle browser back button - close dialog instead of navigating away
+  useEffect(() => {
+    if (!newGoalOpen) return;
+
+    // Push a history entry when dialog opens
+    window.history.pushState({ newGoalDialog: true }, "");
+
+    const handlePopState = (e: PopStateEvent) => {
+      if (newGoalOpen) {
+        e.preventDefault();
+        reset();
+        closeNewGoal();
+      }
+    };
+
+    window.addEventListener("popstate", handlePopState);
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+    };
+  }, [newGoalOpen]);
 
   const { data: goals } = useQuery({
     queryKey: queryKeys.goals.list(selectedCompanyId!),
@@ -114,6 +137,9 @@ export function NewGoalDialog() {
         className={cn("p-0 gap-0", expanded ? "sm:max-w-2xl" : "sm:max-w-lg")}
         onKeyDown={handleKeyDown}
       >
+        <DialogHeader className="sr-only">
+          <DialogTitle>{newGoalDefaults.parentId ? t("goal.new_sub_goal") : t("goal.new_goal")}</DialogTitle>
+        </DialogHeader>
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-2.5 border-b border-border">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">

@@ -1,6 +1,8 @@
 import { Router } from "express";
 import type { Db } from "@paperclipai/db";
 import {
+  connectCompanyGitHubRepoSchema,
+  companyTemplateSeedSchema,
   companyPortabilityExportSchema,
   companyPortabilityImportSchema,
   companyPortabilityPreviewSchema,
@@ -111,8 +113,39 @@ export function companyRoutes(db: Db) {
     if (!(req.actor.source === "local_implicit" || req.actor.isInstanceAdmin)) {
       throw forbidden("Instance admin required");
     }
-    const company = await svc.create(req.body);
+    const createPayload = {
+      name: req.body.name,
+      description: req.body.description,
+      budgetMonthlyCents: req.body.budgetMonthlyCents,
+      templateKey: req.body.templateKey,
+      githubConnectionMode: req.body.githubConnectionMode,
+      githubRepoUrl: req.body.githubRepoUrl,
+      githubRepoDefaultBranch: req.body.githubRepoDefaultBranch,
+    };
+
+    const templateSeed =
+      req.body && typeof req.body === "object" && "templateSeed" in req.body
+        ? (req.body as Record<string, unknown>).templateSeed
+        : null;
+    const seedRecord =
+      templateSeed && typeof templateSeed === "object" && !Array.isArray(templateSeed)
+        ? (templateSeed as Record<string, unknown>)
+        : null;
+    const seedEnabled = seedRecord ? seedRecord.enabled === true : false;
+    const seedInputResult = companyTemplateSeedSchema.safeParse(seedRecord ?? null);
+    const seedInput = seedInputResult.success ? seedInputResult.data : null;
+    const result = await svc.createWithTemplateSeed(createPayload, {
+      enabled: seedEnabled && Boolean(seedInput),
+      adapterType: seedInput?.adapterType ?? "process",
+      ceoAdapterConfig: seedInput?.ceoAdapterConfig ?? {},
+      secretaryAdapterType: seedInput?.secretaryAdapterType,
+      secretaryAdapterConfig: seedInput?.secretaryAdapterConfig,
+    });
+    const company = result.company;
+    const seeded = result.seeded;
+
     await access.ensureMembership(company.id, "user", req.actor.userId ?? "local-board", "owner", "active");
+
     await logActivity(db, {
       companyId: company.id,
       actorType: "user",
@@ -120,9 +153,34 @@ export function companyRoutes(db: Db) {
       action: "company.created",
       entityType: "company",
       entityId: company.id,
-      details: { name: company.name },
+      details: {
+        name: company.name,
+        templateKey: company.templateKey,
+        seeded,
+      },
     });
-    res.status(201).json(company);
+
+    if (seeded) {
+      await logActivity(db, {
+        companyId: company.id,
+        actorType: "user",
+        actorId: req.actor.userId ?? "board",
+        action: "agent.created",
+        entityType: "agent",
+        entityId: seeded.ceoAgentId,
+        details: { seededByTemplate: company.templateKey, role: "ceo" },
+      });
+      await logActivity(db, {
+        companyId: company.id,
+        actorType: "user",
+        actorId: req.actor.userId ?? "board",
+        action: "agent.created",
+        entityType: "agent",
+        entityId: seeded.secretaryAgentId,
+        details: { seededByTemplate: company.templateKey, role: "secretary" },
+      });
+    }
+    res.status(201).json({ company, seeded });
   });
 
   router.patch("/:companyId", validate(updateCompanySchema), async (req, res) => {
@@ -146,6 +204,72 @@ export function companyRoutes(db: Db) {
     res.json(company);
   });
 
+  router.get("/:companyId/github-repo", async (req, res) => {
+    assertBoard(req);
+    const companyId = req.params.companyId as string;
+    assertCompanyAccess(req, companyId);
+    const company = await svc.getById(companyId);
+    if (!company) {
+      res.status(404).json({ error: "Company not found" });
+      return;
+    }
+
+    res.json({
+      mode: company.githubConnectionMode,
+      repoUrl: company.githubRepoUrl,
+      defaultBranch: company.githubRepoDefaultBranch,
+      oauth: {
+        connected: false,
+      },
+    });
+  });
+
+  router.post("/:companyId/github-repo", validate(connectCompanyGitHubRepoSchema), async (req, res) => {
+    assertBoard(req);
+    const companyId = req.params.companyId as string;
+    assertCompanyAccess(req, companyId);
+
+    const mode = req.body.mode as "repo_url" | "oauth";
+    const repoUrl = req.body.repoUrl ?? null;
+    const defaultBranch = req.body.defaultBranch ?? null;
+
+    const persistedRepoUrl = mode === "repo_url" ? repoUrl : null;
+    const persistedDefaultBranch = mode === "repo_url" ? defaultBranch : null;
+
+    const company = await svc.update(companyId, {
+      githubConnectionMode: mode,
+      githubRepoUrl: persistedRepoUrl,
+      githubRepoDefaultBranch: persistedDefaultBranch,
+    });
+    if (!company) {
+      res.status(404).json({ error: "Company not found" });
+      return;
+    }
+
+    await logActivity(db, {
+      companyId,
+      actorType: "user",
+      actorId: req.actor.userId ?? "board",
+      action: "company.github_repo_connected",
+      entityType: "company",
+      entityId: companyId,
+      details: {
+        mode,
+        hasRepoUrl: Boolean(persistedRepoUrl),
+        defaultBranch: persistedDefaultBranch,
+      },
+    });
+
+    res.status(201).json({
+      mode: company.githubConnectionMode,
+      repoUrl: company.githubRepoUrl,
+      defaultBranch: company.githubRepoDefaultBranch,
+      oauth: {
+        connected: false,
+      },
+    });
+  });
+
   router.post("/:companyId/archive", async (req, res) => {
     assertBoard(req);
     const companyId = req.params.companyId as string;
@@ -160,6 +284,26 @@ export function companyRoutes(db: Db) {
       actorType: "user",
       actorId: req.actor.userId ?? "board",
       action: "company.archived",
+      entityType: "company",
+      entityId: companyId,
+    });
+    res.json(company);
+  });
+
+  router.post("/:companyId/restore", async (req, res) => {
+    assertBoard(req);
+    const companyId = req.params.companyId as string;
+    assertCompanyAccess(req, companyId);
+    const company = await svc.restore(companyId);
+    if (!company) {
+      res.status(404).json({ error: "Company not found" });
+      return;
+    }
+    await logActivity(db, {
+      companyId,
+      actorType: "user",
+      actorId: req.actor.userId ?? "board",
+      action: "company.restored",
       entityType: "company",
       entityId: companyId,
     });

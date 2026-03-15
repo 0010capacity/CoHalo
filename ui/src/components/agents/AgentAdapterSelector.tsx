@@ -19,38 +19,38 @@ interface Props {
 const ADAPTER_OPTIONS = [
   {
     value: "claude_local",
-    label: "Claude Code (Local)",
-    description: "Local Claude Code CLI execution",
+    labelKey: "adapter_selector.claude_local_label",
+    descKey: "adapter_selector.claude_local_desc",
     icon: Bot,
   },
   {
     value: "opencode_local",
-    label: "OpenCode",
-    description: "Multi-provider support (Anthropic, OpenAI, Google, Zai)",
+    labelKey: "adapter_selector.opencode_label",
+    descKey: "adapter_selector.opencode_desc",
     icon: OpenCodeLogoIcon,
   },
   {
     value: "codex_local",
-    label: "Codex (OpenAI)",
-    description: "OpenAI Codex local execution",
+    labelKey: "adapter_selector.codex_label",
+    descKey: "adapter_selector.codex_desc",
     icon: Code,
   },
   {
     value: "cursor",
-    label: "Cursor",
-    description: "Cursor local execution",
+    labelKey: "adapter_selector.cursor_label",
+    descKey: "adapter_selector.cursor_desc",
     icon: Zap,
   },
   {
     value: "process",
-    label: "Process (Shell)",
-    description: "Execute shell scripts",
+    labelKey: "adapter_selector.process_label",
+    descKey: "adapter_selector.process_desc",
     icon: Terminal,
   },
   {
     value: "http",
-    label: "HTTP",
-    description: "External HTTP endpoint",
+    labelKey: "adapter_selector.http_label",
+    descKey: "adapter_selector.http_desc",
     icon: Globe,
   },
 ] as const;
@@ -96,9 +96,9 @@ export function AgentAdapterSelector({ adapterType, adapterConfig, onChange }: P
                   "text-sm font-medium",
                   isSelected ? "text-primary" : "text-foreground"
                 )}>
-                  {opt.label}
+                  {t(opt.labelKey)}
                 </p>
-                <p className="text-xs text-muted-foreground">{opt.description}</p>
+                <p className="text-xs text-muted-foreground">{t(opt.descKey)}</p>
               </div>
               {isSelected && (
                 <div className="shrink-0 h-4 w-4 rounded-full bg-primary flex items-center justify-center">

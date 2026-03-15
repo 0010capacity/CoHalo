@@ -5,6 +5,7 @@ import { authApi } from "../api/auth";
 import { useCompany } from "./CompanyContext";
 import type { ToastInput } from "./ToastContext";
 import { useToast } from "./ToastContext";
+import { useMeetingTyping } from "./MeetingTypingContext";
 import { queryKeys } from "../lib/queryKeys";
 
 const TOAST_COOLDOWN_WINDOW_MS = 10_000;
@@ -479,6 +480,7 @@ function handleLiveEvent(
   pushToast: (toast: ToastInput) => string | null,
   gate: ToastGate,
   currentActor: { userId: string | null; agentId: string | null },
+  setTyping: (meetingId: string, agentId: string, isTyping: boolean) => void,
 ) {
   if (event.companyId !== expectedCompanyId) return;
 
@@ -533,6 +535,16 @@ function handleLiveEvent(
     return;
   }
 
+  if (event.type === "meeting.typing") {
+    const meetingId = readString(payload.meetingId);
+    const agentId = readString(payload.agentId);
+    const isTyping = payload.isTyping === true;
+    if (meetingId && agentId) {
+      setTyping(meetingId, agentId, isTyping);
+    }
+    return;
+  }
+
   if (event.type === "meeting.message") {
     const meetingId = readString(payload.meetingId);
     invalidateMeetingQueries(queryClient, expectedCompanyId, meetingId ?? undefined);
@@ -550,6 +562,7 @@ export function LiveUpdatesProvider({ children }: { children: ReactNode }) {
   const { selectedCompanyId } = useCompany();
   const queryClient = useQueryClient();
   const { pushToast } = useToast();
+  const { setTyping } = useMeetingTyping();
   const gateRef = useRef<ToastGate>({ cooldownHits: new Map(), suppressUntil: 0 });
   const { data: session } = useQuery({
     queryKey: queryKeys.auth.session,
@@ -605,7 +618,7 @@ export function LiveUpdatesProvider({ children }: { children: ReactNode }) {
           handleLiveEvent(queryClient, selectedCompanyId, parsed, pushToast, gateRef.current, {
             userId: currentUserId,
             agentId: null,
-          });
+          }, setTyping);
         } catch {
           // Ignore non-JSON payloads.
         }
@@ -637,7 +650,7 @@ export function LiveUpdatesProvider({ children }: { children: ReactNode }) {
         }
       }
     };
-  }, [queryClient, selectedCompanyId, pushToast, currentUserId]);
+  }, [queryClient, selectedCompanyId, pushToast, currentUserId, setTyping]);
 
   return <>{children}</>;
 }

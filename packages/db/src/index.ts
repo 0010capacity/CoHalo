@@ -17,3 +17,4 @@ export {
   type RunDatabaseBackupResult,
 } from "./backup-lib.js";
 export * from "./schema/index.js";
+export { DEFAULT_SKILLS, getDefaultSkillNames, getDefaultSkill, type DefaultSkill } from "./default-skills.js";

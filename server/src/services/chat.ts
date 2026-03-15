@@ -1,4 +1,4 @@
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, and } from "drizzle-orm";
 import type { Db } from "@paperclipai/db";
 import { chatMessages } from "@paperclipai/db";
 
@@ -65,6 +65,14 @@ export function chatService(db: Db) {
         .where(eq(chatMessages.id, messageId))
         .limit(1);
       return message ?? null;
+    },
+
+    clear: async (companyId: string) => {
+      const deleted = await db
+        .delete(chatMessages)
+        .where(eq(chatMessages.companyId, companyId))
+        .returning();
+      return deleted.length;
     },
   };
 }

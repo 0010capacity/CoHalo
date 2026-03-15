@@ -14,6 +14,11 @@ export const queryKeys = {
     adapterModels: (companyId: string, adapterType: string) =>
       ["agents", companyId, "adapter-models", adapterType] as const,
   },
+  agentSkills: (agentId: string) => ["agent-skills", agentId] as const,
+  skills: {
+    all: ["skills"] as const,
+    category: (category: string) => ["skills", category] as const,
+  },
   issues: {
     list: (companyId: string) => ["issues", companyId] as const,
     search: (companyId: string, q: string, projectId?: string) =>
@@ -72,6 +77,7 @@ export const queryKeys = {
   runIssues: (runId: string) => ["run-issues", runId] as const,
   org: (companyId: string) => ["org", companyId] as const,
   meetings: {
+    all: ["meetings"] as const,
     list: (companyId: string) => ["meetings", companyId] as const,
     detail: (meetingId: string) => ["meetings", "detail", meetingId] as const,
     messages: (meetingId: string) => ["meetings", "messages", meetingId] as const,

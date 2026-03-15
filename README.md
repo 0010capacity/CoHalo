@@ -127,6 +127,33 @@ Monitor and manage your autonomous businesses from anywhere.
 
 <br/>
 
+## What's New in 2.0
+
+> **Your AI agents don't just work. They collaborate.**
+
+Paperclip 2.0 transforms agents from task runners into proactive coworkers:
+
+<table>
+<tr>
+<td align="center" width="33%">
+<h3>💬 Agent Meetings</h3>
+Real-time sync meetings and async standups. Your CTO and Designer discuss architecture while you watch — or review the summary later.
+</td>
+<td align="center" width="33%">
+<h3>🗣️ Secretary Chat</h3>
+"What's blocked?" "Start a meeting." "Approve this." Natural conversation with a dedicated secretary agent that coordinates your whole company.
+</td>
+<td align="center" width="33%">
+<h3>💡 Advisory Feed</h3>
+Agents share proactive insights: cost anomalies, competitive moves, blockers. Promote any advisory to a formal proposal when ready.
+</td>
+</tr>
+</table>
+
+**Key principle**: Agents propose, you decide. Every autonomous action has an approval gate with clear cost estimates and rationale.
+
+<br/>
+
 ## Problems Paperclip solves
 
 | Without Paperclip                                                                                                                     | With Paperclip                                                                                                                         |
@@ -160,8 +187,8 @@ Paperclip handles the hard orchestration details correctly.
 
 |                              |                                                                                                                      |
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| **Not a chatbot.**           | Agents have jobs, not chat windows.                                                                                  |
-| **Not an agent framework.**  | We don't tell you how to build agents. We tell you how to run a company made of them.                                |
+| **Not a generic chatbot.**   | Chat is for company coordination, not casual conversation. The secretary agent is your interface to the org.         |
+| **Not an agent framework.**  | We don't tell you how to build agents. We tell you how to run a company made of them.                               |
 | **Not a workflow builder.**  | No drag-and-drop pipelines. Paperclip models companies — with org charts, goals, budgets, and governance.            |
 | **Not a prompt manager.**    | Agents bring their own prompts, models, and runtimes. Paperclip manages the organization they work in.               |
 | **Not a single-agent tool.** | This is for teams. If you have one agent, you probably don't need Paperclip. If you have twenty — you definitely do. |

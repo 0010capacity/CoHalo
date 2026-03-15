@@ -9,8 +9,9 @@ import {
   SquarePen,
   Network,
   Settings,
-  MessageSquare,
   Users,
+  Puzzle,
+  Package,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -94,7 +95,6 @@ export function Sidebar() {
         <SidebarSection label={t("sidebar.work")}>
           <SidebarNavItem to="/issues" label={t("sidebar.issues")} icon={CircleDot} />
           <SidebarNavItem to="/goals" label={t("sidebar.goals")} icon={Target} />
-          <SidebarNavItem to="/chat" label={t("sidebar.chat")} icon={MessageSquare} />
           <SidebarNavItem to="/meetings" label={t("sidebar.meetings")} icon={Users} />
         </SidebarSection>
 
@@ -104,6 +104,8 @@ export function Sidebar() {
 
         <SidebarSection label={t("sidebar.company")}>
           <SidebarNavItem to="/org" label={t("sidebar.org")} icon={Network} />
+          <SidebarNavItem to="/skills" label={t("sidebar.skills")} icon={Puzzle} />
+          <SidebarNavItem to="/workflow-packs" label={t("sidebar.workflow_packs")} icon={Package} />
           <SidebarNavItem to="/costs" label={t("sidebar.costs")} icon={DollarSign} />
           <SidebarNavItem to="/activity" label={t("sidebar.activity")} icon={History} />
           <SidebarNavItem to="/company/settings" label={t("sidebar.settings")} icon={Settings} />

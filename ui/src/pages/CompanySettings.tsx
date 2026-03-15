@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@/lib/router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useCompany } from "../context/CompanyContext";
 import { useBreadcrumbs } from "../context/BreadcrumbContext";
@@ -7,13 +8,21 @@ import { companiesApi } from "../api/companies";
 import { accessApi } from "../api/access";
 import { queryKeys } from "../lib/queryKeys";
 import { Button } from "@/components/ui/button";
-import { Settings, Check } from "lucide-react";
+import { Settings, Check, AlertTriangle } from "lucide-react";
 import { CompanyPatternIcon } from "../components/CompanyPatternIcon";
 import {
   Field,
   ToggleField,
   HintIcon
 } from "../components/agent-config-primitives";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 type AgentSnippetInput = {
   onboardingTextUrl: string;
@@ -23,6 +32,7 @@ type AgentSnippetInput = {
 
 export function CompanySettings() {
   const { t } = useTranslation("pages");
+  const navigate = useNavigate();
   const {
     companies,
     selectedCompany,
@@ -31,6 +41,10 @@ export function CompanySettings() {
   } = useCompany();
   const { setBreadcrumbs } = useBreadcrumbs();
   const queryClient = useQueryClient();
+
+  // Delete confirmation dialog state
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deleteConfirmName, setDeleteConfirmName] = useState("");
 
   // General settings local state
   const [companyName, setCompanyName] = useState("");
@@ -49,6 +63,22 @@ export function CompanySettings() {
   const [inviteSnippet, setInviteSnippet] = useState<string | null>(null);
   const [snippetCopied, setSnippetCopied] = useState(false);
   const [snippetCopyDelightId, setSnippetCopyDelightId] = useState(0);
+  const [githubMode, setGithubMode] = useState<"repo_url" | "oauth">("repo_url");
+  const [githubRepoUrl, setGithubRepoUrl] = useState("");
+  const [githubDefaultBranch, setGithubDefaultBranch] = useState("");
+
+  const { data: githubConnection } = useQuery({
+    queryKey: ["companies", selectedCompanyId, "github-repo"],
+    queryFn: () => companiesApi.getGitHubRepo(selectedCompanyId!),
+    enabled: Boolean(selectedCompanyId),
+  });
+
+  useEffect(() => {
+    if (!githubConnection) return;
+    setGithubMode(githubConnection.mode);
+    setGithubRepoUrl(githubConnection.repoUrl ?? "");
+    setGithubDefaultBranch(githubConnection.defaultBranch ?? "");
+  }, [githubConnection]);
 
   const generalDirty =
     !!selectedCompany &&
@@ -157,6 +187,15 @@ export function CompanySettings() {
     }
   });
 
+  const connectGithubRepoMutation = useMutation({
+    mutationFn: (data: { mode: "repo_url" | "oauth"; repoUrl?: string | null; defaultBranch?: string | null }) =>
+      companiesApi.connectGitHubRepo(selectedCompanyId!, data),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["companies", selectedCompanyId, "github-repo"] });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.companies.all });
+    },
+  });
+
   const restoreMutation = useMutation({
     mutationFn: ({ companyId }: { companyId: string }) =>
       companiesApi.restore(companyId),
@@ -176,8 +215,14 @@ export function CompanySettings() {
       nextCompanyId: string | null;
     }) => companiesApi.remove(companyId).then(() => ({ nextCompanyId })),
     onSuccess: async ({ nextCompanyId }) => {
+      setDeleteDialogOpen(false);
+      setDeleteConfirmName("");
       if (nextCompanyId) {
         setSelectedCompanyId(nextCompanyId);
+      } else {
+        // Last company was deleted, clear selection and go to root
+        setSelectedCompanyId(null);
+        navigate("/");
       }
       await queryClient.invalidateQueries({
         queryKey: queryKeys.companies.all
@@ -412,6 +457,82 @@ export function CompanySettings() {
         </div>
       </div>
 
+      <div className="space-y-4">
+        <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+          {t("settings.github")}
+        </div>
+        <div className="space-y-3 rounded-md border border-border px-4 py-4">
+          <Field label={t("settings.github_connection_mode")} hint={t("settings.github_connection_mode_hint")}>
+            <div className="flex items-center gap-4">
+              <label className="inline-flex items-center gap-2 text-sm">
+                <input
+                  type="radio"
+                  name="github-mode"
+                  checked={githubMode === "repo_url"}
+                  onChange={() => setGithubMode("repo_url")}
+                />
+                {t("settings.github_mode_repo_url")}
+              </label>
+              <label className="inline-flex items-center gap-2 text-sm">
+                <input
+                  type="radio"
+                  name="github-mode"
+                  checked={githubMode === "oauth"}
+                  onChange={() => setGithubMode("oauth")}
+                />
+                {t("settings.github_mode_oauth")}
+              </label>
+            </div>
+          </Field>
+
+          <Field label={t("settings.github_repo_url")} hint={t("settings.github_repo_url_hint")}>
+            <input
+              className="w-full rounded-md border border-border bg-transparent px-2.5 py-1.5 text-sm outline-none"
+              type="url"
+              value={githubRepoUrl}
+              onChange={(e) => setGithubRepoUrl(e.target.value)}
+              placeholder="https://github.com/owner/repo"
+            />
+          </Field>
+
+          <Field label={t("settings.github_default_branch")} hint={t("settings.github_default_branch_hint")}>
+            <input
+              className="w-full rounded-md border border-border bg-transparent px-2.5 py-1.5 text-sm outline-none"
+              type="text"
+              value={githubDefaultBranch}
+              onChange={(e) => setGithubDefaultBranch(e.target.value)}
+              placeholder="main"
+            />
+          </Field>
+
+          <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              onClick={() => {
+                connectGithubRepoMutation.mutate({
+                  mode: githubMode,
+                  repoUrl: githubRepoUrl.trim() || null,
+                  defaultBranch: githubDefaultBranch.trim() || null,
+                });
+              }}
+              disabled={connectGithubRepoMutation.isPending || (githubMode === "repo_url" && !githubRepoUrl.trim())}
+            >
+              {connectGithubRepoMutation.isPending ? t("settings.saving") : t("settings.connect_github_repo")}
+            </Button>
+            {githubConnection?.oauth.connected && (
+              <span className="text-xs text-muted-foreground">{t("settings.github_oauth_connected")}</span>
+            )}
+            {connectGithubRepoMutation.isError && (
+              <span className="text-xs text-destructive">
+                {connectGithubRepoMutation.error instanceof Error
+                  ? connectGithubRepoMutation.error.message
+                  : t("settings.failed_to_save")}
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+
       {/* Danger Zone */}
       <div className="space-y-4">
         <div className="text-xs font-medium text-destructive uppercase tracking-wide">
@@ -506,20 +627,7 @@ export function CompanySettings() {
                 disabled={deleteMutation.isPending}
                 onClick={() => {
                   if (!selectedCompanyId) return;
-                  const confirmed = window.confirm(
-                    t("settings.delete_confirm", { name: selectedCompany.name })
-                  );
-                  if (!confirmed) return;
-                  const nextCompanyId =
-                    companies.find(
-                      (company) =>
-                        company.id !== selectedCompanyId &&
-                        company.status !== "archived"
-                    )?.id ?? null;
-                  deleteMutation.mutate({
-                    companyId: selectedCompanyId,
-                    nextCompanyId
-                  });
+                  setDeleteDialogOpen(true);
                 }}
               >
                 {deleteMutation.isPending
@@ -581,6 +689,70 @@ export function CompanySettings() {
           </div>
         );
       })()}
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={deleteDialogOpen} onOpenChange={(open) => {
+        setDeleteDialogOpen(open);
+        if (!open) setDeleteConfirmName("");
+      }}>
+        <DialogContent showCloseButton={!deleteMutation.isPending}>
+          <DialogHeader>
+            <div className="flex items-center gap-2 text-destructive">
+              <AlertTriangle className="h-5 w-5" />
+              <DialogTitle>{t("settings.delete_dialog_title")}</DialogTitle>
+            </div>
+            <DialogDescription className="pt-2">
+              {t("settings.delete_dialog_desc", { name: selectedCompany?.name })}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-4">
+            <p className="text-sm text-muted-foreground">
+              {t("settings.delete_dialog_confirm", { name: selectedCompany?.name })}
+            </p>
+            <input
+              type="text"
+              className="w-full rounded-md border border-border bg-transparent px-2.5 py-1.5 text-sm outline-none focus:border-destructive"
+              placeholder={selectedCompany?.name}
+              value={deleteConfirmName}
+              onChange={(e) => setDeleteConfirmName(e.target.value)}
+              disabled={deleteMutation.isPending}
+            />
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setDeleteDialogOpen(false);
+                setDeleteConfirmName("");
+              }}
+              disabled={deleteMutation.isPending}
+            >
+              {t("settings.cancel")}
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={deleteMutation.isPending || deleteConfirmName !== selectedCompany?.name}
+              onClick={() => {
+                if (!selectedCompanyId) return;
+                const nextCompanyId =
+                  companies.find(
+                    (company) =>
+                      company.id !== selectedCompanyId &&
+                      company.status !== "archived"
+                  )?.id ?? null;
+                deleteMutation.mutate({
+                  companyId: selectedCompanyId,
+                  nextCompanyId
+                });
+              }}
+            >
+              {deleteMutation.isPending
+                ? t("settings.deleting")
+                : t("settings.delete_company")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

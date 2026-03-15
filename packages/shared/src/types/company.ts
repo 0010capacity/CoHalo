@@ -1,4 +1,4 @@
-import type { CompanyStatus } from "../constants.js";
+import type { CompanyStatus, CompanyTemplateKey, GitHubConnectionMode } from "../constants.js";
 
 export interface Company {
   id: string;
@@ -10,7 +10,11 @@ export interface Company {
   budgetMonthlyCents: number;
   spentMonthlyCents: number;
   requireBoardApprovalForNewAgents: boolean;
+  githubConnectionMode: GitHubConnectionMode;
+  githubRepoUrl: string | null;
+  githubRepoDefaultBranch: string | null;
   brandColor: string | null;
+  templateKey: CompanyTemplateKey;
   createdAt: Date;
   updatedAt: Date;
 }

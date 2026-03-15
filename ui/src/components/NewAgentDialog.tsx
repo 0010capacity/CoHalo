@@ -1,4 +1,4 @@
-import { useState, useMemo, type ComponentType } from "react";
+import { useState, useEffect, useMemo, type ComponentType } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@/lib/router";
 import { useTranslation } from "react-i18next";
@@ -9,6 +9,8 @@ import { queryKeys } from "../lib/queryKeys";
 import {
   Dialog,
   DialogContent,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -92,6 +94,27 @@ export function NewAgentDialog() {
 
   const ceoAgent = (agents ?? []).find((a) => a.role === "ceo");
 
+  // Handle browser back button - close modal instead of navigating away
+  useEffect(() => {
+    if (!newAgentOpen) return;
+
+    // Push a history entry when modal opens
+    window.history.pushState({ newAgentDialog: true }, "");
+
+    const handlePopState = (e: PopStateEvent) => {
+      if (newAgentOpen) {
+        e.preventDefault();
+        setShowAdvancedCards(false);
+        closeNewAgent();
+      }
+    };
+
+    window.addEventListener("popstate", handlePopState);
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+    };
+  }, [newAgentOpen]);
+
   function handleAskCeo() {
     closeNewAgent();
     openNewIssue({
@@ -125,6 +148,9 @@ export function NewAgentDialog() {
         showCloseButton={false}
         className="sm:max-w-md p-0 gap-0 overflow-hidden"
       >
+        <DialogHeader className="sr-only">
+          <DialogTitle>{t("agent.new_agent")}</DialogTitle>
+        </DialogHeader>
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-2.5 border-b border-border">
           <span className="text-sm text-muted-foreground">{t("agent.new_agent")}</span>

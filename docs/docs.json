@@ -52,6 +52,14 @@
             ]
           },
           {
+            "group": "2.0 Features",
+            "pages": [
+              "guides/board-operator/meetings",
+              "guides/board-operator/chat-secretary",
+              "guides/board-operator/advisories"
+            ]
+          },
+          {
             "group": "Agent Developer",
             "pages": [
               "guides/agent-developer/how-agents-work",

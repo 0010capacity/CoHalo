@@ -33,3 +33,55 @@ export { companySecrets } from "./company_secrets.js";
 export { companySecretVersions } from "./company_secret_versions.js";
 export { meetings, meetingParticipants, meetingMessages } from "./meetings.js";
 export { chatMessages } from "./chat.js";
+export {
+  skills,
+  agentSkills,
+  skillLearningHistory,
+  SKILL_CATEGORIES,
+  type SkillInstallSpec,
+  type SkillCategory,
+  type SkillLearnProvider,
+  type SkillHistoryProvider,
+  type SkillLearnStatus,
+  type SkillCatalogEntry,
+  type SkillCatalogDetail,
+  type SkillLearnJob,
+} from "./skills.js";
+export {
+  oauthCredentials,
+  oauthAccounts,
+  oauthActiveAccounts,
+  oauthStates,
+  oauthDeviceCodes,
+  OAUTH_PROVIDERS,
+  type OAuthProvider,
+  type DecryptedOAuthToken,
+  type OAuthProviderStatus,
+  type OAuthStatus,
+} from "./oauth.js";
+export {
+  messengerChannels,
+  messengerSessions,
+  messengerReceiverState,
+  inboxMessages,
+  MESSENGER_CHANNELS,
+  CHANNEL_META,
+  type MessengerChannel,
+  type MessengerChannelConfig,
+  type MessengerSessionConfig,
+  type DecryptedMessengerToken,
+  type DecryptedMessengerSession,
+  type ResolvedSessionRoute,
+} from "./messenger.js";
+export {
+  workflowPacks,
+  WORKFLOW_PACK_KEYS,
+  DEFAULT_WORKFLOW_PACK_KEY,
+  isWorkflowPackKey,
+  type WorkflowPackKey,
+  type WorkflowInputSchema,
+  type WorkflowPromptPreset,
+  type WorkflowQaRules,
+  type WorkflowOutputTemplate,
+  type WorkflowCostProfile,
+} from "./workflow-packs.js";

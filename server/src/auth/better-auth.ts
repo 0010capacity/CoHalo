@@ -67,7 +67,12 @@ export function deriveAuthTrustedOrigins(config: Config): string[] {
 
 export function createBetterAuthInstance(db: Db, config: Config, trustedOrigins?: string[]): BetterAuthInstance {
   const baseUrl = config.authBaseUrlMode === "explicit" ? config.authPublicBaseUrl : undefined;
-  const secret = process.env.BETTER_AUTH_SECRET ?? process.env.PAPERCLIP_AGENT_JWT_SECRET ?? "paperclip-dev-secret";
+  // Require explicit secret in production; fallback only for local/embedded mode
+  const secret = process.env.BETTER_AUTH_SECRET ?? process.env.PAPERCLIP_AGENT_JWT_SECRET;
+  if (!secret && config.deploymentMode === "authenticated") {
+    throw new Error("BETTER_AUTH_SECRET or PAPERCLIP_AGENT_JWT_SECRET must be set in authenticated deployment mode");
+  }
+  const effectiveSecret = secret ?? "paperclip-dev-secret";
   const effectiveTrustedOrigins = trustedOrigins ?? deriveAuthTrustedOrigins(config);
 
   const publicUrl = process.env.PAPERCLIP_PUBLIC_URL ?? baseUrl;
@@ -75,7 +80,7 @@ export function createBetterAuthInstance(db: Db, config: Config, trustedOrigins?
 
   const authConfig = {
     baseURL: baseUrl,
-    secret,
+    secret: effectiveSecret,
     trustedOrigins: effectiveTrustedOrigins,
     database: drizzleAdapter(db, {
       provider: "pg",

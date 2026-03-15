@@ -22,6 +22,7 @@ import type { AdapterExecutionResult, AdapterInvocationMeta, AdapterSessionCodec
 import { createLocalAgentJwt } from "../agent-auth-jwt.js";
 import { parseObject, asBoolean, asNumber, appendWithCap, MAX_EXCERPT_BYTES } from "../adapters/utils.js";
 import { secretService } from "./secrets.js";
+import { skillService } from "./skills.js";
 import { resolveDefaultAgentWorkspaceDir } from "../home-paths.js";
 
 const MAX_LIVE_LOG_CHUNK_BYTES = 8 * 1024;
@@ -1065,6 +1066,24 @@ export function heartbeatService(db: Db) {
 
     const runtime = await ensureRuntimeState(agent);
     const context = parseObject(run.contextSnapshot);
+
+    // Inject agent skills into context
+    const skillsSvc = skillService(db);
+    const agentSkills = await skillsSvc.listForAgent(agent.id);
+    if (agentSkills.length > 0) {
+      context.paperclipSkills = agentSkills.map((skill) => ({
+        id: skill.id,
+        name: skill.name,
+        displayName: skill.displayName,
+        description: skill.description,
+        category: skill.category,
+        emoji: skill.emoji,
+        content: skill.content,
+        isEnabled: skill.agentSkillEnabled ?? true,
+        config: skill.agentSkillConfig,
+      }));
+    }
+
     const taskKey = deriveTaskKey(context, null);
     const sessionCodec = getAdapterSessionCodec(agent.adapterType);
     const issueId = readNonEmptyString(context.issueId);

@@ -124,8 +124,12 @@ Human auth tables (`users`, `sessions`, and provider-specific auth artifacts) ar
 - `name` text not null
 - `description` text null
 - `status` enum: `active | paused | archived`
+- `template_key` enum: `balanced_startup | assistant_led_ops | engineering_first` (default `balanced_startup`)
 
 Invariant: every business record belongs to exactly one company.
+
+Template/seed invariant (V1): company template seeding creates only two core agents (`ceo`, `secretary`).
+All additional hires must be delegated and proposed by company actors (typically CEO/Secretary) via existing hire workflows and approvals.
 
 ## 7.2 `agents`
 
@@ -735,7 +739,7 @@ Required UX behaviors:
 
 ## 17.3 End-to-End Tests
 
-- board creates company -> hires CEO -> approves strategy -> CEO receives work
+- board creates company -> seeds CEO+Secretary -> CEO/Secretary delegate additional hires -> approvals applied as configured
 - agent reports cost -> budget threshold reached -> auto-pause occurs
 - task delegation across teams with request depth increment
 

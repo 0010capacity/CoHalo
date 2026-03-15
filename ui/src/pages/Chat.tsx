@@ -16,14 +16,14 @@ export function Chat() {
   if (!selectedCompanyId) {
     return (
       <div className="flex h-[calc(100vh-120px)] items-center justify-center">
-        <p className="text-sm text-muted-foreground">{t("common.select_company")}</p>
+        <p className="text-sm text-muted-foreground">{t("chat.select_company")}</p>
       </div>
     );
   }
 
   return (
     <div className="h-[calc(100vh-120px)]">
-      <ChatPanel companyId={selectedCompanyId} />
+      <ChatPanel companyId={selectedCompanyId} showHeader={false} />
     </div>
   );
 }

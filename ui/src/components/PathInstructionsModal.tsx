@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Apple, Monitor, Terminal } from "lucide-react";
 import {
   Dialog,
@@ -62,6 +62,25 @@ export function PathInstructionsModal({
   onOpenChange,
 }: PathInstructionsModalProps) {
   const [platform, setPlatform] = useState<Platform>(detectPlatform);
+
+  // Handle browser back button - close modal instead of navigating away
+  useEffect(() => {
+    if (!open) return;
+
+    window.history.pushState({ pathInstructionsModal: true }, "");
+
+    const handlePopState = (e: PopStateEvent) => {
+      if (open) {
+        e.preventDefault();
+        onOpenChange(false);
+      }
+    };
+
+    window.addEventListener("popstate", handlePopState);
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+    };
+  }, [open]);
 
   const current = instructions[platform];
 

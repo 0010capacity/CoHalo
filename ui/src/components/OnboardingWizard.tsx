@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef, useCallback, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AdapterEnvironmentTestResult } from "@paperclipai/shared";
 import { useDialog } from "../context/DialogContext";
@@ -9,6 +10,11 @@ import { goalsApi } from "../api/goals";
 import { agentsApi } from "../api/agents";
 import { issuesApi } from "../api/issues";
 import { queryKeys } from "../lib/queryKeys";
+import {
+  companyTemplates,
+  getCompanyTemplateByKey,
+  type CompanyTemplateKey,
+} from "../lib/company-templates";
 import { Dialog, DialogPortal } from "@/components/ui/dialog";
 import {
   Popover,
@@ -44,10 +50,11 @@ import {
   Loader2,
   FolderOpen,
   ChevronDown,
-  X
+  X,
+  MessageCircle
 } from "lucide-react";
 
-type Step = 1 | 2 | 3 | 4;
+type Step = 1 | 2 | 2.5 | 3 | 4;
 type AdapterType =
   | "claude_local"
   | "codex_local"
@@ -58,13 +65,10 @@ type AdapterType =
   | "http"
   | "openclaw_gateway";
 
-const DEFAULT_TASK_DESCRIPTION = `Setup yourself as the CEO. Use the ceo persona found here: [https://github.com/paperclipai/companies/blob/main/default/ceo/AGENTS.md](https://github.com/paperclipai/companies/blob/main/default/ceo/AGENTS.md)
-
-Ensure you have a folder agents/ceo and then download this AGENTS.md as well as the sibling HEARTBEAT.md, SOUL.md, and TOOLS.md. and set that AGENTS.md as the path to your agents instruction file
-
-And after you've finished that, hire yourself a Founding Engineer agent`;
+const DEFAULT_TASK_DESCRIPTION = companyTemplates[0]!.firstTask.description;
 
 export function OnboardingWizard() {
+  const { t } = useTranslation("components");
   const { onboardingOpen, onboardingOptions, closeOnboarding } = useDialog();
   const { selectedCompanyId, companies, setSelectedCompanyId } = useCompany();
   const queryClient = useQueryClient();
@@ -82,6 +86,7 @@ export function OnboardingWizard() {
   // Step 1
   const [companyName, setCompanyName] = useState("");
   const [companyGoal, setCompanyGoal] = useState("");
+  const [companyTemplate, setCompanyTemplate] = useState<CompanyTemplateKey>("balanced_startup");
 
   // Step 2
   const [agentName, setAgentName] = useState("CEO");
@@ -98,6 +103,13 @@ export function OnboardingWizard() {
   const [forceUnsetAnthropicApiKey, setForceUnsetAnthropicApiKey] =
     useState(false);
   const [unsetAnthropicLoading, setUnsetAnthropicLoading] = useState(false);
+
+  // Step 2.5 - Secretary
+  const [secretaryName, setSecretaryName] = useState("비서");
+  const [secretaryAdapterType, setSecretaryAdapterType] = useState<AdapterType>("claude_local");
+  const [secretaryModel, setSecretaryModel] = useState("");
+  const [secretaryAdapterEnvResult, setSecretaryAdapterEnvResult] =
+    useState<AdapterEnvironmentTestResult | null>(null);
 
   // Step 3
   const [taskTitle, setTaskTitle] = useState("Create your CEO HEARTBEAT.md");
@@ -122,7 +134,10 @@ export function OnboardingWizard() {
     string | null
   >(null);
   const [createdAgentId, setCreatedAgentId] = useState<string | null>(null);
+  const [createdSecretaryId, setCreatedSecretaryId] = useState<string | null>(null);
   const [createdIssueRef, setCreatedIssueRef] = useState<string | null>(null);
+
+  const selectedTemplate = useMemo(() => getCompanyTemplateByKey(companyTemplate), [companyTemplate]);
 
   // Sync step and company when onboarding opens with options.
   // Keep this independent from company-list refreshes so Step 1 completion
@@ -139,6 +154,27 @@ export function OnboardingWizard() {
     onboardingOptions.initialStep
   ]);
 
+  // Handle browser back button - close modal instead of navigating away
+  useEffect(() => {
+    if (!onboardingOpen) return;
+
+    // Push a history entry when modal opens
+    window.history.pushState({ onboardingModal: true }, "");
+
+    const handlePopState = (e: PopStateEvent) => {
+      // If we're in the onboarding modal, close it instead of navigating back
+      if (onboardingOpen) {
+        e.preventDefault();
+        handleClose();
+      }
+    };
+
+    window.addEventListener("popstate", handlePopState);
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+    };
+  }, [onboardingOpen]);
+
   // Backfill issue prefix for an existing company once companies are loaded.
   useEffect(() => {
     if (!onboardingOpen || !createdCompanyId || createdCompanyPrefix) return;
@@ -150,6 +186,32 @@ export function OnboardingWizard() {
   useEffect(() => {
     if (step === 3) autoResizeTextarea();
   }, [step, taskDescription, autoResizeTextarea]);
+
+  useEffect(() => {
+    if (!onboardingOpen || step !== 1) return;
+    const ceoSeed = selectedTemplate.organization.seedAgents.find((agent) => agent.role === "ceo");
+    const secretarySeed = selectedTemplate.organization.seedAgents.find((agent) => agent.role === "secretary");
+    if (!companyGoal.trim()) setCompanyGoal(selectedTemplate.startupGoal);
+    if (!agentName.trim() || agentName === "CEO") setAgentName(ceoSeed?.defaultName ?? "CEO");
+    if (!secretaryName.trim() || secretaryName === "비서") {
+      setSecretaryName(secretarySeed?.defaultName ?? "Secretary");
+    }
+    if (!taskTitle.trim() || taskTitle === "Create your CEO HEARTBEAT.md") {
+      setTaskTitle(selectedTemplate.firstTask.title);
+    }
+    if (!taskDescription.trim() || taskDescription === DEFAULT_TASK_DESCRIPTION) {
+      setTaskDescription(selectedTemplate.firstTask.description);
+    }
+  }, [
+    onboardingOpen,
+    step,
+    selectedTemplate,
+    companyGoal,
+    agentName,
+    secretaryName,
+    taskTitle,
+    taskDescription,
+  ]);
 
   const {
     data: adapterModels,
@@ -234,6 +296,7 @@ export function OnboardingWizard() {
     setError(null);
     setCompanyName("");
     setCompanyGoal("");
+    setCompanyTemplate("balanced_startup");
     setAgentName("CEO");
     setAdapterType("claude_local");
     setCwd("");
@@ -246,11 +309,16 @@ export function OnboardingWizard() {
     setAdapterEnvLoading(false);
     setForceUnsetAnthropicApiKey(false);
     setUnsetAnthropicLoading(false);
+    setSecretaryName("비서");
+    setSecretaryAdapterType("claude_local");
+    setSecretaryModel("");
+    setSecretaryAdapterEnvResult(null);
     setTaskTitle("Create your CEO HEARTBEAT.md");
     setTaskDescription(DEFAULT_TASK_DESCRIPTION);
     setCreatedCompanyId(null);
     setCreatedCompanyPrefix(null);
     setCreatedAgentId(null);
+    setCreatedSecretaryId(null);
     setCreatedIssueRef(null);
   }
 
@@ -293,6 +361,25 @@ export function OnboardingWizard() {
     return config;
   }
 
+  function buildSecretaryAdapterConfig(): Record<string, unknown> {
+    const adapter = getUIAdapter(secretaryAdapterType);
+    const config = adapter.buildAdapterConfig({
+      ...defaultCreateValues,
+      adapterType: secretaryAdapterType,
+      cwd: cwd ?? "",
+      model: secretaryModel ?? "",
+      command: command ?? "",
+      args: args ?? "",
+      url: url ?? "",
+      dangerouslySkipPermissions: secretaryAdapterType === "claude_local",
+      dangerouslyBypassSandbox:
+        secretaryAdapterType === "codex_local"
+          ? DEFAULT_CODEX_LOCAL_BYPASS_APPROVALS_AND_SANDBOX
+          : defaultCreateValues.dangerouslyBypassSandbox
+    });
+    return config;
+  }
+
   async function runAdapterEnvironmentTest(
     adapterConfigOverride?: Record<string, unknown>
   ): Promise<AdapterEnvironmentTestResult | null> {
@@ -328,20 +415,24 @@ export function OnboardingWizard() {
     setLoading(true);
     setError(null);
     try {
-      const company = await companiesApi.create({ name: companyName.trim() });
-      setCreatedCompanyId(company.id);
-      setCreatedCompanyPrefix(company.issuePrefix);
-      setSelectedCompanyId(company.id);
+      const company = await companiesApi.create({
+        name: companyName.trim(),
+        description: `Template: ${selectedTemplate.label}`,
+        templateKey: selectedTemplate.key,
+      });
+      setCreatedCompanyId(company.company.id);
+      setCreatedCompanyPrefix(company.company.issuePrefix);
+      setSelectedCompanyId(company.company.id);
       queryClient.invalidateQueries({ queryKey: queryKeys.companies.all });
 
       if (companyGoal.trim()) {
-        await goalsApi.create(company.id, {
+        await goalsApi.create(company.company.id, {
           title: companyGoal.trim(),
           level: "company",
           status: "active"
         });
         queryClient.invalidateQueries({
-          queryKey: queryKeys.goals.list(company.id)
+          queryKey: queryKeys.goals.list(company.company.id)
         });
       }
 
@@ -411,9 +502,42 @@ export function OnboardingWizard() {
       queryClient.invalidateQueries({
         queryKey: queryKeys.agents.list(createdCompanyId)
       });
-      setStep(3);
+      setStep(2.5);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to create agent");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleStep2_5Next() {
+    if (!createdCompanyId) return;
+    setLoading(true);
+    setError(null);
+    try {
+      // 비서 에이전트 생성
+      const secretary = await agentsApi.create(createdCompanyId, {
+        name: secretaryName.trim() || "비서",
+        role: "secretary",
+        adapterType: secretaryAdapterType,
+        adapterConfig: buildSecretaryAdapterConfig(),
+        runtimeConfig: {
+          heartbeat: {
+            enabled: true,
+            intervalSec: 3600,
+            wakeOnDemand: true,
+            cooldownSec: 10,
+            maxConcurrentRuns: 1
+          }
+        }
+      });
+      setCreatedSecretaryId(secretary.id);
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.agents.list(createdCompanyId)
+      });
+      setStep(3);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to create secretary agent");
     } finally {
       setLoading(false);
     }
@@ -478,7 +602,10 @@ export function OnboardingWizard() {
         ...(taskDescription.trim()
           ? { description: taskDescription.trim() }
           : {}),
-        assigneeAgentId: createdAgentId,
+        assigneeAgentId:
+          selectedTemplate.firstTask.assigneeRole === "secretary" && createdSecretaryId
+            ? createdSecretaryId
+            : createdAgentId,
         status: "todo"
       });
       setCreatedIssueRef(issue.identifier ?? issue.id);
@@ -538,7 +665,7 @@ export function OnboardingWizard() {
             className="absolute top-4 left-4 z-10 rounded-sm p-1.5 text-muted-foreground/60 hover:text-foreground transition-colors"
           >
             <X className="h-5 w-5" />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">{t("wizard.close")}</span>
           </button>
 
           {/* Left half — form */}
@@ -547,19 +674,19 @@ export function OnboardingWizard() {
               {/* Progress indicators */}
               <div className="flex items-center gap-2 mb-8">
                 <Sparkles className="h-4 w-4 text-muted-foreground" />
-                <span className="text-sm font-medium">Get Started</span>
+                <span className="text-sm font-medium">{t("wizard.get_started")}</span>
                 <span className="text-sm text-muted-foreground/60">
-                  Step {step} of 4
+                  {t("wizard.step_of", { current: Math.ceil(step), total: 5 })}
                 </span>
                 <div className="flex items-center gap-1.5 ml-auto">
-                  {[1, 2, 3, 4].map((s) => (
+                  {[1, 2, 3, 4, 5].map((s) => (
                     <div
                       key={s}
                       className={cn(
                         "h-1.5 w-6 rounded-full transition-colors",
-                        s < step
+                        s < Math.ceil(step)
                           ? "bg-green-500"
-                          : s === step
+                          : s === Math.ceil(step)
                             ? "bg-foreground"
                             : "bg-muted"
                       )}
@@ -593,6 +720,33 @@ export function OnboardingWizard() {
                       onChange={(e) => setCompanyName(e.target.value)}
                       autoFocus
                     />
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-2 block">
+                      Company structure template
+                    </label>
+                    <div className="grid grid-cols-1 gap-2">
+                      {companyTemplates.map((template) => (
+                        <button
+                          key={template.key}
+                          type="button"
+                          className={cn(
+                            "rounded-md border border-border px-3 py-2 text-left text-xs transition-colors hover:bg-accent/50",
+                            companyTemplate === template.key && "border-primary bg-primary/5"
+                          )}
+                          onClick={() => setCompanyTemplate(template.key)}
+                        >
+                          <div className="font-medium text-sm">{template.label}</div>
+                          <div className="text-muted-foreground mt-0.5">{template.description}</div>
+                          <div className="mt-1 text-[11px] text-muted-foreground">
+                            Hire: {template.organization.hiringOrder.map((role) => role.toUpperCase()).join(" → ")}
+                          </div>
+                          <div className="mt-1 text-[11px] text-muted-foreground">
+                            Seed scope: CEO + Secretary only. Remaining hires are delegated by CEO/Secretary.
+                          </div>
+                        </button>
+                      ))}
+                    </div>
                   </div>
                   <div>
                     <label className="text-xs text-muted-foreground mb-1 block">
@@ -982,6 +1136,126 @@ export function OnboardingWizard() {
                 </div>
               )}
 
+              {step === 2.5 && (
+                <div className="space-y-5">
+                  <div className="flex items-center gap-3 mb-1">
+                    <div className="bg-muted/50 p-2">
+                      <MessageCircle className="h-5 w-5 text-muted-foreground" />
+                    </div>
+                    <div>
+                      <h3 className="font-medium">비서 에이전트 설정</h3>
+                      <p className="text-xs text-muted-foreground">
+                        비서는 사용자와의 대화를 담당합니다. CEO보다 가벼운 모델을 사용할 수 있습니다.
+                      </p>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1 block">
+                      비서 이름
+                    </label>
+                    <input
+                      className="w-full rounded-md border border-border bg-transparent px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-ring placeholder:text-muted-foreground/50"
+                      placeholder="비서"
+                      value={secretaryName}
+                      onChange={(e) => setSecretaryName(e.target.value)}
+                      autoFocus
+                    />
+                  </div>
+
+                  {/* Adapter type cards - same style as NewAgentDialog */}
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-2 block">
+                      어댑터 타입
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      {[
+                        {
+                          value: "claude_local" as const,
+                          label: "Claude Code",
+                          icon: Sparkles,
+                          desc: "로컬 Claude",
+                          recommended: true,
+                        },
+                        {
+                          value: "codex_local" as const,
+                          label: "Codex",
+                          icon: Code,
+                          desc: "OpenAI Codex",
+                          recommended: true,
+                        },
+                        {
+                          value: "opencode_local" as const,
+                          label: "OpenCode",
+                          icon: OpenCodeLogoIcon,
+                          desc: "로컬 OpenCode",
+                        },
+                        {
+                          value: "pi_local" as const,
+                          label: "Pi",
+                          icon: Terminal,
+                          desc: "로컬 Pi",
+                        },
+                        {
+                          value: "cursor" as const,
+                          label: "Cursor",
+                          icon: MousePointer2,
+                          desc: "Cursor AI",
+                        },
+                        {
+                          value: "openclaw_gateway" as const,
+                          label: "OpenClaw",
+                          icon: Bot,
+                          desc: "OpenClaw 게이트웨이",
+                        },
+                      ].map((option) => (
+                        <button
+                          key={option.value}
+                          type="button"
+                          className={cn(
+                            "flex flex-col items-center gap-1.5 rounded-md border border-border p-3 text-xs transition-colors hover:bg-accent/50 relative",
+                            secretaryAdapterType === option.value && "border-primary bg-primary/5"
+                          )}
+                          onClick={() => setSecretaryAdapterType(option.value)}
+                        >
+                          {option.recommended && (
+                            <span className="absolute -top-1.5 right-1.5 bg-green-500 text-white text-[9px] font-semibold px-1.5 py-0.5 rounded-full leading-none">
+                              추천
+                            </span>
+                          )}
+                          <option.icon className="h-4 w-4" />
+                          <span className="font-medium">{option.label}</span>
+                          <span className="text-muted-foreground text-[10px]">
+                            {option.desc}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Model selection for local adapters */}
+                  {(secretaryAdapterType === "claude_local" ||
+                    secretaryAdapterType === "codex_local" ||
+                    secretaryAdapterType === "cursor" ||
+                    secretaryAdapterType === "opencode_local" ||
+                    secretaryAdapterType === "pi_local") && (
+                    <div>
+                      <label className="text-xs text-muted-foreground mb-1 block">
+                        모델 (선택사항)
+                      </label>
+                      <input
+                        className="w-full rounded-md border border-border bg-transparent px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-ring placeholder:text-muted-foreground/50"
+                        placeholder={secretaryAdapterType === "claude_local" ? "claude-sonnet-4-6" : "gpt-4o"}
+                        value={secretaryModel}
+                        onChange={(e) => setSecretaryModel(e.target.value)}
+                      />
+                      <p className="text-[11px] text-muted-foreground mt-1">
+                        비워두면 기본 모델을 사용합니다.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {step === 3 && (
                 <div className="space-y-5">
                   <div className="flex items-center gap-3 mb-1">
@@ -1061,14 +1335,28 @@ export function OnboardingWizard() {
                       <Check className="h-4 w-4 text-green-500 shrink-0" />
                     </div>
                     <div className="flex items-center gap-3 px-3 py-2.5">
+                      <MessageCircle className="h-4 w-4 text-muted-foreground shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium truncate">{secretaryName}</p>
+                        <p className="text-xs text-muted-foreground">Secretary</p>
+                      </div>
+                      <Check className="h-4 w-4 text-green-500 shrink-0" />
+                    </div>
+                    <div className="flex items-center gap-3 px-3 py-2.5">
                       <ListTodo className="h-4 w-4 text-muted-foreground shrink-0" />
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium truncate">
                           {taskTitle}
                         </p>
-                        <p className="text-xs text-muted-foreground">Task</p>
+                        <p className="text-xs text-muted-foreground">
+                          Task · {selectedTemplate.firstTask.assigneeRole === "secretary" ? "Secretary" : "CEO"}
+                        </p>
                       </div>
                       <Check className="h-4 w-4 text-green-500 shrink-0" />
+                    </div>
+                    <div className="px-3 py-2.5 border-t border-border/70 text-[11px] text-muted-foreground">
+                      Next hiring is intentionally delegated to CEO/Secretary. Templates define operating style,
+                      not direct auto-hiring of all roles.
                     </div>
                   </div>
                 </div>
@@ -1118,6 +1406,20 @@ export function OnboardingWizard() {
                         !agentName.trim() || loading || adapterEnvLoading
                       }
                       onClick={handleStep2Next}
+                    >
+                      {loading ? (
+                        <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
+                      ) : (
+                        <ArrowRight className="h-3.5 w-3.5 mr-1" />
+                      )}
+                      {loading ? "Creating..." : "Next"}
+                    </Button>
+                  )}
+                  {step === 2.5 && (
+                    <Button
+                      size="sm"
+                      disabled={!secretaryName.trim() || loading}
+                      onClick={handleStep2_5Next}
                     >
                       {loading ? (
                         <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />

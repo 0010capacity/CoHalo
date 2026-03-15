@@ -21,3 +21,8 @@ export { createStorageServiceFromConfig, getStorageService } from "../storage/in
 export { meetingService } from "./meetings.js";
 export { chatService } from "./chat.js";
 export { advisoryService } from "./advisory.js";
+export { skillService } from "./skills.js";
+export { skillRequirementsService, type SkillRequirementCheck, type AgentSkillsRequirementCheck } from "./skill-requirements.js";
+export { workflowPackService } from "./workflow-packs.js";
+export { skillCatalogService, type SkillCatalogListResult, type SkillCatalogDetailResult } from "./skill-catalog.js";
+export { skillLearningService } from "./skill-learning.js";

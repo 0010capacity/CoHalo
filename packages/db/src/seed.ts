@@ -1,5 +1,6 @@
 import { createDb } from "./client.js";
-import { companies, agents, goals, projects, issues } from "./schema/index.js";
+import { companies, agents, goals, projects, issues, skills } from "./schema/index.js";
+import { DEFAULT_SKILLS } from "./default-skills.js";
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL is required");
@@ -94,6 +95,27 @@ await db.insert(issues).values([
     createdByAgentId: ceo!.id,
   },
 ]);
+
+// Seed default skills
+console.log("Seeding default skills...");
+await db.insert(skills).values(
+  DEFAULT_SKILLS.map((skill) => ({
+    name: skill.name,
+    displayName: skill.displayName,
+    description: skill.description,
+    category: skill.category,
+    emoji: skill.emoji ?? null,
+    homepage: skill.homepage ?? null,
+    requiresBins: skill.requiresBins,
+    requiresEnv: skill.requiresEnv,
+    install: skill.install ?? null,
+    // Content for bundled skills is loaded from files at runtime, not stored in DB
+    content: null,
+    isBundled: true,
+    isEnabled: true,
+    metadata: null,
+  })),
+).onConflictDoNothing();
 
 console.log("Seed complete");
 process.exit(0);

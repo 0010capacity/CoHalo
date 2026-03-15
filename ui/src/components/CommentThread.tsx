@@ -94,6 +94,14 @@ function parseReassignment(target: string): CommentReassignment | null {
 
 function CopyMarkdownButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
   return (
     <button
       type="button"
@@ -102,7 +110,8 @@ function CopyMarkdownButton({ text }: { text: string }) {
       onClick={() => {
         navigator.clipboard.writeText(text).then(() => {
           setCopied(true);
-          setTimeout(() => setCopied(false), 2000);
+          if (timerRef.current) clearTimeout(timerRef.current);
+          timerRef.current = setTimeout(() => setCopied(false), 2000);
         });
       }}
     >

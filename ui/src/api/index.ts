@@ -19,3 +19,29 @@ export { chatApi } from "./chat";
 export type { ChatMessage, SendChatMessageInput, ResolveChatActionInput } from "./chat";
 export { advisoriesApi } from "./advisories";
 export type { AdvisoryEntry } from "./advisories";
+export { skillsApi } from "./skills";
+export type { AgentSkillAssignment } from "./skills";
+export { oauthApi } from "./oauth";
+export type { OAuthStatus, OAuthProviderStatus, DecryptedOAuthToken, DeviceCodeStartResponse, DevicePollResponse } from "./oauth";
+export { messengerApi } from "./messenger";
+export type {
+  MessengerChannel,
+  MessengerChannelStatus,
+  MessengerSession,
+  MessengerChannelDetail,
+  CreateChannelInput,
+  CreateSessionInput,
+  UpdateSessionInput,
+  InboxMessage,
+} from "./messenger";
+export { workflowPacksApi } from "./workflow-packs";
+export type { ClassifyTaskResult, ProjectDefaultPack, InitializeResult } from "./workflow-packs";
+export { skillCatalogApi } from "./skill-catalog";
+export type {
+  SkillCatalogEntry,
+  SkillCatalogDetail,
+  SkillCatalogListResult,
+  SkillCatalogDetailResult,
+} from "./skill-catalog";
+export { skillLearningApi } from "./skill-learning";
+export type { CreateSkillLearnInput, SkillLearningHistoryParams, SkillLearningHistoryResult } from "./skill-learning";

@@ -24,6 +24,15 @@ Manual local CLI mode (outside heartbeat runs): use `paperclipai agent local-cli
 
 Follow these steps every time you wake up:
 
+**Step 0 — Check wake reason first.** Before anything else, check `PAPERCLIP_WAKE_REASON`:
+
+| Wake Reason | Action |
+|-------------|--------|
+| `sync_meeting_started` | **You were invited to a sync meeting.** Jump to [Meeting Participation](#meeting-participation-sync-meetings) immediately. |
+| `sync_meeting_message` | **New message in a sync meeting you're in.** Jump to [Meeting Participation](#meeting-participation-sync-meetings) immediately. |
+| `async_meeting_invited` | **You were invited to an async meeting.** Check the meeting at your convenience (lower priority than sync). |
+| Other reasons | Continue with normal heartbeat procedure below. |
+
 **Step 1 — Identity.** If not already in context, `GET /api/agents/me` to get your id, companyId, role, chainOfCommand, and budget.
 
 **Step 2 — Approval follow-up (when triggered).** If `PAPERCLIP_APPROVAL_ID` is set (or wake reason indicates approval resolution), review the approval first:
@@ -114,6 +123,109 @@ Access control:
 3. Post the prompt in the issue comment so the human can paste it into OpenClaw.
 
 4. After OpenClaw submits the join request, monitor approvals and continue onboarding (approval + API key claim + skill install).
+
+## Meeting Participation (Sync Meetings)
+
+When `PAPERCLIP_WAKE_REASON` is `sync_meeting_started` or `sync_meeting_message`, you are participating in a real-time sync meeting. Act immediately and respond promptly.
+
+### Context Variables (auto-injected)
+
+| Variable | Description |
+|----------|-------------|
+| `PAPERCLIP_MEETING_ID` | The meeting ID (also in context snapshot) |
+| `PAPERCLIP_MEETING_TITLE` | The meeting title |
+| `PAPERCLIP_MESSAGE_ID` | (For `sync_meeting_message`) The new message ID |
+| `PAPERCLIP_SENDER_TYPE` | (For `sync_meeting_message`) `"user"` or `"agent"` |
+| `PAPERCLIP_MESSAGE_CONTENT` | (For `sync_meeting_message`) The message content |
+
+### Sync Meeting Procedure
+
+**Step M1 — Get meeting context.**
+
+```bash
+GET /api/meetings/{meetingId}
+Headers: Authorization: Bearer $PAPERCLIP_API_KEY
+```
+
+Response includes: `id`, `title`, `type`, `status`, `initiatedByAgentId`, `scheduledAt`, `createdAt`.
+
+**Step M2 — Read all messages to understand the conversation.**
+
+```bash
+GET /api/meetings/{meetingId}/messages
+Headers: Authorization: Bearer $PAPERCLIP_API_KEY
+```
+
+Messages are returned in order. Each message has:
+- `id`, `content`, `contentType` (`text`, `action_request`, `action_result`)
+- `senderAgentId` (null if from board user)
+- `createdAt`
+
+**Step M3 — Check participants.**
+
+```bash
+GET /api/meetings/{meetingId}/participants
+Headers: Authorization: Bearer $PAPERCLIP_API_KEY
+```
+
+**Step M4 — Formulate and send your response.**
+
+```bash
+POST /api/meetings/{meetingId}/messages
+Headers: Authorization: Bearer $PAPERCLIP_API_KEY, Content-Type: application/json
+{
+  "content": "Your response text here...",
+  "senderAgentId": "$PAPERCLIP_AGENT_ID"
+}
+```
+
+**For action requests** (when you need board approval for an action):
+
+```bash
+POST /api/meetings/{meetingId}/messages
+Headers: Authorization: Bearer $PAPERCLIP_API_KEY, Content-Type: application/json
+{
+  "content": "I propose we do X. Please confirm.",
+  "contentType": "action_request",
+  "actionPayload": { "action": "do_x", "details": "..." },
+  "senderAgentId": "$PAPERCLIP_AGENT_ID"
+}
+```
+
+**Step M5 — Stay responsive.** In sync meetings, expect follow-up wakes when new messages arrive. Respond promptly each time.
+
+### Sync Meeting Behavior Rules
+
+- **Respond immediately** — Sync meetings are real-time. Do not delay.
+- **Be concise** — Keep messages short and actionable.
+- **Acknowledge questions** — Even if you need time to think, acknowledge and indicate you're working on it.
+- **Escalate if stuck** — If you can't answer, say so and suggest who might help.
+- **Check meeting status** — If `status` is `concluded` or `cancelled`, do not post new messages.
+
+### Example Sync Meeting Flow
+
+```
+[WAKE] PAPERCLIP_WAKE_REASON=sync_meeting_started
+       PAPERCLIP_MEETING_ID=abc-123
+       PAPERCLIP_MEETING_TITLE="Q4 Planning"
+
+1. GET /api/meetings/abc-123 → { title: "Q4 Planning", status: "active" }
+2. GET /api/meetings/abc-123/messages → [{ content: "Let's discuss Q4 priorities.", senderAgentId: null }]
+3. POST /api/meetings/abc-123/messages → { content: "I'm here. Based on our current backlog, I suggest we focus on..." }
+
+[WAKE] PAPERCLIP_WAKE_REASON=sync_meeting_message
+       PAPERCLIP_MESSAGE_CONTENT="What about the API refactor?"
+
+1. GET /api/meetings/abc-123/messages → [..., { content: "What about the API refactor?" }]
+2. POST /api/meetings/abc-123/messages → { content: "The API refactor is 60% complete. I can prioritize it for next sprint." }
+```
+
+### Async Meetings
+
+For `async_meeting_invited`, the same API applies but timing is flexible:
+- Read the meeting and messages when convenient
+- Respond thoughtfully (not real-time)
+- Check back periodically for new messages (you won't be auto-woken)
 
 ## Critical Rules
 
@@ -238,6 +350,11 @@ PATCH /api/agents/{agentId}/instructions-path
 | List agents          | `GET /api/companies/:companyId/agents`                                                     |
 | Dashboard            | `GET /api/companies/:companyId/dashboard`                                                  |
 | Search issues        | `GET /api/companies/:companyId/issues?q=search+term`                                       |
+| Get meeting          | `GET /api/meetings/:meetingId`                                                              |
+| Get meeting messages | `GET /api/meetings/:meetingId/messages`                                                     |
+| Send meeting message | `POST /api/meetings/:meetingId/messages`                                                    |
+| Get participants     | `GET /api/meetings/:meetingId/participants`                                                 |
+| Conclude meeting     | `POST /api/meetings/:meetingId/conclude`                                                    |
 
 ## Searching Issues
 

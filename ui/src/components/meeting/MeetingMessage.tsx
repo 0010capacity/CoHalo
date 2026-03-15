@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
-import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { MarkdownBody } from "../MarkdownBody";
 import type { MeetingMessage } from "../../api/meetings";
 
 interface Agent {
@@ -56,7 +56,7 @@ export function MeetingMessageItem({
         </div>
 
         {/* Message content */}
-        <p className="whitespace-pre-wrap text-sm text-foreground">{message.content}</p>
+        <MarkdownBody className="text-sm text-foreground">{message.content}</MarkdownBody>
 
         {/* Inline action (assistant action_request) */}
         {message.contentType === "action_request" && message.actionStatus === "pending" && (

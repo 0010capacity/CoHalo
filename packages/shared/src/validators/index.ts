@@ -1,8 +1,12 @@
 export {
   createCompanySchema,
+  companyTemplateSeedSchema,
   updateCompanySchema,
+  connectCompanyGitHubRepoSchema,
   type CreateCompany,
+  type CompanyTemplateSeed,
   type UpdateCompany,
+  type ConnectCompanyGitHubRepo,
 } from "./company.js";
 export {
   portabilityIncludeSchema,
@@ -156,3 +160,30 @@ export {
   type SendChatMessageInput,
   type ResolveChatActionInput,
 } from "./chat.js";
+
+export {
+  createSkillSchema,
+  updateSkillSchema,
+  assignSkillSchema,
+  updateAgentSkillSchema,
+  batchAssignSchema,
+  batchUnassignSchema,
+  type CreateSkill,
+  type UpdateSkill,
+  type AssignSkill,
+  type UpdateAgentSkill,
+  type BatchAssign,
+  type BatchUnassign,
+} from "./skill.js";
+
+export {
+  workflowPackKeySchema,
+  createWorkflowPackSchema,
+  updateWorkflowPackSchema,
+  updateProjectDefaultPackSchema,
+  classifyTaskSchema,
+  type CreateWorkflowPack,
+  type UpdateWorkflowPack,
+  type UpdateProjectDefaultPack,
+  type ClassifyTask,
+} from "./workflow-pack.js";

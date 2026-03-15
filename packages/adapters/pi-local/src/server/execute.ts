@@ -166,13 +166,38 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
   const linkedIssueIds = Array.isArray(context.issueIds)
     ? context.issueIds.filter((value): value is string => typeof value === "string" && value.trim().length > 0)
     : [];
-    
+  const meetingId =
+    typeof context.meetingId === "string" && context.meetingId.trim().length > 0
+      ? context.meetingId.trim()
+      : null;
+  const meetingTitle =
+    typeof context.meetingTitle === "string" && context.meetingTitle.trim().length > 0
+      ? context.meetingTitle.trim()
+      : null;
+  const messageId =
+    typeof context.messageId === "string" && context.messageId.trim().length > 0
+      ? context.messageId.trim()
+      : null;
+  const senderType =
+    typeof context.senderType === "string" && context.senderType.trim().length > 0
+      ? context.senderType.trim()
+      : null;
+  const messageContent =
+    typeof context.content === "string" && context.content.trim().length > 0
+      ? context.content.trim()
+      : null;
+  
   if (wakeTaskId) env.PAPERCLIP_TASK_ID = wakeTaskId;
   if (wakeReason) env.PAPERCLIP_WAKE_REASON = wakeReason;
   if (wakeCommentId) env.PAPERCLIP_WAKE_COMMENT_ID = wakeCommentId;
   if (approvalId) env.PAPERCLIP_APPROVAL_ID = approvalId;
   if (approvalStatus) env.PAPERCLIP_APPROVAL_STATUS = approvalStatus;
   if (linkedIssueIds.length > 0) env.PAPERCLIP_LINKED_ISSUE_IDS = linkedIssueIds.join(",");
+  if (meetingId) env.PAPERCLIP_MEETING_ID = meetingId;
+  if (meetingTitle) env.PAPERCLIP_MEETING_TITLE = meetingTitle;
+  if (messageId) env.PAPERCLIP_MESSAGE_ID = messageId;
+  if (senderType) env.PAPERCLIP_SENDER_TYPE = senderType;
+  if (messageContent) env.PAPERCLIP_MESSAGE_CONTENT = messageContent;
   if (workspaceCwd) env.PAPERCLIP_WORKSPACE_CWD = workspaceCwd;
   if (workspaceSource) env.PAPERCLIP_WORKSPACE_SOURCE = workspaceSource;
   if (workspaceId) env.PAPERCLIP_WORKSPACE_ID = workspaceId;

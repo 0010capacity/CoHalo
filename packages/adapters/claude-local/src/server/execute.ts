@@ -41,26 +41,85 @@ async function resolvePaperclipSkillsDir(): Promise<string | null> {
   return null;
 }
 
+interface InjectedSkill {
+  id: string;
+  name: string;
+  displayName?: string;
+  description?: string;
+  category?: string;
+  emoji?: string | null;
+  content?: string | null;
+  isEnabled?: boolean;
+  config?: Record<string, unknown> | null;
+}
+
 /**
  * Create a tmpdir with `.claude/skills/` containing symlinks to skills from
- * the repo's `skills/` directory, so `--add-dir` makes Claude Code discover
- * them as proper registered skills.
+ * the repo's `skills/` directory, plus injected skills from the agent's
+ * assigned skills in the database.
  */
-async function buildSkillsDir(): Promise<string> {
+async function buildSkillsDir(injectedSkills?: InjectedSkill[]): Promise<string> {
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "paperclip-skills-"));
   const target = path.join(tmp, ".claude", "skills");
   await fs.mkdir(target, { recursive: true });
+
+  // Symlink filesystem-based skills
   const skillsDir = await resolvePaperclipSkillsDir();
-  if (!skillsDir) return tmp;
-  const entries = await fs.readdir(skillsDir, { withFileTypes: true });
-  for (const entry of entries) {
-    if (entry.isDirectory()) {
-      await fs.symlink(
-        path.join(skillsDir, entry.name),
-        path.join(target, entry.name),
-      );
+  if (skillsDir) {
+    const entries = await fs.readdir(skillsDir, { withFileTypes: true });
+    for (const entry of entries) {
+      if (entry.isDirectory()) {
+        await fs.symlink(
+          path.join(skillsDir, entry.name),
+          path.join(target, entry.name),
+        );
+      }
     }
   }
+
+  // Write injected skills from database
+  if (injectedSkills && injectedSkills.length > 0) {
+    for (const skill of injectedSkills) {
+      if (!skill.isEnabled) continue;
+
+      const skillDir = path.join(target, skill.name);
+      await fs.mkdir(skillDir, { recursive: true });
+
+      // Create SKILL.md content
+      const skillContent = skill.content ?? "";
+      const frontMatter = `---
+name: ${skill.name}
+${skill.displayName ? `displayName: ${skill.displayName}` : ""}
+${skill.description ? `description: ${skill.description}` : ""}
+${skill.category ? `category: ${skill.category}` : ""}
+${skill.emoji ? `emoji: ${skill.emoji}` : ""}
+---
+
+`;
+      const fullContent = frontMatter + skillContent;
+      await fs.writeFile(path.join(skillDir, "SKILL.md"), fullContent, "utf-8");
+    }
+
+    // Create skills overview file
+    const overviewContent = `# Available Skills
+
+You have access to the following skills. Load a skill's full instructions when you need to use it.
+
+${injectedSkills
+  .filter((s) => s.isEnabled)
+  .map((skill) => {
+    const status = skill.isEnabled ? "✅ Ready" : "⚠️ Disabled";
+    return `## ${skill.emoji ?? "📦"} ${skill.displayName ?? skill.name}
+- **Name**: ${skill.name}
+- **Description**: ${skill.description ?? "No description"}
+- **Status**: ${status}
+- **Load**: Read the file at \`.claude/skills/${skill.name}/SKILL.md\``;
+  })
+  .join("\n\n")}
+`;
+    await fs.writeFile(path.join(tmp, "SKILLS.md"), overviewContent, "utf-8");
+  }
+
   return tmp;
 }
 
@@ -158,6 +217,26 @@ async function buildClaudeRuntimeConfig(input: ClaudeExecutionInput): Promise<Cl
   const linkedIssueIds = Array.isArray(context.issueIds)
     ? context.issueIds.filter((value): value is string => typeof value === "string" && value.trim().length > 0)
     : [];
+  const meetingId =
+    typeof context.meetingId === "string" && context.meetingId.trim().length > 0
+      ? context.meetingId.trim()
+      : null;
+  const meetingTitle =
+    typeof context.meetingTitle === "string" && context.meetingTitle.trim().length > 0
+      ? context.meetingTitle.trim()
+      : null;
+  const messageId =
+    typeof context.messageId === "string" && context.messageId.trim().length > 0
+      ? context.messageId.trim()
+      : null;
+  const senderType =
+    typeof context.senderType === "string" && context.senderType.trim().length > 0
+      ? context.senderType.trim()
+      : null;
+  const messageContent =
+    typeof context.content === "string" && context.content.trim().length > 0
+      ? context.content.trim()
+      : null;
 
   if (wakeTaskId) {
     env.PAPERCLIP_TASK_ID = wakeTaskId;
@@ -176,6 +255,21 @@ async function buildClaudeRuntimeConfig(input: ClaudeExecutionInput): Promise<Cl
   }
   if (linkedIssueIds.length > 0) {
     env.PAPERCLIP_LINKED_ISSUE_IDS = linkedIssueIds.join(",");
+  }
+  if (meetingId) {
+    env.PAPERCLIP_MEETING_ID = meetingId;
+  }
+  if (meetingTitle) {
+    env.PAPERCLIP_MEETING_TITLE = meetingTitle;
+  }
+  if (messageId) {
+    env.PAPERCLIP_MESSAGE_ID = messageId;
+  }
+  if (senderType) {
+    env.PAPERCLIP_SENDER_TYPE = senderType;
+  }
+  if (messageContent) {
+    env.PAPERCLIP_MESSAGE_CONTENT = messageContent;
   }
   if (effectiveWorkspaceCwd) {
     env.PAPERCLIP_WORKSPACE_CWD = effectiveWorkspaceCwd;
@@ -304,7 +398,10 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     extraArgs,
   } = runtimeConfig;
   const billingType = resolveClaudeBillingType(env);
-  const skillsDir = await buildSkillsDir();
+
+  // Get injected skills from context (assigned via database)
+  const injectedSkills = (context.paperclipSkills as InjectedSkill[] | undefined) ?? [];
+  const skillsDir = await buildSkillsDir(injectedSkills);
 
   // When instructionsFilePath is configured, create a combined temp file that
   // includes both the file content and the path directive, so we only need

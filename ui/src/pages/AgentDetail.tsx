@@ -58,6 +58,8 @@ import {
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { AgentIcon, AgentIconPicker } from "../components/AgentIconPicker";
+import { SkillsSection } from "../components/agents/SkillsSection";
+import { MessengerSettings } from "@/components/messenger/MessengerSettings";
 import { isUuidLike, type Agent, type HeartbeatRun, type HeartbeatRunEvent, type AgentRuntimeState, type LiveEvent } from "@paperclipai/shared";
 import { agentRouteRef } from "../lib/utils";
 
@@ -585,14 +587,14 @@ export function AgentDetail() {
               onClick={() => cancelConfigActionRef.current?.()}
               disabled={configSaving}
             >
-              Cancel
+              {t("common:actions.cancel")}
             </Button>
             <Button
               size="sm"
               onClick={() => saveConfigActionRef.current?.()}
               disabled={configSaving}
             >
-              {configSaving ? "Saving…" : "Save"}
+              {configSaving ? t("common:states.saving") : t("common:actions.save")}
             </Button>
           </div>
         </div>
@@ -611,14 +613,14 @@ export function AgentDetail() {
               onClick={() => cancelConfigActionRef.current?.()}
               disabled={configSaving}
             >
-              Cancel
+              {t("common:actions.cancel")}
             </Button>
             <Button
               size="sm"
               onClick={() => saveConfigActionRef.current?.()}
               disabled={configSaving}
             >
-              {configSaving ? "Saving…" : "Save"}
+              {configSaving ? t("common:states.saving") : t("common:actions.save")}
             </Button>
           </div>
         </div>
@@ -1085,6 +1087,15 @@ function AgentConfigurePage({
         <KeysTab agentId={agentId} companyId={companyId} />
       </div>
 
+      {/* Agent Skills Section */}
+      <SkillsSection agentId={agentId} agentRole={agent.role} />
+
+      {agent.role === "secretary" && companyId && (
+        <div>
+          <MessengerSettings companyId={companyId} />
+        </div>
+      )}
+
       {/* Configuration Revisions — collapsible at the bottom */}
       <div>
         <button
@@ -1355,6 +1366,7 @@ function RunsTab({
 /* ---- Run Detail (expanded) ---- */
 
 function RunDetail({ run, agentRouteId, adapterType }: { run: HeartbeatRun; agentRouteId: string; adapterType: string }) {
+  const { t } = useTranslation("pages");
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const metrics = runMetrics(run);
@@ -1514,7 +1526,7 @@ function RunDetail({ run, agentRouteId, adapterType }: { run: HeartbeatRun; agen
                   onClick={() => cancelRun.mutate()}
                   disabled={cancelRun.isPending}
                 >
-                  {cancelRun.isPending ? "Cancelling…" : "Cancel"}
+                  {cancelRun.isPending ? t("common:states.cancelling") : t("common:actions.cancel")}
                 </Button>
               )}
               {canResumeLostRun && (

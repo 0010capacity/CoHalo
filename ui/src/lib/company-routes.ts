@@ -11,6 +11,10 @@ const BOARD_ROUTE_ROOTS = new Set([
   "costs",
   "activity",
   "inbox",
+  "chat",
+  "meetings",
+  "skills",
+  "workflow-packs",
   "design-guide",
 ]);
 

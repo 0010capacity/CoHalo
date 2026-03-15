@@ -2,11 +2,12 @@ import { Router } from "express";
 import type { Db } from "@paperclipai/db";
 import { z } from "zod";
 import { validate } from "../middleware/validate.js";
-import { chatService } from "../services/chat.js";
+import { chatService, logActivity } from "../services/index.js";
 import { heartbeatService } from "../services/heartbeat.js";
 import { publishLiveEvent } from "../services/live-events.js";
 import { agentService } from "../services/agents.js";
 import { assertCompanyAccess, getActorInfo } from "./authz.js";
+import { logger } from "../middleware/logger.js";
 
 // Schemas for validation
 const sendChatMessageSchema = z.object({
@@ -17,24 +18,23 @@ const resolveChatActionSchema = z.object({
   decision: z.enum(["confirmed", "rejected"]),
 });
 
+const SECRETARY_CONTEXT_MESSAGE_LIMIT = 20;
+
 export function chatRoutes(db: Db) {
   const router = Router();
   const svc = chatService(db);
   const heartbeatSvc = heartbeatService(db);
   const agentsSvc = agentService(db);
 
-  // 채팅 메시지 목록
   router.get("/companies/:companyId/chat", async (req, res) => {
     const companyId = req.params.companyId as string;
     assertCompanyAccess(req, companyId);
 
     const limit = Number(req.query.limit) || 50;
     const messages = await svc.list(companyId, limit);
-    // 시간순 정렬 (오래된 것 먼저)
     res.json(messages.reverse());
   });
 
-  // 메시지 전송 (사용자 → 비서)
   router.post(
     "/companies/:companyId/chat",
     validate(sendChatMessageSchema),
@@ -51,10 +51,10 @@ export function chatRoutes(db: Db) {
         payload: { message },
       });
 
-      // 비서 에이전트 wake
       const agents = await agentsSvc.list(companyId);
-      const secretary = agents.find((a) => a.role === "ceo" || a.role === "general");
+      const secretary = agents.find((a) => a.role === "secretary");
       if (secretary) {
+        const recentMessages = await svc.list(companyId, SECRETARY_CONTEXT_MESSAGE_LIMIT);
         void heartbeatSvc.wakeup(secretary.id, {
           source: "on_demand",
           triggerDetail: "system",
@@ -63,8 +63,17 @@ export function chatRoutes(db: Db) {
             messageId: message.id,
             content: message.content,
             wakeReason: "user_chat_message",
+            recentMessages: recentMessages.reverse().map((m) => ({
+              id: m.id,
+              senderType: m.senderType,
+              content: m.content,
+              contentType: m.contentType,
+              createdAt: m.createdAt,
+            })),
           },
-        }).catch(() => {});
+        }).catch((err) => {
+          logger.warn({ err, agentId: secretary.id }, "Failed to wake secretary agent for chat message");
+        });
       }
 
       res.status(201).json(message);
@@ -105,6 +114,31 @@ export function chatRoutes(db: Db) {
       res.json(updated);
     },
   );
+
+  router.delete("/companies/:companyId/chat", async (req, res) => {
+    const companyId = req.params.companyId as string;
+    assertCompanyAccess(req, companyId);
+
+    const deletedCount = await svc.clear(companyId);
+
+    publishLiveEvent({
+      companyId,
+      type: "chat.cleared" as any,
+      payload: { deletedCount },
+    });
+
+    await logActivity(db, {
+      companyId,
+      actorType: "user",
+      actorId: req.actor.userId ?? "board",
+      action: "chat.cleared",
+      entityType: "chat",
+      entityId: companyId,
+      details: { deletedCount },
+    });
+
+    res.json({ ok: true, deletedCount });
+  });
 
   return router;
 }

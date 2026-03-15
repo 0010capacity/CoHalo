@@ -1,6 +1,16 @@
 export const COMPANY_STATUSES = ["active", "paused", "archived"] as const;
 export type CompanyStatus = (typeof COMPANY_STATUSES)[number];
 
+export const COMPANY_TEMPLATE_KEYS = [
+  "balanced_startup",
+  "assistant_led_ops",
+  "engineering_first",
+] as const;
+export type CompanyTemplateKey = (typeof COMPANY_TEMPLATE_KEYS)[number];
+
+export const GITHUB_CONNECTION_MODES = ["repo_url", "oauth"] as const;
+export type GitHubConnectionMode = (typeof GITHUB_CONNECTION_MODES)[number];
+
 export const DEPLOYMENT_MODES = ["local_trusted", "authenticated"] as const;
 export type DeploymentMode = (typeof DEPLOYMENT_MODES)[number];
 
@@ -228,7 +238,9 @@ export const LIVE_EVENT_TYPES = [
   "chat.action_resolved",
   "meeting.started",
   "meeting.message",
+  "meeting.typing",
   "meeting.concluded",
+  "meeting.message_resolved",
 ] as const;
 export type LiveEventType = (typeof LIVE_EVENT_TYPES)[number];
 

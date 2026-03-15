@@ -20,9 +20,14 @@ export function useSendChatMessage() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (content: string) => chatApi.send(selectedCompanyId!, { content }),
+    mutationFn: (content: string) => {
+      if (!selectedCompanyId) throw new Error("Company ID is required");
+      return chatApi.send(selectedCompanyId, { content });
+    },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.chat.messages(selectedCompanyId!) });
+      if (selectedCompanyId) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.chat.messages(selectedCompanyId) });
+      }
     },
   });
 }
@@ -32,10 +37,31 @@ export function useResolveChatAction() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ messageId, decision }: { messageId: string; decision: "confirmed" | "rejected" }) =>
-      chatApi.resolveAction(messageId, { decision }),
+    mutationFn: ({ messageId, decision }: { messageId: string; decision: "confirmed" | "rejected" }) => {
+      if (!selectedCompanyId) throw new Error("Company ID is required");
+      return chatApi.resolveAction(messageId, { decision });
+    },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.chat.messages(selectedCompanyId!) });
+      if (selectedCompanyId) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.chat.messages(selectedCompanyId) });
+      }
+    },
+  });
+}
+
+export function useClearChatMessages() {
+  const { selectedCompanyId } = useCompany();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => {
+      if (!selectedCompanyId) throw new Error("Company ID is required");
+      return chatApi.clear(selectedCompanyId);
+    },
+    onSuccess: () => {
+      if (selectedCompanyId) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.chat.messages(selectedCompanyId) });
+      }
     },
   });
 }
@@ -113,13 +139,35 @@ export function useSendMeetingMessage() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ meetingId, content, contentType }: {
+    mutationFn: ({ meetingId, content, contentType, mentionAgentIds }: {
       meetingId: string;
       content: string;
       contentType?: "text" | "action_request";
-    }) => meetingsApi.messages.send(meetingId, { content, contentType }),
+      mentionAgentIds?: string[];
+    }) => meetingsApi.messages.send(meetingId, { content, contentType, mentionAgentIds }),
     onSuccess: (_, { meetingId }) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.meetings.messages(meetingId) });
     },
+  });
+}
+
+export function useResolveMeetingAction() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ meetingId, messageId, decision }: {
+      meetingId: string;
+      messageId: string;
+      decision: "confirmed" | "rejected";
+    }) => meetingsApi.messages.resolveAction(meetingId, messageId, { decision }),
+    onSuccess: (_, { meetingId }) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.meetings.messages(meetingId) });
+    },
+  });
+}
+
+export function useGenerateMeetingSummary() {
+  return useMutation({
+    mutationFn: (meetingId: string) => meetingsApi.generateSummary(meetingId),
   });
 }

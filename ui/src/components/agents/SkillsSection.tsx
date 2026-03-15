@@ -1,14 +1,16 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { skillsApi } from "@/api/skills";
 import { queryKeys } from "@/lib/queryKeys";
+import { getRecommendedSkillCategoriesForRole } from "@/lib/company-templates";
 import type { SkillWithAssignment, SkillCategory } from "@paperclipai/shared";
 import { SKILL_CATEGORIES } from "@paperclipai/shared";
 import { Check, X, Search, ChevronDown, ChevronRight } from "lucide-react";
 
 interface SkillsSectionProps {
   agentId: string;
+  agentRole?: string;
 }
 
 const categoryIcons: Record<string, string> = {
@@ -34,7 +36,7 @@ function groupSkillsByCategory(skills: SkillWithAssignment[]) {
   return groups;
 }
 
-export function SkillsSection({ agentId }: SkillsSectionProps) {
+export function SkillsSection({ agentId, agentRole }: SkillsSectionProps) {
   const { t } = useTranslation("components");
   const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState("");
@@ -92,6 +94,26 @@ export function SkillsSection({ agentId }: SkillsSectionProps) {
   const groupedSkills = filteredSkills ? groupSkillsByCategory(filteredSkills) : {};
   const assignedCount = skills?.filter((s) => s.isAssigned).length ?? 0;
 
+  const recommendedCategories = useMemo<SkillCategory[]>(() => {
+    return getRecommendedSkillCategoriesForRole(agentRole);
+  }, [agentRole]);
+
+  const recommendedSkills = useMemo(() => {
+    if (!skills) return [] as SkillWithAssignment[];
+    return skills.filter((skill) => recommendedCategories.includes(skill.category));
+  }, [recommendedCategories, skills]);
+
+  const missingRecommendedSkills = useMemo(() => {
+    return recommendedSkills.filter((skill) => !skill.isAssigned);
+  }, [recommendedSkills]);
+
+  const applyRecommendedMutation = useMutation({
+    mutationFn: () => skillsApi.batchAssign(agentId, missingRecommendedSkills.map((skill) => skill.id)),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.agentSkills(agentId) });
+    },
+  });
+
   if (isLoading) {
     return (
       <div className="space-y-3">
@@ -110,7 +132,40 @@ export function SkillsSection({ agentId }: SkillsSectionProps) {
         <h3 className="text-sm font-medium">
           {t("skills.title")} <span className="text-muted-foreground">({assignedCount})</span>
         </h3>
+        {missingRecommendedSkills.length > 0 && (
+          <button
+            type="button"
+            className="inline-flex items-center rounded-md border border-border px-2 py-1 text-xs text-muted-foreground hover:bg-accent/50 transition-colors"
+            onClick={() => applyRecommendedMutation.mutate()}
+            disabled={applyRecommendedMutation.isPending}
+            title="Assign recommended skills for this role"
+          >
+            {applyRecommendedMutation.isPending
+              ? "Applying..."
+              : `Apply recommended (${missingRecommendedSkills.length})`}
+          </button>
+        )}
       </div>
+
+      {recommendedSkills.length > 0 && (
+        <div className="rounded-lg border border-border bg-muted/30 p-3">
+          <div className="text-xs font-medium">Recommended for this agent type</div>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {recommendedSkills.slice(0, 8).map((skill) => (
+              <span
+                key={skill.id}
+                className={`text-[11px] px-1.5 py-0.5 rounded ${
+                  skill.isAssigned
+                    ? "bg-primary/10 text-primary"
+                    : "bg-muted text-muted-foreground"
+                }`}
+              >
+                {skill.displayName}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Search */}
       <div className="relative">

@@ -14,6 +14,8 @@ import { getRecentAssigneeIds, sortAgentsByRecency, trackRecentAssignee } from "
 import {
   Dialog,
   DialogContent,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -387,6 +389,26 @@ export function NewIssueDialog() {
     };
   }, []);
 
+  // Handle browser back button - close dialog instead of navigating away
+  useEffect(() => {
+    if (!newIssueOpen) return;
+
+    // Push a history entry when dialog opens
+    window.history.pushState({ newIssueDialog: true }, "");
+
+    const handlePopState = (e: PopStateEvent) => {
+      if (newIssueOpen) {
+        e.preventDefault();
+        closeNewIssue();
+      }
+    };
+
+    window.addEventListener("popstate", handlePopState);
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+    };
+  }, [newIssueOpen]);
+
   function reset() {
     setTitle("");
     setDescription("");
@@ -554,6 +576,9 @@ export function NewIssueDialog() {
           }
         }}
       >
+        <DialogHeader className="sr-only">
+          <DialogTitle>{t("issue.new_issue")}</DialogTitle>
+        </DialogHeader>
         {/* Header bar */}
         <div className="flex items-center justify-between px-4 py-2.5 border-b border-border shrink-0">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">

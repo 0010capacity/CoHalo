@@ -1,5 +1,7 @@
 export {
   COMPANY_STATUSES,
+  COMPANY_TEMPLATE_KEYS,
+  GITHUB_CONNECTION_MODES,
   DEPLOYMENT_MODES,
   DEPLOYMENT_EXPOSURES,
   AUTH_BASE_URL_MODES,
@@ -35,6 +37,8 @@ export {
   ADVISORY_ACTIONS,
   PROPOSAL_RATE_LIMITS,
   type CompanyStatus,
+  type CompanyTemplateKey,
+  type GitHubConnectionMode,
   type DeploymentMode,
   type DeploymentExposure,
   type AuthBaseUrlMode,
@@ -128,13 +132,35 @@ export type {
   AgentEnvConfig,
   CompanySecret,
   SecretProviderDescriptor,
+  Meeting,
+  MeetingType,
+  MeetingStatus,
+  MeetingTriggerType,
+  MeetingParticipant,
+  MeetingMessage,
+  MeetingMessageContentType,
+  MeetingMessageActionStatus,
+  ChatMessage,
+  ChatSenderType,
+  ChatContentType,
+  ChatActionStatus,
+  Skill,
+  AgentSkill,
+  SkillWithAssignment,
+  SkillInstallSpec,
+  SkillCategory,
 } from "./types/index.js";
+export { SKILL_CATEGORIES } from "./types/index.js";
 
 export {
   createCompanySchema,
+  companyTemplateSeedSchema,
   updateCompanySchema,
+  connectCompanyGitHubRepoSchema,
   type CreateCompany,
+  type CompanyTemplateSeed,
   type UpdateCompany,
+  type ConnectCompanyGitHubRepo,
   createAgentSchema,
   createAgentHireSchema,
   updateAgentSchema,
@@ -235,6 +261,18 @@ export {
   type CompanyPortabilityExport,
   type CompanyPortabilityPreview,
   type CompanyPortabilityImport,
+  createSkillSchema,
+  updateSkillSchema,
+  assignSkillSchema,
+  updateAgentSkillSchema,
+  batchAssignSchema,
+  batchUnassignSchema,
+  type CreateSkill,
+  type UpdateSkill,
+  type AssignSkill,
+  type UpdateAgentSkill,
+  type BatchAssign,
+  type BatchUnassign,
 } from "./validators/index.js";
 
 export { API_PREFIX, API } from "./api.js";
@@ -287,3 +325,30 @@ export {
   getDefaultModelForRole,
   type RoleModelDefault,
 } from "./role-model-defaults.js";
+
+export type {
+  WorkflowPack,
+  WorkflowPackKey,
+  WorkflowPackSeed,
+  WorkflowInputSchema,
+  WorkflowPromptPreset,
+  WorkflowQaRules,
+  WorkflowOutputTemplate,
+  WorkflowCostProfile,
+} from "./types/index.js";
+export {
+  WORKFLOW_PACK_KEYS,
+  DEFAULT_WORKFLOW_PACK_KEY,
+  isWorkflowPackKey,
+} from "./types/index.js";
+
+export {
+  createWorkflowPackSchema,
+  updateWorkflowPackSchema,
+  updateProjectDefaultPackSchema,
+  classifyTaskSchema,
+  type CreateWorkflowPack,
+  type UpdateWorkflowPack,
+  type UpdateProjectDefaultPack,
+  type ClassifyTask,
+} from "./validators/index.js";

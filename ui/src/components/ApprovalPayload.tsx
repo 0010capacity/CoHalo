@@ -1,3 +1,4 @@
+import { ReactNode } from "react";
 import { UserPlus, Lightbulb, ShieldCheck, Target, DollarSign, Users, AlertTriangle, GitBranch } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
@@ -114,10 +115,10 @@ function ProposalPayload({ type, payload }: { type: string; payload: Record<stri
   const fromMeetingContext = payload.fromMeetingContext as { meetingType?: string } | undefined;
 
   // Extract string fields with inline type narrowing
-  const summary: string | null = typeof payload.summary === "string" && payload.summary.length > 0 ? payload.summary : null;
-  const rationale: string | null = typeof payload.rationale === "string" && payload.rationale.length > 0 ? payload.rationale : null;
-  const urgency: string | null = typeof payload.urgency === "string" && payload.urgency.length > 0 ? payload.urgency : null;
-  const costJustification: string | null = typeof estimatedCost?.costJustification === "string" && estimatedCost.costJustification.length > 0 ? estimatedCost.costJustification : null;
+  const summary: string | null = (typeof payload.summary === "string" && payload.summary.length > 0) ? (payload.summary as string) : null;
+  const rationale: string | null = (typeof payload.rationale === "string" && payload.rationale.length > 0) ? (payload.rationale as string) : null;
+  const urgency: string | null = (typeof payload.urgency === "string" && payload.urgency.length > 0) ? (payload.urgency as string) : null;
+  const costJustification: string | null = (typeof estimatedCost?.costJustification === "string" && estimatedCost.costJustification.length > 0) ? (estimatedCost.costJustification as string) : null;
 
   const hasStructuredFields = summary !== null || rationale !== null || estimatedCost !== undefined;
 
@@ -141,52 +142,6 @@ function ProposalPayload({ type, payload }: { type: string; payload: Record<stri
       {/* Summary */}
       {summary !== null && (
         <p className="text-sm font-medium text-foreground">{summary}</p>
-      )}
-
-      {/* Rationale */}
-      {rationale !== null && (
-        <div>
-          <p className="mb-1 text-xs font-semibold text-muted-foreground">Rationale</p>
-          <p className="whitespace-pre-wrap text-sm text-muted-foreground">{rationale}</p>
-        </div>
-      )}
-
-      {/* Cost estimate */}
-      {estimatedCost !== null && estimatedCost !== undefined && (estimatedCost.monthlyCents || estimatedCost.oneTimeCents) && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-950/30">
-          <p className="mb-1 text-xs font-semibold text-amber-700 dark:text-amber-400">💰 Cost Estimate</p>
-          {typeof estimatedCost.monthlyCents === "number" && (
-            <p className="text-sm text-amber-900 dark:text-amber-100">
-              Monthly: ${(estimatedCost.monthlyCents / 100).toFixed(2)}
-            </p>
-          )}
-          {typeof estimatedCost.oneTimeCents === "number" && (
-            <p className="text-sm text-amber-900 dark:text-amber-100">
-              One-time: ${(estimatedCost.oneTimeCents / 100).toFixed(2)}
-            </p>
-          )}
-          {costJustification !== null && (
-            <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
-              {costJustification}
-            </p>
-          )}
-        </div>
-      )}
-
-      {/* Auto-execute on approve preview */}
-      {onApproveAction !== null && onApproveAction !== undefined && onApproveAction.type && onApproveAction.type !== "none" && (
-        <div className="rounded-lg border border-green-200 bg-green-50 p-2 dark:border-green-800 dark:bg-green-950/30">
-          <p className="text-xs text-green-700 dark:text-green-400">
-            ✨ Auto-execute on approve: <span className="font-medium">{String(onApproveAction.type)}</span>
-          </p>
-        </div>
-      )}
-
-      {/* Fallback: show raw payload if no structured fields */}
-      {!hasStructuredFields && (
-        <pre className="rounded-md bg-muted/40 px-3 py-2 text-xs text-muted-foreground overflow-x-auto max-h-48">
-          {JSON.stringify(payload, null, 2)}
-        </pre>
       )}
     </div>
   );

@@ -1,15 +1,7 @@
 import { api } from "./client";
+import type { ChatMessage } from "@paperclipai/shared";
 
-// Types - these will be moved to @paperclipai/shared by Agent 3
-export interface ChatMessage {
-  id: string;
-  companyId: string;
-  senderType: "user" | "assistant";
-  content: string;
-  contentType: "text" | "action_request";
-  actionStatus?: "pending" | "confirmed" | "rejected";
-  createdAt: string;
-}
+export type { ChatMessage };
 
 export interface SendChatMessageInput {
   content: string;
@@ -27,5 +19,8 @@ export const chatApi = {
     api.post<ChatMessage>(`/companies/${companyId}/chat`, data),
 
   resolveAction: (messageId: string, data: ResolveChatActionInput) =>
-    api.post<ChatMessage>(`/chat/${messageId}/resolve`, data),
+    api.post<ChatMessage>(`/chat/${messageId}/action`, data),
+
+  clear: (companyId: string) =>
+    api.delete<{ ok: boolean; deletedCount: number }>(`/companies/${companyId}/chat`),
 };

@@ -14,7 +14,11 @@ export const companies = pgTable(
     requireBoardApprovalForNewAgents: boolean("require_board_approval_for_new_agents")
       .notNull()
       .default(true),
+    githubConnectionMode: text("github_connection_mode").notNull().default("repo_url"),
+    githubRepoUrl: text("github_repo_url"),
+    githubRepoDefaultBranch: text("github_repo_default_branch"),
     brandColor: text("brand_color"),
+    templateKey: text("template_key").notNull().default("balanced_startup"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },

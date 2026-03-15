@@ -1,4 +1,4 @@
-import { eq, count } from "drizzle-orm";
+import { and, eq, count } from "drizzle-orm";
 import type { Db } from "@paperclipai/db";
 import {
   companies,
@@ -40,6 +40,14 @@ import {
   messengerReceiverState,
   inboxMessages,
 } from "@paperclipai/db";
+import { COMPANY_TEMPLATE_KEYS, type CompanyTemplateKey } from "@paperclipai/shared";
+import { conflict } from "../errors.js";
+
+const TEMPLATE_SEED_PROFILES: Record<CompanyTemplateKey, { ceoName: string; secretaryName: string }> = {
+  balanced_startup: { ceoName: "CEO", secretaryName: "Secretary" },
+  assistant_led_ops: { ceoName: "CEO", secretaryName: "Chief Assistant" },
+  engineering_first: { ceoName: "Founding CEO", secretaryName: "Ops Secretary" },
+};
 
 export function companyService(db: Db) {
   const ISSUE_PREFIX_FALLBACK = "CMP";
@@ -97,6 +105,209 @@ export function companyService(db: Db) {
         .then((rows) => rows[0] ?? null),
 
     create: async (data: typeof companies.$inferInsert) => createCompanyWithUniquePrefix(data),
+
+    createWithTemplateSeed: async (
+      data: typeof companies.$inferInsert,
+      seedInput?: {
+        enabled: boolean;
+        adapterType: string;
+        ceoAdapterConfig: Record<string, unknown>;
+        secretaryAdapterType?: string;
+        secretaryAdapterConfig?: Record<string, unknown>;
+      },
+    ) => {
+      return db.transaction(async (tx) => {
+        const base = deriveIssuePrefixBase(data.name);
+        let suffix = 1;
+        let company: typeof companies.$inferSelect | null = null;
+        while (suffix < 10000 && !company) {
+          const candidate = `${base}${suffixForAttempt(suffix)}`;
+          try {
+            const rows = await tx
+              .insert(companies)
+              .values({ ...data, issuePrefix: candidate })
+              .returning();
+            company = rows[0] ?? null;
+          } catch (error) {
+            if (!isIssuePrefixConflict(error)) throw error;
+          }
+          suffix += 1;
+        }
+        if (!company) throw new Error("Unable to allocate unique issue prefix");
+
+        if (!seedInput?.enabled) {
+          return {
+            company,
+            seeded: null as { ceoAgentId: string; secretaryAgentId: string } | null,
+          };
+        }
+
+        const templateKey = COMPANY_TEMPLATE_KEYS.includes(company.templateKey as CompanyTemplateKey)
+          ? (company.templateKey as CompanyTemplateKey)
+          : "balanced_startup";
+        const profile = TEMPLATE_SEED_PROFILES[templateKey] ?? TEMPLATE_SEED_PROFILES.balanced_startup;
+
+        const existingCeo = await tx
+          .select()
+          .from(agents)
+          .where(and(eq(agents.companyId, company.id), eq(agents.role, "ceo")))
+          .then((rows) => rows[0] ?? null);
+
+        const existingSecretary = await tx
+          .select()
+          .from(agents)
+          .where(and(eq(agents.companyId, company.id), eq(agents.role, "secretary")))
+          .then((rows) => rows[0] ?? null);
+
+        const ceo = existingCeo ?? (
+          await tx
+            .insert(agents)
+            .values({
+              companyId: company.id,
+              name: profile.ceoName,
+              role: "ceo",
+              status: "idle",
+              adapterType: seedInput.adapterType,
+              adapterConfig: seedInput.ceoAdapterConfig,
+              runtimeConfig: {
+                heartbeat: {
+                  enabled: true,
+                  intervalSec: 3600,
+                  wakeOnDemand: true,
+                  cooldownSec: 10,
+                  maxConcurrentRuns: 1,
+                },
+              },
+              permissions: { canCreateAgents: true },
+              metadata: { seededByTemplate: templateKey, seedRole: "ceo" },
+            })
+            .returning()
+            .then((rows) => rows[0]!)
+        );
+
+        const secretary = existingSecretary ?? (
+          await tx
+            .insert(agents)
+            .values({
+              companyId: company.id,
+              name: profile.secretaryName,
+              role: "secretary",
+              reportsTo: ceo.id,
+              status: "idle",
+              adapterType: seedInput.secretaryAdapterType ?? seedInput.adapterType,
+              adapterConfig: seedInput.secretaryAdapterConfig ?? seedInput.ceoAdapterConfig,
+              runtimeConfig: {
+                heartbeat: {
+                  enabled: true,
+                  intervalSec: 3600,
+                  wakeOnDemand: true,
+                  cooldownSec: 10,
+                  maxConcurrentRuns: 1,
+                },
+              },
+              metadata: { seededByTemplate: templateKey, seedRole: "secretary" },
+            })
+            .returning()
+            .then((rows) => rows[0]!)
+        );
+
+        return {
+          company,
+          seeded: {
+            ceoAgentId: ceo.id,
+            secretaryAgentId: secretary.id,
+          },
+        };
+      });
+    },
+
+    seedTemplateAgents: async (
+      companyId: string,
+      input: {
+        templateKey: CompanyTemplateKey;
+        adapterType: string;
+        ceoAdapterConfig: Record<string, unknown>;
+        secretaryAdapterType?: string;
+        secretaryAdapterConfig?: Record<string, unknown>;
+      },
+    ) => {
+      const profile = TEMPLATE_SEED_PROFILES[input.templateKey] ?? TEMPLATE_SEED_PROFILES.balanced_startup;
+      const resolvedTemplateKey = COMPANY_TEMPLATE_KEYS.includes(input.templateKey)
+        ? input.templateKey
+        : "balanced_startup";
+
+      return db.transaction(async (tx) => {
+        const existingCeo = await tx
+          .select({ id: agents.id })
+          .from(agents)
+          .where(and(eq(agents.companyId, companyId), eq(agents.role, "ceo")))
+          .then((rows) => rows[0] ?? null);
+        if (existingCeo) {
+          throw conflict("Template seed skipped: CEO already exists for this company");
+        }
+
+        const existingSecretary = await tx
+          .select({ id: agents.id })
+          .from(agents)
+          .where(and(eq(agents.companyId, companyId), eq(agents.role, "secretary")))
+          .then((rows) => rows[0] ?? null);
+        if (existingSecretary) {
+          throw conflict("Template seed skipped: Secretary already exists for this company");
+        }
+
+        const ceoRows = await tx
+          .insert(agents)
+          .values({
+            companyId,
+            name: profile.ceoName,
+            role: "ceo",
+            status: "idle",
+            adapterType: input.adapterType,
+            adapterConfig: input.ceoAdapterConfig,
+            runtimeConfig: {
+              heartbeat: {
+                enabled: true,
+                intervalSec: 3600,
+                wakeOnDemand: true,
+                cooldownSec: 10,
+                maxConcurrentRuns: 1,
+              },
+            },
+            permissions: { canCreateAgents: true },
+            metadata: { seededByTemplate: resolvedTemplateKey, seedRole: "ceo" },
+          })
+          .returning();
+        const ceo = ceoRows[0]!;
+
+        const secretaryRows = await tx
+          .insert(agents)
+          .values({
+            companyId,
+            name: profile.secretaryName,
+            role: "secretary",
+            reportsTo: ceo.id,
+            status: "idle",
+            adapterType: input.secretaryAdapterType ?? input.adapterType,
+            adapterConfig: input.secretaryAdapterConfig ?? input.ceoAdapterConfig,
+            runtimeConfig: {
+              heartbeat: {
+                enabled: true,
+                intervalSec: 3600,
+                wakeOnDemand: true,
+                cooldownSec: 10,
+                maxConcurrentRuns: 1,
+              },
+            },
+            metadata: { seededByTemplate: resolvedTemplateKey, seedRole: "secretary" },
+          })
+          .returning();
+
+        return {
+          ceo: ceo,
+          secretary: secretaryRows[0]!,
+        };
+      });
+    },
 
     update: (id: string, data: Partial<typeof companies.$inferInsert>) =>
       db

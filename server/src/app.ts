@@ -27,6 +27,13 @@ import { accessRoutes } from "./routes/access.js";
 import { meetingRoutes } from "./routes/meetings.js";
 import { chatRoutes } from "./routes/chat.js";
 import { advisoryRoutes } from "./routes/advisories.js";
+import { skillRoutes } from "./routes/skills.js";
+import { oauthRoutes } from "./routes/oauth.js";
+import { messengerRoutes } from "./routes/messenger.js";
+import { inboxRoutes } from "./routes/inbox.js";
+import { workflowPackRoutes } from "./routes/workflow-packs.js";
+import { skillCatalogRoutes } from "./routes/skill-catalog.js";
+import { skillLearningRoutes } from "./routes/skill-learning.js";
 import type { BetterAuthSessionResult } from "./auth/better-auth.js";
 
 type UiMode = "none" | "static" | "vite-dev";
@@ -126,6 +133,13 @@ export async function createApp(
   api.use(meetingRoutes(db));
   api.use(chatRoutes(db));
   api.use(advisoryRoutes(db));
+  api.use(skillRoutes(db));
+  api.use(oauthRoutes(db));
+  api.use(messengerRoutes(db));
+  api.use(inboxRoutes(db));
+  api.use(workflowPackRoutes(db));
+  api.use(skillCatalogRoutes());
+  api.use(skillLearningRoutes(db));
   app.use("/api", api);
   app.use("/api", (_req, res) => {
     res.status(404).json({ error: "API route not found" });

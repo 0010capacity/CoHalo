@@ -7,6 +7,8 @@ export const MEETING_API = {
   messages: (meetingId: string) => `/api/meetings/${meetingId}/messages`,
   participants: (meetingId: string) =>
     `/api/meetings/${meetingId}/participants`,
+  generateSummary: (meetingId: string) =>
+    `/api/meetings/${meetingId}/generate-summary`,
 } as const;
 
 export const CHAT_API = {
