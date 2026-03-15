@@ -21,7 +21,7 @@ export const CreateMeetingMessageSchema = z.object({
   contentType: z
     .enum(["text", "action_request", "action_result"])
     .default("text"),
-  actionPayload: z.record(z.unknown()).optional(),
+  actionPayload: z.record(z.string(), z.unknown()).optional(),
 });
 
 export type CreateMeetingMessageInput = z.infer<

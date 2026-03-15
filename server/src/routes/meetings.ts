@@ -1,5 +1,5 @@
 import { Router } from "express";
-import type { Db } from "@paperclipai/db";
+import type { Db } from "@cohalo/db";
 import { z } from "zod";
 import { validate } from "../middleware/validate.js";
 import { meetingService } from "../services/meetings.js";
@@ -28,7 +28,7 @@ const concludeMeetingSchema = z.object({
 const createMeetingMessageSchema = z.object({
   content: z.string().min(1),
   contentType: z.enum(["text", "action_request", "action_result"]).optional(),
-  actionPayload: z.record(z.unknown()).nullable().optional(),
+  actionPayload: z.record(z.string(), z.unknown()).nullable().optional(),
   senderAgentId: z.string().uuid().optional(),
   mentionAgentIds: z.array(z.string().uuid()).optional(),
 });

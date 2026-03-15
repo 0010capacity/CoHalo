@@ -28,7 +28,7 @@ export const createSkillSchema = z.object({
   requiresEnv: z.array(z.string()).default([]),
   install: z.array(skillInstallSchema).optional().nullable(),
   content: z.string().optional().nullable(),
-  metadata: z.record(z.unknown()).optional().nullable(),
+  metadata: z.record(z.string(), z.unknown()).optional().nullable(),
 });
 
 export type CreateSkill = z.infer<typeof createSkillSchema>;
@@ -42,13 +42,13 @@ export type UpdateSkill = z.infer<typeof updateSkillSchema>;
 export const assignSkillSchema = z.object({
   skillId: z.string().uuid(),
   isEnabled: z.boolean().default(true),
-  config: z.record(z.unknown()).optional().nullable(),
+  config: z.record(z.string(), z.unknown()).optional().nullable(),
 });
 
 export type AssignSkill = z.infer<typeof assignSkillSchema>;
 
 export const updateAgentSkillSchema = z.object({
-  config: z.record(z.unknown()).optional().nullable(),
+  config: z.record(z.string(), z.unknown()).optional().nullable(),
   isEnabled: z.boolean().optional(),
 });
 

@@ -6,9 +6,9 @@ const inputSchemaSchema = z.object({
   optional: z.array(z.string()),
 });
 
-const promptPresetSchema = z.record(z.unknown());
+const promptPresetSchema = z.record(z.string(), z.unknown());
 
-const qaRulesSchema = z.record(z.unknown());
+const qaRulesSchema = z.record(z.string(), z.unknown());
 
 const outputTemplateSchema = z.object({
   sections: z.array(z.string()),

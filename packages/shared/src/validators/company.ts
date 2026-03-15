@@ -37,18 +37,18 @@ export const createCompanySchema = z.object({
     .object({
       enabled: z.boolean(),
       adapterType: z.enum(AGENT_ADAPTER_TYPES),
-      ceoAdapterConfig: z.record(z.unknown()).optional().default({}),
+      ceoAdapterConfig: z.record(z.string(), z.unknown()).optional().default({}),
       secretaryAdapterType: z.enum(AGENT_ADAPTER_TYPES).optional(),
-      secretaryAdapterConfig: z.record(z.unknown()).optional(),
+      secretaryAdapterConfig: z.record(z.string(), z.unknown()).optional(),
     })
     .optional(),
 });
 
 export const companyTemplateSeedSchema = z.object({
   adapterType: z.enum(AGENT_ADAPTER_TYPES),
-  ceoAdapterConfig: z.record(z.unknown()).optional().default({}),
+  ceoAdapterConfig: z.record(z.string(), z.unknown()).optional().default({}),
   secretaryAdapterType: z.enum(AGENT_ADAPTER_TYPES).optional(),
-  secretaryAdapterConfig: z.record(z.unknown()).optional(),
+  secretaryAdapterConfig: z.record(z.string(), z.unknown()).optional(),
 });
 
 export type CompanyTemplateSeed = z.infer<typeof companyTemplateSeedSchema>;

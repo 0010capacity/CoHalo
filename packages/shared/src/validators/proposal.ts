@@ -52,7 +52,7 @@ const ProposalPayloadBaseSchema = z.object({
       }),
       z.object({
         type: z.literal("create_hire_approval"),
-        hirePayload: z.record(z.unknown()),
+        hirePayload: z.record(z.string(), z.unknown()),
       }),
       z.object({
         type: z.literal("none"),

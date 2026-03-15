@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import type { Db } from "@paperclipai/db";
+import type { Db } from "@cohalo/db";
 import { validate } from "../middleware/validate.js";
 import { activityService } from "../services/activity.js";
 import { assertBoard, assertCompanyAccess } from "./authz.js";
@@ -14,7 +14,7 @@ const createActivitySchema = z.object({
   entityType: z.string().min(1),
   entityId: z.string().min(1),
   agentId: z.string().uuid().optional().nullable(),
-  details: z.record(z.unknown()).optional().nullable(),
+  details: z.record(z.string(), z.unknown()).optional().nullable(),
 });
 
 export function activityRoutes(db: Db) {
