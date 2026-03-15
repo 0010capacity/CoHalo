@@ -15,7 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Plus, MessageSquare } from "lucide-react";
+import { Plus, MessageSquare, Trash2 } from "lucide-react";
 import { meetingsApi, agentsApi, type Meeting, type CreateMeetingInput } from "../api";
 import { useCompany } from "../context/CompanyContext";
 import { useBreadcrumbs } from "../context/BreadcrumbContext";
@@ -70,11 +70,27 @@ export function Meetings() {
     queryClient.invalidateQueries({ queryKey: queryKeys.meetings.list(selectedCompanyId!) });
   };
 
+  const deleteMutation = useMutation({
+    mutationFn: (meetingId: string) => meetingsApi.cancel(meetingId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.meetings.list(selectedCompanyId!) });
+      if (selected?.id) {
+        setSelected(null);
+      }
+    },
+  });
+
+  const handleDelete = (meetingId: string) => {
+    if (window.confirm(t("meetings.delete_confirm"))) {
+      deleteMutation.mutate(meetingId);
+    }
+  };
+
   if (!selectedCompanyId) {
     return (
       <EmptyState
         icon={MessageSquare}
-        message={t("common.select_company")}
+        message={t("meetings.select_company")}
       />
     );
   }
@@ -122,38 +138,57 @@ export function Meetings() {
             </p>
           )}
           {filtered.map((meeting) => (
-            <button
+            <div
               key={meeting.id}
-              onClick={() => setSelected(meeting)}
               className={cn(
-                "w-full border-b px-4 py-3 text-left transition hover:bg-muted/50",
+                "group flex items-center border-b px-4 py-3 transition hover:bg-muted/50",
                 selected?.id === meeting.id && "bg-muted"
               )}
             >
-              <div className="mb-1 flex items-center gap-2">
-                <span
-                  className={cn(
-                    "h-1.5 w-1.5 rounded-full",
-                    meeting.status === "in_progress"
-                      ? "bg-green-400"
-                      : meeting.status === "concluded"
-                        ? "bg-muted-foreground"
-                        : "bg-yellow-400"
-                  )}
-                />
-                <span className="truncate text-sm font-medium text-foreground">
-                  {meeting.title}
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Badge variant="secondary" className="text-xs">
-                  {meeting.type === "sync" ? t("meetings.sync") : t("meetings.async")}
-                </Badge>
-                <span className="text-xs text-muted-foreground">
-                  {new Date(meeting.createdAt).toLocaleDateString("ko-KR")}
-                </span>
-              </div>
-            </button>
+              <button
+                onClick={() => setSelected(meeting)}
+                className="flex-1 text-left"
+              >
+                <div className="mb-1 flex items-center gap-2">
+                  <span
+                    className={cn(
+                      "h-1.5 w-1.5 rounded-full",
+                      meeting.status === "in_progress"
+                        ? "bg-green-400"
+                        : meeting.status === "concluded"
+                          ? "bg-muted-foreground"
+                          : "bg-yellow-400"
+                    )}
+                  />
+                  <span className="truncate text-sm font-medium text-foreground">
+                    {meeting.title}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Badge variant="secondary" className="text-xs">
+                    {meeting.type === "sync" ? t("meetings.sync") : t("meetings.async")}
+                  </Badge>
+                  <span className="text-xs text-muted-foreground">
+                    {new Date(meeting.createdAt).toLocaleDateString("ko-KR")}
+                  </span>
+                </div>
+              </button>
+              {meeting.status === "concluded" && (
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  className="opacity-0 group-hover:opacity-100 transition-opacity"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleDelete(meeting.id);
+                  }}
+                  disabled={deleteMutation.isPending}
+                  aria-label={t("meetings.delete")}
+                >
+                  <Trash2 className="h-4 w-4 text-muted-foreground hover:text-destructive" />
+                </Button>
+              )}
+            </div>
           ))}
         </div>
       </div>
@@ -291,7 +326,7 @@ function CreateMeetingModal({
               {t("meetings.label_agents")}
             </label>
             <div className="max-h-40 space-y-1.5 overflow-y-auto">
-              {agents.map((agent) => (
+              {agents.filter((agent) => agent.role !== "secretary").map((agent) => (
                 <label
                   key={agent.id}
                   className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-muted/50"
