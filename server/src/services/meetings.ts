@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import type { Db } from "@paperclipai/db";
 import { meetings, meetingParticipants, meetingMessages } from "@paperclipai/db";
 
@@ -95,6 +95,18 @@ export function meetingService(db: Db) {
       return updated;
     },
 
+    delete: async (meetingId: string) => {
+      // 먼저 관련 데이터 삭제
+      await db
+        .delete(meetingMessages)
+        .where(eq(meetingMessages.meetingId, meetingId));
+      await db
+        .delete(meetingParticipants)
+        .where(eq(meetingParticipants.meetingId, meetingId));
+      // 회의 삭제
+      await db.delete(meetings).where(eq(meetings.id, meetingId));
+    },
+
     getParticipants: async (meetingId: string) => {
       return db
         .select()
@@ -117,6 +129,16 @@ export function meetingService(db: Db) {
         .from(meetingMessages)
         .where(eq(meetingMessages.meetingId, meetingId))
         .orderBy(meetingMessages.createdAt);
+    },
+
+    listRecentTextMessages: async (meetingId: string, limit = 20) => {
+      const rows = await db
+        .select()
+        .from(meetingMessages)
+        .where(eq(meetingMessages.meetingId, meetingId))
+        .orderBy(desc(meetingMessages.createdAt))
+        .limit(limit);
+      return rows.reverse();
     },
 
     addMessage: async (

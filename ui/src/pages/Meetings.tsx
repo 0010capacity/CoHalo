@@ -71,7 +71,7 @@ export function Meetings() {
   };
 
   const deleteMutation = useMutation({
-    mutationFn: (meetingId: string) => meetingsApi.cancel(meetingId),
+    mutationFn: (meetingId: string) => meetingsApi.delete(meetingId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.meetings.list(selectedCompanyId!) });
       if (selected?.id) {

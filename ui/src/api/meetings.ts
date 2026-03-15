@@ -24,7 +24,8 @@ export interface MeetingMessage {
   meetingId: string;
   senderAgentId: string | null; // null = user
   content: string;
-  contentType: "text" | "action_request";
+  contentType: "text" | "action_request" | "action_result";
+  actionPayload?: Record<string, unknown> | null;
   actionStatus?: "pending" | "confirmed" | "rejected";
   createdAt: string;
 }
@@ -42,6 +43,15 @@ export interface ConcludeMeetingInput {
 export interface CreateMeetingMessageInput {
   content: string;
   contentType?: "text" | "action_request";
+  mentionAgentIds?: string[];
+}
+
+export interface ResolveActionInput {
+  decision: "confirmed" | "rejected";
+}
+
+export interface GenerateSummaryResponse {
+  summary: string;
 }
 
 export const meetingsApi = {
@@ -60,11 +70,20 @@ export const meetingsApi = {
   cancel: (meetingId: string) =>
     api.delete<Meeting>(`/meetings/${meetingId}`),
 
+  delete: (meetingId: string) =>
+    api.delete<void>(`/meetings/${meetingId}`),
+
   messages: {
     list: (meetingId: string) =>
       api.get<MeetingMessage[]>(`/meetings/${meetingId}/messages`),
 
     send: (meetingId: string, data: CreateMeetingMessageInput) =>
       api.post<MeetingMessage>(`/meetings/${meetingId}/messages`, data),
+
+    resolveAction: (meetingId: string, messageId: string, data: ResolveActionInput) =>
+      api.post<MeetingMessage>(`/meetings/${meetingId}/messages/${messageId}/resolve`, data),
   },
+
+  generateSummary: (meetingId: string) =>
+    api.post<GenerateSummaryResponse>(`/meetings/${meetingId}/generate-summary`, {}),
 };
