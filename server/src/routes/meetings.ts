@@ -7,6 +7,7 @@ import { heartbeatService } from "../services/heartbeat.js";
 import { publishLiveEvent } from "../services/live-events.js";
 import { assertCompanyAccess, getActorInfo } from "./authz.js";
 import { logActivity } from "../services/activity-log.js";
+import { logger } from "../middleware/logger.js";
 
 // Schemas for validation
 const createMeetingSchema = z.object({
@@ -70,8 +71,9 @@ export function meetingRoutes(db: Db) {
             meetingTitle: meeting.title,
             wakeReason,
           },
-        }).catch(() => {
+        }).catch((err) => {
           // wake 실패가 회의 생성을 막지 않음
+          logger.warn({ err, agentId, meetingId: meeting.id }, "Failed to wake agent for meeting");
         });
       }
 
@@ -228,10 +230,12 @@ export function meetingRoutes(db: Db) {
         payload: { message },
       });
 
-      // 동기 회의인 경우 다른 참여자들 wake
-      if (meeting.type === "sync" && senderAgentId) {
+      // 동기 회의인 경우 참여 에이전트들 wake
+      // 사용자(senderAgentId === null)가 메시지를 보내도 에이전트들이 깨어나야 함
+      if (meeting.type === "sync") {
         const participants = await svc.getParticipants(meetingId);
         for (const p of participants) {
+          // 보낸 사람이 에이전트인 경우, 그 에이전트는 제외
           if (p.agentId && p.agentId !== senderAgentId) {
             void heartbeatSvc.wakeup(p.agentId, {
               source: "on_demand",
@@ -240,9 +244,13 @@ export function meetingRoutes(db: Db) {
               contextSnapshot: {
                 meetingId: meeting.id,
                 messageId: message.id,
+                senderType: senderAgentId ? "agent" : "user",
+                content: message.content,
                 wakeReason: "sync_meeting_message",
               },
-            }).catch(() => {});
+            }).catch((err) => {
+              logger.warn({ err, agentId: p.agentId, meetingId: meeting.id }, "Failed to wake agent for sync meeting message");
+            });
           }
         }
       }
@@ -280,6 +288,40 @@ export function meetingRoutes(db: Db) {
 
       const participant = await svc.addParticipant(meetingId, req.body.agentId ?? null);
       res.status(201).json(participant);
+    },
+  );
+
+  // 메시지 액션 해결 (승인/거부)
+  const resolveMessageActionSchema = z.object({
+    decision: z.enum(["confirmed", "rejected"]),
+  });
+
+  router.post(
+    "/meetings/:meetingId/messages/:messageId/resolve",
+    validate(resolveMessageActionSchema),
+    async (req, res) => {
+      const meetingId = req.params.meetingId as string;
+      const messageId = req.params.messageId as string;
+      const meeting = await svc.get(meetingId);
+      if (!meeting) {
+        res.status(404).json({ error: "Not found" });
+        return;
+      }
+      assertCompanyAccess(req, meeting.companyId);
+
+      const updated = await svc.resolveMessageAction(messageId, req.body.decision);
+      if (!updated) {
+        res.status(404).json({ error: "Message not found" });
+        return;
+      }
+
+      publishLiveEvent({
+        companyId: meeting.companyId,
+        type: "meeting.message_resolved" as any,
+        payload: { meetingId, messageId, decision: req.body.decision },
+      });
+
+      res.json(updated);
     },
   );
 

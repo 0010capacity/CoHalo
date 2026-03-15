@@ -1,0 +1,233 @@
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { skillsApi } from "@/api/skills";
+import { queryKeys } from "@/lib/queryKeys";
+import type { SkillWithAssignment, SkillCategory } from "@paperclipai/shared";
+import { SKILL_CATEGORIES } from "@paperclipai/shared";
+import { Check, X, Search, ChevronDown, ChevronRight } from "lucide-react";
+
+interface SkillsSectionProps {
+  agentId: string;
+}
+
+const categoryIcons: Record<string, string> = {
+  social: "💬",
+  productivity: "📝",
+  communication: "📢",
+  development: "💻",
+  media: "🎬",
+  automation: "⚡",
+  data: "📊",
+  assistant: "🤖",
+  system: "⚙️",
+  other: "📦",
+};
+
+function groupSkillsByCategory(skills: SkillWithAssignment[]) {
+  const groups: Record<string, SkillWithAssignment[]> = {};
+  for (const skill of skills) {
+    const cat = skill.category || "other";
+    if (!groups[cat]) groups[cat] = [];
+    groups[cat].push(skill);
+  }
+  return groups;
+}
+
+export function SkillsSection({ agentId }: SkillsSectionProps) {
+  const { t } = useTranslation("components");
+  const queryClient = useQueryClient();
+  const [searchTerm, setSearchTerm] = useState("");
+  const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set(["development", "productivity"]));
+
+  const { data: skills, isLoading } = useQuery({
+    queryKey: queryKeys.agentSkills(agentId),
+    queryFn: () => skillsApi.listWithUnassigned(agentId),
+  });
+
+  const assignMutation = useMutation({
+    mutationFn: (skillId: string) => skillsApi.assign(agentId, skillId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.agentSkills(agentId) });
+    },
+  });
+
+  const unassignMutation = useMutation({
+    mutationFn: (skillId: string) => skillsApi.unassign(agentId, skillId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.agentSkills(agentId) });
+    },
+  });
+
+  const toggleEnabledMutation = useMutation({
+    mutationFn: ({ skillId, enabled }: { skillId: string; enabled: boolean }) =>
+      skillsApi.toggleEnabled(agentId, skillId, enabled),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.agentSkills(agentId) });
+    },
+  });
+
+  const toggleCategory = (category: string) => {
+    setExpandedCategories((prev) => {
+      const next = new Set(prev);
+      if (next.has(category)) {
+        next.delete(category);
+      } else {
+        next.add(category);
+      }
+      return next;
+    });
+  };
+
+  const filteredSkills = skills?.filter((skill) => {
+    if (!searchTerm) return true;
+    const term = searchTerm.toLowerCase();
+    return (
+      skill.name.toLowerCase().includes(term) ||
+      skill.displayName.toLowerCase().includes(term) ||
+      skill.description.toLowerCase().includes(term)
+    );
+  });
+
+  const groupedSkills = filteredSkills ? groupSkillsByCategory(filteredSkills) : {};
+  const assignedCount = skills?.filter((s) => s.isAssigned).length ?? 0;
+
+  if (isLoading) {
+    return (
+      <div className="space-y-3">
+        <h3 className="text-sm font-medium">{t("skills.title")}</h3>
+        <div className="animate-pulse border border-border rounded-lg p-4">
+          <div className="h-4 bg-muted rounded w-1/3 mb-2"></div>
+          <div className="h-4 bg-muted rounded w-1/2"></div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <h3 className="text-sm font-medium">
+          {t("skills.title")} <span className="text-muted-foreground">({assignedCount})</span>
+        </h3>
+      </div>
+
+      {/* Search */}
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <input
+          type="text"
+          placeholder={t("skills.search_placeholder")}
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className="w-full pl-9 pr-3 py-2 text-sm border border-border rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-ring"
+        />
+      </div>
+
+      {/* Skills list by category */}
+      <div className="border border-border rounded-lg divide-y divide-border max-h-96 overflow-y-auto">
+        {SKILL_CATEGORIES.filter((cat) => groupedSkills[cat] && groupedSkills[cat].length > 0).map((category) => {
+          const categorySkills = groupedSkills[category] ?? [];
+          const assignedInCategory = categorySkills.filter((s) => s.isAssigned).length;
+          const isExpanded = expandedCategories.has(category);
+
+          return (
+            <div key={category}>
+              {/* Category header */}
+              <button
+                type="button"
+                onClick={() => toggleCategory(category)}
+                className="w-full flex items-center justify-between px-3 py-2 hover:bg-muted/50 transition-colors"
+              >
+                <div className="flex items-center gap-2">
+                  {isExpanded ? (
+                    <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                  ) : (
+                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                  )}
+                  <span className="text-lg">{categoryIcons[category] ?? "📦"}</span>
+                  <span className="text-sm font-medium capitalize">{category}</span>
+                  <span className="text-xs text-muted-foreground">
+                    ({assignedInCategory}/{categorySkills.length})
+                  </span>
+                </div>
+              </button>
+
+              {/* Category skills */}
+              {isExpanded && (
+                <div className="bg-muted/30 divide-y divide-border">
+                  {categorySkills.map((skill) => (
+                    <div
+                      key={skill.id}
+                      className="flex items-center justify-between px-3 py-2 pl-10 hover:bg-muted/50"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div className="min-w-0">
+                          <div className="text-sm font-medium truncate">{skill.displayName}</div>
+                          <div className="text-xs text-muted-foreground truncate">{skill.description}</div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {skill.isAssigned && !skill.agentSkillEnabled && (
+                          <span className="text-xs text-muted-foreground px-1.5 py-0.5 bg-muted rounded">
+                            {t("skills.disabled")}
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (skill.isAssigned) {
+                              unassignMutation.mutate(skill.id);
+                            } else {
+                              assignMutation.mutate(skill.id);
+                            }
+                          }}
+                          disabled={assignMutation.isPending || unassignMutation.isPending}
+                          className={`p-1.5 rounded transition-colors ${
+                            skill.isAssigned
+                              ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                              : "border border-border hover:bg-muted"
+                          }`}
+                          title={skill.isAssigned ? t("skills.unassign") : t("skills.assign")}
+                        >
+                          {skill.isAssigned ? (
+                            <Check className="h-4 w-4" />
+                          ) : (
+                            <Plus className="h-4 w-4" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
+
+        {filteredSkills && filteredSkills.length === 0 && (
+          <div className="px-3 py-4 text-sm text-muted-foreground text-center">
+            {t("skills.no_skills_found")}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Plus({ className }: { className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
