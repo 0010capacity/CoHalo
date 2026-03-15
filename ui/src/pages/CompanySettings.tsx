@@ -6,8 +6,10 @@ import { useCompany } from "../context/CompanyContext";
 import { useBreadcrumbs } from "../context/BreadcrumbContext";
 import { companiesApi } from "../api/companies";
 import { accessApi } from "../api/access";
+import { oauthApi } from "../api/oauth";
 import { queryKeys } from "../lib/queryKeys";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Settings, Check, AlertTriangle } from "lucide-react";
 import { CompanyPatternIcon } from "../components/CompanyPatternIcon";
 import {
@@ -66,6 +68,13 @@ export function CompanySettings() {
   const [githubMode, setGithubMode] = useState<"repo_url" | "oauth">("repo_url");
   const [githubRepoUrl, setGithubRepoUrl] = useState("");
   const [githubDefaultBranch, setGithubDefaultBranch] = useState("");
+  const [githubCliMessage, setGithubCliMessage] = useState<string | null>(null);
+  const [githubCliStatus, setGithubCliStatus] = useState<{
+    installed: boolean;
+    authenticated: boolean;
+    account: string | null;
+    host: string | null;
+  } | null>(null);
 
   const { data: githubConnection } = useQuery({
     queryKey: ["companies", selectedCompanyId, "github-repo"],
@@ -79,6 +88,22 @@ export function CompanySettings() {
     setGithubRepoUrl(githubConnection.repoUrl ?? "");
     setGithubDefaultBranch(githubConnection.defaultBranch ?? "");
   }, [githubConnection]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const oauth = params.get("oauth");
+    const oauthError = params.get("oauth_error");
+    if (!oauth && !oauthError) return;
+
+    if (selectedCompanyId) {
+      void queryClient.invalidateQueries({ queryKey: ["companies", selectedCompanyId, "github-repo"] });
+    }
+
+    params.delete("oauth");
+    params.delete("oauth_error");
+    const next = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ""}${window.location.hash}`;
+    window.history.replaceState(window.history.state, "", next);
+  }, [queryClient, selectedCompanyId]);
 
   const generalDirty =
     !!selectedCompany &&
@@ -195,6 +220,53 @@ export function CompanySettings() {
       await queryClient.invalidateQueries({ queryKey: queryKeys.companies.all });
     },
   });
+
+  const githubCliStatusMutation = useMutation({
+    mutationFn: () => companiesApi.getGitHubCliStatus(selectedCompanyId!),
+    onSuccess: (status) => {
+      setGithubCliStatus({
+        installed: status.installed,
+        authenticated: status.authenticated,
+        account: status.account,
+        host: status.host,
+      });
+      if (!status.installed) {
+        setGithubCliMessage("gh CLI is not installed on this machine.");
+        return;
+      }
+      if (!status.authenticated) {
+        setGithubCliMessage("gh is installed, but you are not logged in. Run: gh auth login");
+        return;
+      }
+      const account = status.account ?? "unknown-account";
+      const host = status.host ?? "github.com";
+      setGithubCliMessage(`gh is ready: logged in as ${account} on ${host}`);
+    },
+    onError: (err) => {
+      setGithubCliStatus(null);
+      setGithubCliMessage(err instanceof Error ? err.message : "Failed to check gh CLI status");
+    },
+  });
+
+  async function handleConnectGitHub() {
+    if (!selectedCompanyId) return;
+    if (githubMode === "oauth") {
+      await connectGithubRepoMutation.mutateAsync({
+        mode: "oauth",
+        repoUrl: null,
+        defaultBranch: null,
+      });
+      const redirectTo = `${window.location.pathname}${window.location.search}`;
+      window.location.href = oauthApi.startFlow("github-copilot", redirectTo);
+      return;
+    }
+
+    connectGithubRepoMutation.mutate({
+      mode: "repo_url",
+      repoUrl: githubRepoUrl.trim() || null,
+      defaultBranch: githubDefaultBranch.trim() || null,
+    });
+  }
 
   const restoreMutation = useMutation({
     mutationFn: ({ companyId }: { companyId: string }) =>
@@ -508,12 +580,20 @@ export function CompanySettings() {
           <div className="flex items-center gap-2">
             <Button
               size="sm"
+              variant="outline"
               onClick={() => {
-                connectGithubRepoMutation.mutate({
-                  mode: githubMode,
-                  repoUrl: githubRepoUrl.trim() || null,
-                  defaultBranch: githubDefaultBranch.trim() || null,
-                });
+                setGithubCliStatus(null);
+                setGithubCliMessage(null);
+                githubCliStatusMutation.mutate();
+              }}
+              disabled={!selectedCompanyId || githubCliStatusMutation.isPending}
+            >
+              {githubCliStatusMutation.isPending ? "Checking gh..." : "Check gh login"}
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => {
+                void handleConnectGitHub();
               }}
               disabled={connectGithubRepoMutation.isPending || (githubMode === "repo_url" && !githubRepoUrl.trim())}
             >
@@ -530,6 +610,25 @@ export function CompanySettings() {
               </span>
             )}
           </div>
+          {githubCliMessage && (
+            <p className="text-xs text-muted-foreground">{githubCliMessage}</p>
+          )}
+          {githubCliStatus && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant={githubCliStatus.installed ? "default" : "secondary"}>
+                gh installed: {githubCliStatus.installed ? "Yes" : "No"}
+              </Badge>
+              <Badge variant={githubCliStatus.authenticated ? "default" : "secondary"}>
+                gh authenticated: {githubCliStatus.authenticated ? "Yes" : "No"}
+              </Badge>
+              {githubCliStatus.account && (
+                <Badge variant="outline">account: {githubCliStatus.account}</Badge>
+              )}
+              {githubCliStatus.host && (
+                <Badge variant="outline">host: {githubCliStatus.host}</Badge>
+              )}
+            </div>
+          )}
         </div>
       </div>
 

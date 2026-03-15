@@ -28,6 +28,14 @@ export interface CompanyGitHubRepoConnection {
   };
 }
 
+export interface CompanyGitHubCliStatus {
+  installed: boolean;
+  authenticated: boolean;
+  account: string | null;
+  host: string | null;
+  message: string;
+}
+
 export const companiesApi = {
   list: () => api.get<Company[]>("/companies"),
   get: (companyId: string) => api.get<Company>(`/companies/${companyId}`),
@@ -68,6 +76,8 @@ export const companiesApi = {
     companyId: string,
     data: { mode: "repo_url" | "oauth"; repoUrl?: string | null; defaultBranch?: string | null },
   ) => api.post<CompanyGitHubRepoConnection>(`/companies/${companyId}/github-repo`, data),
+  getGitHubCliStatus: (companyId: string) =>
+    api.get<CompanyGitHubCliStatus>(`/companies/${companyId}/github-cli-status`),
   archive: (companyId: string) => api.post<Company>(`/companies/${companyId}/archive`, {}),
   restore: (companyId: string) => api.post<Company>(`/companies/${companyId}/restore`, {}),
   remove: (companyId: string) => api.delete<{ ok: true }>(`/companies/${companyId}`),

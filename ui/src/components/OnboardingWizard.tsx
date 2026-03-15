@@ -65,6 +65,163 @@ type AdapterType =
   | "http"
   | "openclaw_gateway";
 
+type AdapterModelOption = { id: string; label: string };
+
+interface AdapterModelSelectorProps {
+  label: string;
+  adapterType: AdapterType;
+  value: string;
+  onChange: (nextModel: string) => void;
+  models?: AdapterModelOption[];
+  isLoading: boolean;
+  isFetching: boolean;
+  hasError: boolean;
+  helperText: string;
+}
+
+function AdapterModelSelector({
+  label,
+  adapterType,
+  value,
+  onChange,
+  models,
+  isLoading,
+  isFetching,
+  hasError,
+  helperText,
+}: AdapterModelSelectorProps) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+
+  const selectedModel = (models ?? []).find((entry) => entry.id === value);
+  const filteredModels = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return (models ?? []).filter((entry) => {
+      if (!query) return true;
+      const provider = extractProviderIdWithFallback(entry.id, "");
+      return (
+        entry.id.toLowerCase().includes(query) ||
+        entry.label.toLowerCase().includes(query) ||
+        provider.toLowerCase().includes(query)
+      );
+    });
+  }, [models, search]);
+
+  const groupedModels = useMemo(() => {
+    if (adapterType !== "opencode_local") {
+      return [
+        {
+          provider: "models",
+          entries: [...filteredModels].sort((a, b) => a.id.localeCompare(b.id)),
+        },
+      ];
+    }
+    const groups = new Map<string, Array<{ id: string; label: string }>>();
+    for (const entry of filteredModels) {
+      const provider = extractProviderIdWithFallback(entry.id);
+      const bucket = groups.get(provider) ?? [];
+      bucket.push(entry);
+      groups.set(provider, bucket);
+    }
+    return Array.from(groups.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([provider, entries]) => ({
+        provider,
+        entries: [...entries].sort((a, b) => a.id.localeCompare(b.id)),
+      }));
+  }, [filteredModels, adapterType]);
+
+  return (
+    <div>
+      <label className="text-xs text-muted-foreground mb-1 block">{label}</label>
+      <Popover
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (!next) setSearch("");
+        }}
+      >
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-sm hover:bg-accent/50 transition-colors w-full justify-between"
+          >
+            <span className={cn(!value && "text-muted-foreground")}>
+              {selectedModel
+                ? selectedModel.label
+                : value || (adapterType === "opencode_local" ? "Select model (required)" : "Default")}
+            </span>
+            <ChevronDown className="h-3 w-3 text-muted-foreground" />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-1" align="start">
+          <input
+            className="w-full px-2 py-1.5 text-xs bg-transparent outline-none border-b border-border mb-1 placeholder:text-muted-foreground/50"
+            placeholder="Search models..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            autoFocus
+          />
+          {adapterType !== "opencode_local" && (
+            <button
+              className={cn(
+                "flex items-center gap-2 w-full px-2 py-1.5 text-sm rounded hover:bg-accent/50",
+                !value && "bg-accent"
+              )}
+              onClick={() => {
+                onChange("");
+                setOpen(false);
+              }}
+            >
+              Default
+            </button>
+          )}
+          <div className="max-h-[240px] overflow-y-auto">
+            {groupedModels.map((group) => (
+              <div key={group.provider} className="mb-1 last:mb-0">
+                {adapterType === "opencode_local" && (
+                  <div className="px-2 py-1 text-[10px] uppercase tracking-wide text-muted-foreground">
+                    {group.provider} ({group.entries.length})
+                  </div>
+                )}
+                {group.entries.map((m) => (
+                  <button
+                    key={m.id}
+                    className={cn(
+                      "flex items-center w-full px-2 py-1.5 text-sm rounded hover:bg-accent/50",
+                      m.id === value && "bg-accent"
+                    )}
+                    onClick={() => {
+                      onChange(m.id);
+                      setOpen(false);
+                    }}
+                  >
+                    <span className="block w-full text-left truncate" title={m.id}>
+                      {adapterType === "opencode_local" ? extractModelName(m.id) : m.label}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ))}
+          </div>
+          {filteredModels.length === 0 && (
+            <p className="px-2 py-1.5 text-xs text-muted-foreground">No models discovered.</p>
+          )}
+        </PopoverContent>
+      </Popover>
+      {(isLoading || isFetching) && (
+        <p className="text-[11px] text-muted-foreground mt-1">Loading model catalog...</p>
+      )}
+      {hasError && (
+        <p className="text-[11px] text-destructive mt-1">
+          Failed to load model catalog. You can continue with default model.
+        </p>
+      )}
+      <p className="text-[11px] text-muted-foreground mt-1">{helperText}</p>
+    </div>
+  );
+}
+
 const DEFAULT_TASK_DESCRIPTION = companyTemplates[0]!.firstTask.description;
 
 export function OnboardingWizard() {
@@ -80,8 +237,6 @@ export function OnboardingWizard() {
   const [step, setStep] = useState<Step>(initialStep);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [modelOpen, setModelOpen] = useState(false);
-  const [modelSearch, setModelSearch] = useState("");
 
   // Step 1
   const [companyName, setCompanyName] = useState("");
@@ -226,6 +381,19 @@ export function OnboardingWizard() {
     queryFn: () => agentsApi.adapterModels(createdCompanyId!, adapterType),
     enabled: Boolean(createdCompanyId) && onboardingOpen && step === 2
   });
+  const {
+    data: secretaryAdapterModels,
+    error: secretaryAdapterModelsError,
+    isLoading: secretaryAdapterModelsLoading,
+    isFetching: secretaryAdapterModelsFetching,
+  } = useQuery({
+    queryKey:
+      createdCompanyId
+        ? queryKeys.agents.adapterModels(createdCompanyId, secretaryAdapterType)
+        : ["agents", "none", "adapter-models", secretaryAdapterType],
+    queryFn: () => agentsApi.adapterModels(createdCompanyId!, secretaryAdapterType),
+    enabled: Boolean(createdCompanyId) && onboardingOpen && step === 2.5,
+  });
   const isLocalAdapter =
     adapterType === "claude_local" || adapterType === "codex_local" || adapterType === "opencode_local" || adapterType === "cursor";
   const effectiveAdapterCommand =
@@ -244,7 +412,6 @@ export function OnboardingWizard() {
     setAdapterEnvError(null);
   }, [step, adapterType, cwd, model, command, args, url]);
 
-  const selectedModel = (adapterModels ?? []).find((m) => m.id === model);
   const hasAnthropicApiKeyOverrideCheck =
     adapterEnvResult?.checks.some(
       (check) =>
@@ -254,41 +421,6 @@ export function OnboardingWizard() {
     adapterType === "claude_local" &&
     adapterEnvResult?.status === "fail" &&
     hasAnthropicApiKeyOverrideCheck;
-  const filteredModels = useMemo(() => {
-    const query = modelSearch.trim().toLowerCase();
-    return (adapterModels ?? []).filter((entry) => {
-      if (!query) return true;
-      const provider = extractProviderIdWithFallback(entry.id, "");
-      return (
-        entry.id.toLowerCase().includes(query) ||
-        entry.label.toLowerCase().includes(query) ||
-        provider.toLowerCase().includes(query)
-      );
-    });
-  }, [adapterModels, modelSearch]);
-  const groupedModels = useMemo(() => {
-    if (adapterType !== "opencode_local") {
-      return [
-        {
-          provider: "models",
-          entries: [...filteredModels].sort((a, b) => a.id.localeCompare(b.id)),
-        },
-      ];
-    }
-    const groups = new Map<string, Array<{ id: string; label: string }>>();
-    for (const entry of filteredModels) {
-      const provider = extractProviderIdWithFallback(entry.id);
-      const bucket = groups.get(provider) ?? [];
-      bucket.push(entry);
-      groups.set(provider, bucket);
-    }
-    return Array.from(groups.entries())
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([provider, entries]) => ({
-        provider,
-        entries: [...entries].sort((a, b) => a.id.localeCompare(b.id)),
-      }));
-  }, [filteredModels, adapterType]);
 
   function reset() {
     setStep(1);
@@ -909,93 +1041,17 @@ export function OnboardingWizard() {
                         </div>
                       </div>
                       <div>
-                        <label className="text-xs text-muted-foreground mb-1 block">
-                          Model
-                        </label>
-                        <Popover
-                          open={modelOpen}
-                          onOpenChange={(next) => {
-                            setModelOpen(next);
-                            if (!next) setModelSearch("");
-                          }}
-                        >
-                          <PopoverTrigger asChild>
-                            <button className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-sm hover:bg-accent/50 transition-colors w-full justify-between">
-                              <span
-                                className={cn(
-                                  !model && "text-muted-foreground"
-                                )}
-                              >
-                                {selectedModel
-                                  ? selectedModel.label
-                                  : model ||
-                                    (adapterType === "opencode_local"
-                                      ? "Select model (required)"
-                                      : "Default")}
-                              </span>
-                              <ChevronDown className="h-3 w-3 text-muted-foreground" />
-                            </button>
-                          </PopoverTrigger>
-                          <PopoverContent
-                            className="w-[var(--radix-popover-trigger-width)] p-1"
-                            align="start"
-                          >
-                            <input
-                              className="w-full px-2 py-1.5 text-xs bg-transparent outline-none border-b border-border mb-1 placeholder:text-muted-foreground/50"
-                              placeholder="Search models..."
-                              value={modelSearch}
-                              onChange={(e) => setModelSearch(e.target.value)}
-                              autoFocus
-                            />
-                            {adapterType !== "opencode_local" && (
-                              <button
-                                className={cn(
-                                  "flex items-center gap-2 w-full px-2 py-1.5 text-sm rounded hover:bg-accent/50",
-                                  !model && "bg-accent"
-                                )}
-                                onClick={() => {
-                                  setModel("");
-                                  setModelOpen(false);
-                                }}
-                              >
-                                  Default
-                                </button>
-                            )}
-                            <div className="max-h-[240px] overflow-y-auto">
-                              {groupedModels.map((group) => (
-                                <div key={group.provider} className="mb-1 last:mb-0">
-                                  {adapterType === "opencode_local" && (
-                                    <div className="px-2 py-1 text-[10px] uppercase tracking-wide text-muted-foreground">
-                                      {group.provider} ({group.entries.length})
-                                    </div>
-                                  )}
-                                  {group.entries.map((m) => (
-                                    <button
-                                      key={m.id}
-                                      className={cn(
-                                        "flex items-center w-full px-2 py-1.5 text-sm rounded hover:bg-accent/50",
-                                        m.id === model && "bg-accent"
-                                      )}
-                                      onClick={() => {
-                                        setModel(m.id);
-                                        setModelOpen(false);
-                                      }}
-                                    >
-                                      <span className="block w-full text-left truncate" title={m.id}>
-                                        {adapterType === "opencode_local" ? extractModelName(m.id) : m.label}
-                                      </span>
-                                    </button>
-                                  ))}
-                                </div>
-                              ))}
-                            </div>
-                            {filteredModels.length === 0 && (
-                              <p className="px-2 py-1.5 text-xs text-muted-foreground">
-                                No models discovered.
-                              </p>
-                            )}
-                          </PopoverContent>
-                        </Popover>
+                        <AdapterModelSelector
+                          label="Model"
+                          adapterType={adapterType}
+                          value={model}
+                          onChange={setModel}
+                          models={adapterModels}
+                          isLoading={adapterModelsLoading}
+                          isFetching={adapterModelsFetching}
+                          hasError={Boolean(adapterModelsError)}
+                          helperText="Leave empty to use the adapter default model."
+                        />
                       </div>
                     </div>
                   )}
@@ -1238,20 +1294,17 @@ export function OnboardingWizard() {
                     secretaryAdapterType === "cursor" ||
                     secretaryAdapterType === "opencode_local" ||
                     secretaryAdapterType === "pi_local") && (
-                    <div>
-                      <label className="text-xs text-muted-foreground mb-1 block">
-                        모델 (선택사항)
-                      </label>
-                      <input
-                        className="w-full rounded-md border border-border bg-transparent px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-ring placeholder:text-muted-foreground/50"
-                        placeholder={secretaryAdapterType === "claude_local" ? "claude-sonnet-4-6" : "gpt-4o"}
-                        value={secretaryModel}
-                        onChange={(e) => setSecretaryModel(e.target.value)}
-                      />
-                      <p className="text-[11px] text-muted-foreground mt-1">
-                        비워두면 기본 모델을 사용합니다.
-                      </p>
-                    </div>
+                    <AdapterModelSelector
+                      label="모델 (선택사항)"
+                      adapterType={secretaryAdapterType}
+                      value={secretaryModel}
+                      onChange={setSecretaryModel}
+                      models={secretaryAdapterModels}
+                      isLoading={secretaryAdapterModelsLoading}
+                      isFetching={secretaryAdapterModelsFetching}
+                      hasError={Boolean(secretaryAdapterModelsError)}
+                      helperText="비워두면 기본 모델을 사용합니다."
+                    />
                   )}
                 </div>
               )}

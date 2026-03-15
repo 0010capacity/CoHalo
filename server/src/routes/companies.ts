@@ -1,5 +1,8 @@
 import { Router } from "express";
+import { spawn } from "node:child_process";
 import type { Db } from "@paperclipai/db";
+import { oauthAccounts } from "@paperclipai/db";
+import { and, eq } from "drizzle-orm";
 import {
   connectCompanyGitHubRepoSchema,
   companyTemplateSeedSchema,
@@ -19,6 +22,29 @@ export function companyRoutes(db: Db) {
   const svc = companyService(db);
   const portability = companyPortabilityService(db);
   const access = accessService(db);
+
+  async function runGhCommand(args: string[]): Promise<{ code: number | null; stdout: string; stderr: string }> {
+    return new Promise((resolve) => {
+      const child = spawn("gh", args, {
+        env: process.env,
+        stdio: ["ignore", "pipe", "pipe"],
+      });
+      let stdout = "";
+      let stderr = "";
+      child.stdout.on("data", (chunk: Buffer | string) => {
+        stdout += chunk.toString();
+      });
+      child.stderr.on("data", (chunk: Buffer | string) => {
+        stderr += chunk.toString();
+      });
+      child.on("error", (err) => {
+        resolve({ code: -1, stdout, stderr: err.message || "spawn_failed" });
+      });
+      child.on("close", (code) => {
+        resolve({ code, stdout, stderr });
+      });
+    });
+  }
 
   router.get("/", async (req, res) => {
     assertBoard(req);
@@ -214,12 +240,19 @@ export function companyRoutes(db: Db) {
       return;
     }
 
+    const oauthConnected = await db
+      .select({ id: oauthAccounts.id })
+      .from(oauthAccounts)
+      .where(and(eq(oauthAccounts.provider, "github"), eq(oauthAccounts.status, "active")))
+      .limit(1)
+      .then((rows) => rows.length > 0);
+
     res.json({
       mode: company.githubConnectionMode,
       repoUrl: company.githubRepoUrl,
       defaultBranch: company.githubRepoDefaultBranch,
       oauth: {
-        connected: false,
+        connected: oauthConnected,
       },
     });
   });
@@ -260,13 +293,74 @@ export function companyRoutes(db: Db) {
       },
     });
 
+    const oauthConnected = await db
+      .select({ id: oauthAccounts.id })
+      .from(oauthAccounts)
+      .where(and(eq(oauthAccounts.provider, "github"), eq(oauthAccounts.status, "active")))
+      .limit(1)
+      .then((rows) => rows.length > 0);
+
     res.status(201).json({
       mode: company.githubConnectionMode,
       repoUrl: company.githubRepoUrl,
       defaultBranch: company.githubRepoDefaultBranch,
       oauth: {
-        connected: false,
+        connected: oauthConnected,
       },
+    });
+  });
+
+  router.get("/:companyId/github-cli-status", async (req, res) => {
+    assertBoard(req);
+    const companyId = req.params.companyId as string;
+    assertCompanyAccess(req, companyId);
+
+    const versionResult = await runGhCommand(["--version"]);
+    const installed = versionResult.code === 0;
+    if (!installed) {
+      res.json({
+        installed: false,
+        authenticated: false,
+        account: null,
+        host: null,
+        message: "GitHub CLI is not installed or not available in PATH",
+      });
+      return;
+    }
+
+    const authResult = await runGhCommand(["auth", "status"]);
+    const authenticated = authResult.code === 0;
+
+    const hostLine = authResult.stdout
+      .split("\n")
+      .map((line) => line.trim())
+      .find((line) => line.startsWith("Logged in to "));
+
+    let host: string | null = null;
+    let account: string | null = null;
+    if (hostLine) {
+      const hostMatch = hostLine.match(/^Logged in to\s+([^\s]+)\s+as\s+([^\s]+)/i);
+      if (hostMatch) {
+        host = hostMatch[1] ?? null;
+        account = hostMatch[2] ?? null;
+      }
+    }
+
+    if (!account) {
+      const apiUserResult = await runGhCommand(["api", "user", "--jq", ".login"]);
+      if (apiUserResult.code === 0 && apiUserResult.stdout.trim()) {
+        account = apiUserResult.stdout.trim();
+      }
+    }
+
+    res.json({
+      installed: true,
+      authenticated,
+      account,
+      host,
+      message: authenticated
+        ? "GitHub CLI is installed and authenticated"
+        : "GitHub CLI is installed but not authenticated",
     });
   });
 

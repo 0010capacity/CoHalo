@@ -7,6 +7,7 @@ import { stdin, stdout } from "node:process";
 import { pathToFileURL } from "node:url";
 import type { Request as ExpressRequest, RequestHandler } from "express";
 import { and, eq } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import {
   createDb,
   ensurePostgresDatabase,
@@ -230,6 +231,25 @@ export async function startServer(): Promise<StartedServer> {
   }
   
   let db;
+
+  async function ensureCompanySchemaCompatibility(targetDb: { execute: (query: unknown) => Promise<unknown> }) {
+    await targetDb.execute(sql`
+      ALTER TABLE "companies"
+      ADD COLUMN IF NOT EXISTS "github_connection_mode" text NOT NULL DEFAULT 'repo_url'
+    `);
+    await targetDb.execute(sql`
+      ALTER TABLE "companies"
+      ADD COLUMN IF NOT EXISTS "github_repo_url" text
+    `);
+    await targetDb.execute(sql`
+      ALTER TABLE "companies"
+      ADD COLUMN IF NOT EXISTS "github_repo_default_branch" text
+    `);
+    await targetDb.execute(sql`
+      ALTER TABLE "companies"
+      ADD COLUMN IF NOT EXISTS "template_key" text NOT NULL DEFAULT 'balanced_startup'
+    `);
+  }
   let embeddedPostgres: EmbeddedPostgresInstance | null = null;
   let embeddedPostgresStartedByThisProcess = false;
   let migrationSummary: MigrationSummary = "skipped";
@@ -241,6 +261,7 @@ export async function startServer(): Promise<StartedServer> {
     migrationSummary = await ensureMigrations(config.databaseUrl, "PostgreSQL");
   
     db = createDb(config.databaseUrl);
+    await ensureCompanySchemaCompatibility(db as any);
     logger.info("Using external PostgreSQL via DATABASE_URL/config");
     activeDatabaseConnectionString = config.databaseUrl;
     startupDbInfo = { mode: "external-postgres", connectionString: config.databaseUrl };
@@ -378,6 +399,7 @@ export async function startServer(): Promise<StartedServer> {
     });
   
     db = createDb(embeddedConnectionString);
+    await ensureCompanySchemaCompatibility(db as any);
     logger.info("Embedded PostgreSQL ready");
     activeDatabaseConnectionString = embeddedConnectionString;
     startupDbInfo = { mode: "embedded-postgres", dataDir, port };
