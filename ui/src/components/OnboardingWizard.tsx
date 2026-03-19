@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AdapterEnvironmentTestResult } from "@cohalo/shared";
+import { ORG_TEMPLATES_V2, type OrgTemplateV2 } from "@cohalo/shared";
 import { useDialog } from "../context/DialogContext";
 import { useCompany } from "../context/CompanyContext";
 import { companiesApi } from "../api/companies";
@@ -40,6 +41,7 @@ import {
 } from "@cohalo/adapter-codex-local";
 import { DEFAULT_CURSOR_LOCAL_MODEL } from "@cohalo/adapter-cursor-local";
 import { AsciiArtAnimation } from "./AsciiArtAnimation";
+import { OrgTemplatePreviewCard } from "./OrgTemplatePreview";
 import { ChoosePathButton } from "./PathInstructionsModal";
 import { HintIcon } from "./agent-config-primitives";
 import { OpenCodeLogoIcon } from "./OpenCodeLogoIcon";
@@ -59,10 +61,11 @@ import {
   FolderOpen,
   ChevronDown,
   X,
-  MessageCircle
+  MessageCircle,
+  Users
 } from "lucide-react";
 
-type Step = 0 | 1 | 2 | 2.5 | 3 | 4;
+type Step = 0 | 1 | 1.5 | 2 | 2.5 | 3 | 4;
 type AdapterType =
   | "claude_local"
   | "codex_local"
@@ -250,6 +253,9 @@ export function OnboardingWizard() {
   const [companyGoal, setCompanyGoal] = useState("");
   const [companyTemplate, setCompanyTemplate] = useState<CompanyTemplateKey>("balanced_startup");
   const [companyWorkspacePath, setCompanyWorkspacePath] = useState("");
+
+  // Step 1.5 - Org Template Selection
+  const [orgTemplateKey, setOrgTemplateKey] = useState<string | null>(null);
 
   // Step 2
   const [agentName, setAgentName] = useState("CEO");
@@ -601,12 +607,17 @@ export function OnboardingWizard() {
         });
       }
 
-      setStep(2);
+      setStep(1.5);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to create company");
     } finally {
       setLoading(false);
     }
+  }
+
+  async function handleStep1_5Next() {
+    // User can skip org template selection (orgTemplateKey can be null)
+    setStep(2);
   }
 
   async function handleStep2Next() {
@@ -700,6 +711,35 @@ export function OnboardingWizard() {
       queryClient.invalidateQueries({
         queryKey: queryKeys.agents.list(createdCompanyId)
       });
+
+      // Apply org template if selected (V2 templates)
+      if (orgTemplateKey) {
+        try {
+          const result = await agentsApi.applyTemplate(createdCompanyId, {
+            templateKey: orgTemplateKey,
+            adapterType,
+            model: model || undefined,
+            adapterConfig: buildAdapterConfig(),
+            dissolveExisting: false,
+          });
+
+          // Log any errors but don't fail the whole onboarding
+          if (result.errors.length > 0) {
+            console.warn("Some agents from org template failed to create:", result.errors);
+          }
+
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.agents.list(createdCompanyId)
+          });
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.org(createdCompanyId)
+          });
+        } catch (templateError) {
+          // Don't fail the whole onboarding if template application fails
+          console.error("Failed to apply org template:", templateError);
+        }
+      }
+
       setStep(3);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to create secretary agent");
@@ -967,6 +1007,49 @@ export function OnboardingWizard() {
                       {t("wizard.workspace_path_desc")}
                     </p>
                   </div>
+                </div>
+              )}
+
+              {/* Step 1.5 - Org Template Selection */}
+              {step === 1.5 && (
+                <div className="space-y-5">
+                  <div className="flex items-center gap-3 mb-1">
+                    <div className="bg-muted/50 p-2">
+                      <Users className="h-5 w-5 text-muted-foreground" />
+                    </div>
+                    <div>
+                      <h3 className="font-medium">{t("wizard.org_template_title")}</h3>
+                      <p className="text-xs text-muted-foreground">
+                        {t("wizard.org_template_desc")}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Skip option */}
+                  <p className="text-xs text-muted-foreground">
+                    {t("wizard.org_template_optional")}
+                  </p>
+
+                  {/* Template grid */}
+                  <div className="grid grid-cols-1 gap-3 max-h-[400px] overflow-y-auto pr-2">
+                    {ORG_TEMPLATES_V2.map((template) => (
+                      <OrgTemplatePreviewCard
+                        key={template.key}
+                        template={template}
+                        selected={orgTemplateKey === template.key}
+                        onClick={() => {
+                          setOrgTemplateKey(orgTemplateKey === template.key ? null : template.key);
+                        }}
+                      />
+                    ))}
+                  </div>
+
+                  {/* Selected template info */}
+                  {orgTemplateKey && (
+                    <div className="text-xs text-muted-foreground bg-muted/30 rounded-md p-2">
+                      {t("wizard.org_template_selected_hint")}
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -1498,7 +1581,7 @@ export function OnboardingWizard() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => setStep((step === 1 ? 0 : step === 2.5 ? 2 : step - 1) as Step)}
+                    onClick={() => setStep((step === 1 ? 0 : step === 1.5 ? 1 : step === 2.5 ? 2 : step - 1) as Step)}
                     disabled={loading}
                   >
                     <ArrowLeft className="h-3.5 w-3.5 mr-1" />
@@ -1528,6 +1611,16 @@ export function OnboardingWizard() {
                       <ArrowRight className="h-3.5 w-3.5 mr-1" />
                     )}
                     {loading ? t("wizard.creating") : t("wizard.continue")}
+                  </Button>
+                )}
+                {step === 1.5 && (
+                  <Button
+                    size="sm"
+                    disabled={loading}
+                    onClick={handleStep1_5Next}
+                  >
+                    <ArrowRight className="h-3.5 w-3.5 mr-1" />
+                    {orgTemplateKey ? t("wizard.continue_with_template") : t("wizard.skip_template")}
                   </Button>
                 )}
                 {step === 2 && (

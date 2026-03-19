@@ -313,7 +313,13 @@
     "creating": "Creating...",
     "opening": "Opening...",
     "open_issue": "Open Issue",
-    "hint": "Hint"
+    "hint": "Hint",
+    "org_template_title": "Choose an org template",
+    "org_template_desc": "Select a team structure to quickly set up additional agents after your CEO and Secretary are created.",
+    "org_template_optional": "You can skip this step and add agents manually later.",
+    "skip_template": "Skip",
+    "continue_with_template": "Continue with template",
+    "org_template_selected_hint": "Additional agents from this template will be created after you finish configuring your CEO and Secretary."
   },
   "design_guide": {
     "title": "Title",

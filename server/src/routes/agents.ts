@@ -17,6 +17,8 @@ import {
   updateAgentSchema,
   AGENT_ADAPTER_TYPES,
   getOrgTemplate,
+  getOrgTemplateV2,
+  upgradeOrgTemplate,
   applyOrgTemplateSchema,
   getRoleDefaults,
 } from "@cohalo/shared";
@@ -831,8 +833,17 @@ export function agentRoutes(db: Db) {
       await assertCanCreateAgentsForCompany(req, companyId);
 
       const { templateKey, adapterType, model, adapterConfig: inputAdapterConfig, dissolveExisting } = req.body;
-      const template = getOrgTemplate(templateKey);
-      if (!template) {
+
+      // Try V2 template first, fall back to V1 and upgrade
+      let templateV2 = getOrgTemplateV2(templateKey);
+      let template = getOrgTemplate(templateKey);
+
+      if (!templateV2 && template) {
+        // Upgrade V1 template to V2 format
+        templateV2 = upgradeOrgTemplate(template);
+      }
+
+      if (!templateV2) {
         res.status(404).json({ error: `Template not found: ${templateKey}` });
         return;
       }
@@ -858,11 +869,11 @@ export function agentRoutes(db: Db) {
         status: a.status,
       }));
       const createdAgents: Awaited<ReturnType<typeof svc.getById>>[] = [];
-      const nameToIdMap = new Map<string, string>();
+      const keyToIdMap = new Map<string, string>(); // V2: key -> agent id
       const errors: string[] = [];
 
-      // Create agents in order, building up name->id map
-      for (const agentDef of template.agents) {
+      // Create agents in order, building up key->id map
+      for (const agentDef of templateV2.agents) {
         try {
           const uniqueName = deduplicateAgentName(agentDef.name, existingAgents);
 
@@ -905,7 +916,8 @@ export function agentRoutes(db: Db) {
             createdAgent.adapterConfig = updatedConfig;
           }
 
-          nameToIdMap.set(agentDef.name, createdAgent.id);
+          // V2: Use stable key for mapping
+          keyToIdMap.set(agentDef.key, createdAgent.id);
           existingAgents.push({
             id: createdAgent.id,
             name: createdAgent.name,
@@ -924,14 +936,15 @@ export function agentRoutes(db: Db) {
         return;
       }
 
-      // Now update reportsTo references using the nameToIdMap
+      // Now update reportsTo references using the keyToIdMap (V2: reportsToKey)
       for (const agent of createdAgents) {
         if (!agent) continue;
-        const templateAgent = template.agents.find(
-          (a) => nameToIdMap.get(a.name) === agent.id,
+        const templateAgent = templateV2.agents.find(
+          (a) => keyToIdMap.get(a.key) === agent.id,
         );
-        if (templateAgent?.reportsTo) {
-          const reportsToId = nameToIdMap.get(templateAgent.reportsTo);
+        if (templateAgent?.reportsToKey) {
+          // V2: Use reportsToKey instead of reportsTo
+          const reportsToId = keyToIdMap.get(templateAgent.reportsToKey);
           if (reportsToId) {
             try {
               await svc.update(agent.id, { reportsTo: reportsToId });
@@ -961,7 +974,7 @@ export function agentRoutes(db: Db) {
         entityId: companyId,
         details: {
           templateKey,
-          templateName: template.key,
+          templateName: templateV2.key,
           adapterType,
           dissolveExisting,
           count: createdAgents.length,

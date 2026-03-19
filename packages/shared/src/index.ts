@@ -220,6 +220,8 @@ export {
   envBindingSecretRefSchema,
   envBindingSchema,
   envConfigSchema,
+  envConfigStrictSchema,
+  validateEnvConfigStrict,
   createSecretSchema,
   rotateSecretSchema,
   updateSecretSchema,
@@ -362,8 +364,58 @@ export {
   type OrgTemplateAgent,
 } from "./org-templates.js";
 
+// Org Templates V2
+export {
+  ORG_TEMPLATES_V2,
+  getOrgTemplateV2,
+  getOrgTemplatesV2,
+  getOrgTemplatesBySize,
+  getOrgTemplatesByTag,
+  upgradeOrgTemplate,
+  buildAgentKeyMap,
+  getReportingChain,
+  type OrgTemplateV2,
+  type OrgTemplateV2Agent,
+  type OrgTemplateSize,
+} from "./org-templates-v2.js";
+
 export {
   ROLE_DEFAULTS,
   getRoleDefaults,
   type RoleDefaults,
 } from "./role-defaults.js";
+
+// Adapter Registry
+export {
+  ADAPTER_REGISTRY,
+  getAdapterDefinition,
+  getAdapterDefinitions,
+  getAdaptersByCategory,
+  getRecommendedAdapters,
+  isValidAdapterType,
+  getSortedAdapterDefinitions,
+  type AdapterDefinition,
+  type AdapterCategory,
+} from "./adapter-registry.js";
+
+// Adapter Config Schemas
+export {
+  secretRefSchema,
+  heartbeatConfigSchema,
+  adapterConfigBaseSchema,
+  processAdapterConfigSchema,
+  httpAdapterConfigSchema,
+  localCliAdapterConfigSchema,
+  openclawGatewayAdapterConfigSchema,
+  getAdapterConfigSchema,
+  legacyAdapterConfigSchema,
+  type SecretRef,
+  type HeartbeatConfig,
+  type AdapterConfigBase,
+  type ProcessAdapterConfig,
+  type HttpAdapterConfig,
+  type LocalCliAdapterConfig,
+  type OpenClawGatewayAdapterConfig,
+  type LegacyAdapterConfig,
+  type EnvBindingMap,
+} from "./validators/adapter.js";

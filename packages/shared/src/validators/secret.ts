@@ -19,7 +19,34 @@ export const envBindingSchema = z.union([
   envBindingSecretRefSchema,
 ]);
 
+export type EnvBinding = z.infer<typeof envBindingSchema>;
+
 export const envConfigSchema = z.record(z.string(), envBindingSchema);
+
+// Strict mode schema - rejects plain text env values
+export const envConfigStrictSchema = z.record(z.string(), z.union([
+  envBindingSecretRefSchema,
+  // In strict mode, we only allow secret_ref, not plain text or legacy strings
+])).superRefine((data, ctx) => {
+  for (const [key, value] of Object.entries(data)) {
+    // Legacy string format (raw string)
+    if (typeof value === "string") {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `Plain text env values are not allowed in strict mode for key "${key}". Use secret_ref instead.`,
+        path: [key],
+      });
+    }
+    // Plain object format without type
+    if (typeof value === "object" && value !== null && !("type" in value)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `Plain text env values are not allowed in strict mode for key "${key}". Use secret_ref instead.`,
+        path: [key],
+      });
+    }
+  }
+});
 
 export const createSecretSchema = z.object({
   name: z.string().min(1),
@@ -45,3 +72,18 @@ export const updateSecretSchema = z.object({
 });
 
 export type UpdateSecret = z.infer<typeof updateSecretSchema>;
+
+/**
+ * Validates adapter config env bindings in strict mode
+ * @param envConfig The env config to validate
+ * @param strictMode Whether strict mode is enabled
+ * @returns true if valid, throws ZodError if invalid in strict mode
+ */
+export function validateEnvConfigStrict(
+  envConfig: Record<string, unknown> | undefined,
+  strictMode: boolean
+): boolean {
+  if (!strictMode || !envConfig) return true;
+  const result = envConfigStrictSchema.safeParse(envConfig);
+  return result.success;
+}
