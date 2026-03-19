@@ -1,14 +1,14 @@
-import type { Db } from "@paperclipai/db";
-import { workflowPacks, projects } from "@paperclipai/db";
+import type { Db } from "@cohalo/db";
+import { workflowPacks, projects } from "@cohalo/db";
 import type {
   WorkflowInputSchema,
   WorkflowPromptPreset,
   WorkflowQaRules,
   WorkflowOutputTemplate,
   WorkflowCostProfile,
-} from "@paperclipai/db";
+} from "@cohalo/db";
 import { and, eq } from "drizzle-orm";
-import type { CreateWorkflowPack, UpdateWorkflowPack } from "@paperclipai/shared";
+import type { CreateWorkflowPack, UpdateWorkflowPack } from "@cohalo/shared";
 import { DEFAULT_WORKFLOW_PACK_SEEDS } from "../workflow-packs/definitions.js";
 import {
   resolveProjectDefaultPackKey,

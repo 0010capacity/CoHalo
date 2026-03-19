@@ -33,6 +33,7 @@ export const createCompanySchema = z.object({
   githubConnectionMode: z.enum(GITHUB_CONNECTION_MODES).optional().default("repo_url"),
   githubRepoUrl: githubRepoUrlSchema.optional().nullable(),
   githubRepoDefaultBranch: z.string().min(1).optional().nullable(),
+  workspacePath: z.string().optional().nullable(),
   templateSeed: z
     .object({
       enabled: z.boolean(),
@@ -67,6 +68,7 @@ export const updateCompanySchema = createCompanySchema
     githubRepoDefaultBranch: z.string().min(1).optional().nullable(),
     brandColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
     templateKey: z.enum(COMPANY_TEMPLATE_KEYS).optional(),
+    workspacePath: z.string().nullable().optional(),
   });
 
 export type UpdateCompany = z.infer<typeof updateCompanySchema>;

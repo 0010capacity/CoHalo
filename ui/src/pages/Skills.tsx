@@ -7,7 +7,7 @@ import { queryKeys } from "@/lib/queryKeys";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { EmptyState } from "@/components/EmptyState";
 import { SkillConfigModal } from "@/components/SkillConfigModal";
-import { SKILL_CATEGORIES, type Skill, type SkillCategory } from "@paperclipai/shared";
+import { SKILL_CATEGORIES, type Skill, type SkillCategory } from "@cohalo/shared";
 import { Button } from "@/components/ui/button";
 import {
   Search,

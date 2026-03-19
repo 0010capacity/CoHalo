@@ -1,11 +1,11 @@
 import { eq, and } from "drizzle-orm";
-import type { Db } from "@paperclipai/db";
+import type { Db } from "@cohalo/db";
 import {
   messengerChannels,
   messengerSessions,
   messengerReceiverState,
   inboxMessages,
-} from "@paperclipai/db";
+} from "@cohalo/db";
 import { OAUTH_BASE_URL } from "../oauth/helpers.js";
 import { buildMessengerSourceWithTokenHint, buildMessengerTokenKey } from "./token-hint.js";
 import { decryptMessengerTokenForRuntime } from "./token-crypto.js";
@@ -536,9 +536,9 @@ export function startTelegramReceiver(options: StartTelegramReceiverOptions): Re
         conflictPauseUntil = Date.now() + TELEGRAM_CONFLICT_BACKOFF_MS;
         status.enabled = false;
         if (!conflictWarnedInPause) {
-          console.warn(`[Paperclip] telegram receiver paused: ${status.lastError}`);
+          console.warn(`[CoHalo] telegram receiver paused: ${status.lastError}`);
           console.warn(
-            `[Paperclip] telegram receiver hint: another bot instance is polling this token. retry in ${Math.round(
+            `[CoHalo] telegram receiver hint: another bot instance is polling this token. retry in ${Math.round(
               TELEGRAM_CONFLICT_BACKOFF_MS / 1000,
             )}s`,
           );
@@ -546,7 +546,7 @@ export function startTelegramReceiver(options: StartTelegramReceiverOptions): Re
         }
       } else {
         conflictWarnedInPause = false;
-        console.warn(`[Paperclip] telegram receiver error: ${status.lastError}`);
+        console.warn(`[CoHalo] telegram receiver error: ${status.lastError}`);
       }
     } finally {
       busy = false;

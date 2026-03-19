@@ -1,5 +1,5 @@
 import { api } from "./client";
-import type { ChatMessage } from "@paperclipai/shared";
+import type { ChatMessage } from "@cohalo/shared";
 
 export type { ChatMessage };
 

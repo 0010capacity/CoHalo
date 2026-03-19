@@ -15,6 +15,7 @@ export interface Company {
   githubRepoDefaultBranch: string | null;
   brandColor: string | null;
   templateKey: CompanyTemplateKey;
+  workspacePath: string | null;
   createdAt: Date;
   updatedAt: Date;
 }

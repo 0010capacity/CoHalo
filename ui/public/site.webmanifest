@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Paperclip",
-  "short_name": "Paperclip",
-  "description": "AI-powered project management and agent coordination platform",
+  "name": "CoHalo",
+  "short_name": "CoHalo",
+  "description": "Collaborative Intelligence platform for AI agent orchestration",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

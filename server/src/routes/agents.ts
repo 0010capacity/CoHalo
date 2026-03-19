@@ -1,8 +1,8 @@
 import { Router, type Request } from "express";
 import { generateKeyPairSync, randomUUID } from "node:crypto";
 import path from "node:path";
-import type { Db } from "@paperclipai/db";
-import { agents as agentsTable, companies, heartbeatRuns } from "@paperclipai/db";
+import type { Db } from "@cohalo/db";
+import { agents as agentsTable, companies, heartbeatRuns } from "@cohalo/db";
 import { and, desc, eq, inArray, not, sql } from "drizzle-orm";
 import {
   createAgentKeySchema,
@@ -15,12 +15,18 @@ import {
   updateAgentInstructionsPathSchema,
   wakeAgentSchema,
   updateAgentSchema,
-} from "@paperclipai/shared";
+  AGENT_ADAPTER_TYPES,
+  getOrgTemplate,
+  applyOrgTemplateSchema,
+  getRoleDefaults,
+} from "@cohalo/shared";
+import { deduplicateAgentName } from "../services/agents.js";
 import { validate } from "../middleware/validate.js";
 import {
   agentService,
   accessService,
   approvalService,
+  companyService,
   heartbeatService,
   issueApprovalService,
   issueService,
@@ -31,13 +37,13 @@ import { conflict, forbidden, notFound, unprocessable } from "../errors.js";
 import { assertBoard, assertCompanyAccess, getActorInfo } from "./authz.js";
 import { findServerAdapter, listAdapterModels } from "../adapters/index.js";
 import { redactEventPayload } from "../redaction.js";
-import { runClaudeLogin } from "@paperclipai/adapter-claude-local/server";
+import { runClaudeLogin } from "@cohalo/adapter-claude-local/server";
 import {
   DEFAULT_CODEX_LOCAL_BYPASS_APPROVALS_AND_SANDBOX,
   DEFAULT_CODEX_LOCAL_MODEL,
-} from "@paperclipai/adapter-codex-local";
-import { DEFAULT_CURSOR_LOCAL_MODEL } from "@paperclipai/adapter-cursor-local";
-import { ensureOpenCodeModelConfiguredAndAvailable } from "@paperclipai/adapter-opencode-local/server";
+} from "@cohalo/adapter-codex-local";
+import { DEFAULT_CURSOR_LOCAL_MODEL } from "@cohalo/adapter-cursor-local";
+import { ensureOpenCodeModelConfiguredAndAvailable } from "@cohalo/adapter-opencode-local/server";
 
 export function agentRoutes(db: Db) {
   const DEFAULT_INSTRUCTIONS_PATH_KEYS: Record<string, string> = {
@@ -55,7 +61,7 @@ export function agentRoutes(db: Db) {
   const heartbeat = heartbeatService(db);
   const issueApprovalsSvc = issueApprovalService(db);
   const secretsSvc = secretService(db);
-  const strictSecretsMode = process.env.PAPERCLIP_SECRETS_STRICT_MODE === "true";
+  const strictSecretsMode = process.env.COHALO_SECRETS_STRICT_MODE === "true";
 
   function canCreateAgents(agent: { role: string; permissions: Record<string, unknown> | null | undefined }) {
     if (!agent.permissions || typeof agent.permissions !== "object") return false;
@@ -816,6 +822,155 @@ export function agentRoutes(db: Db) {
 
     res.status(201).json(agent);
   });
+
+  router.post(
+    "/companies/:companyId/agents/batch-from-template",
+    validate(applyOrgTemplateSchema),
+    async (req, res) => {
+      const companyId = req.params.companyId as string;
+      await assertCanCreateAgentsForCompany(req, companyId);
+
+      const { templateKey, adapterType, model, adapterConfig: inputAdapterConfig, dissolveExisting } = req.body;
+      const template = getOrgTemplate(templateKey);
+      if (!template) {
+        res.status(404).json({ error: `Template not found: ${templateKey}` });
+        return;
+      }
+
+      // Get company to access workspacePath
+      const companySvc = companyService(db);
+      const company = await companySvc.getById(companyId);
+
+      // If dissolveExisting is true, terminate all existing agents except CEO
+      if (dissolveExisting) {
+        const existingAgentsFull = await svc.list(companyId, { includeTerminated: false });
+        for (const agent of existingAgentsFull) {
+          if (agent.role !== "ceo") {
+            await svc.terminate(agent.id);
+          }
+        }
+      }
+
+      const existingAgentsFull = await svc.list(companyId, { includeTerminated: false });
+      const existingAgents: { id: string; name: string; status: string }[] = existingAgentsFull.map((a) => ({
+        id: a.id,
+        name: a.name,
+        status: a.status,
+      }));
+      const createdAgents: Awaited<ReturnType<typeof svc.getById>>[] = [];
+      const nameToIdMap = new Map<string, string>();
+      const errors: string[] = [];
+
+      // Create agents in order, building up name->id map
+      for (const agentDef of template.agents) {
+        try {
+          const uniqueName = deduplicateAgentName(agentDef.name, existingAgents);
+
+          // Build adapter config with model if provided
+          const adapterConfig: Record<string, unknown> = {
+            ...inputAdapterConfig,
+          };
+          if (model) {
+            adapterConfig.model = model;
+          }
+
+          // Get role defaults for capabilities and systemPrompt
+          const roleDefaults = getRoleDefaults(agentDef.role);
+          const capabilities = agentDef.capabilities ?? roleDefaults.capabilities;
+          const systemPrompt = roleDefaults.systemPrompt;
+
+          const createdAgent = await svc.create(companyId, {
+            name: uniqueName,
+            role: agentDef.role,
+            title: agentDef.title ?? null,
+            icon: agentDef.icon ?? null,
+            capabilities: capabilities,
+            systemPrompt: systemPrompt,
+            reportsTo: null, // Will update after all agents created
+            adapterType: adapterType,
+            adapterConfig: applyCreateDefaultsByAdapterType(adapterType, adapterConfig),
+            status: "idle",
+            spentMonthlyCents: 0,
+            lastHeartbeatAt: null,
+          });
+
+          // Update agent with per-agent cwd based on company's workspacePath
+          if (company?.workspacePath) {
+            const agentWorkspaceDir = path.join(company.workspacePath, "agents", createdAgent.id);
+            const updatedConfig = {
+              ...(createdAgent.adapterConfig as Record<string, unknown> || {}),
+              cwd: agentWorkspaceDir,
+            };
+            await svc.update(createdAgent.id, { adapterConfig: updatedConfig });
+            createdAgent.adapterConfig = updatedConfig;
+          }
+
+          nameToIdMap.set(agentDef.name, createdAgent.id);
+          existingAgents.push({
+            id: createdAgent.id,
+            name: createdAgent.name,
+            status: createdAgent.status,
+          });
+          createdAgents.push(createdAgent);
+        } catch (err) {
+          errors.push(
+            `Failed to create agent "${agentDef.name}": ${err instanceof Error ? err.message : String(err)}`,
+          );
+        }
+      }
+
+      if (errors.length > 0) {
+        res.status(500).json({ error: "Failed to create some agents", details: errors });
+        return;
+      }
+
+      // Now update reportsTo references using the nameToIdMap
+      for (const agent of createdAgents) {
+        if (!agent) continue;
+        const templateAgent = template.agents.find(
+          (a) => nameToIdMap.get(a.name) === agent.id,
+        );
+        if (templateAgent?.reportsTo) {
+          const reportsToId = nameToIdMap.get(templateAgent.reportsTo);
+          if (reportsToId) {
+            try {
+              await svc.update(agent.id, { reportsTo: reportsToId });
+            } catch (err) {
+              errors.push(
+                `Failed to update reportsTo for "${agent.name}": ${err instanceof Error ? err.message : String(err)}`,
+              );
+            }
+          }
+        }
+      }
+
+      if (errors.length > 0) {
+        res.status(500).json({ error: "Failed to set up some reporting relationships", details: errors });
+        return;
+      }
+
+      const actor = getActorInfo(req);
+      await logActivity(db, {
+        companyId,
+        actorType: actor.actorType,
+        actorId: actor.actorId,
+        agentId: actor.agentId,
+        runId: actor.runId,
+        action: "agent.templateApplied",
+        entityType: "agent",
+        entityId: companyId,
+        details: {
+          templateKey,
+          templateName: template.key,
+          adapterType,
+          dissolveExisting,
+          count: createdAgents.length,
+        },
+      });
+
+      res.status(201).json({ created: createdAgents, errors });
+    },
+  );
 
   router.patch("/agents/:id/permissions", validate(updateAgentPermissionsSchema), async (req, res) => {
     const id = req.params.id as string;

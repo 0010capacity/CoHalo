@@ -1,4 +1,4 @@
-# Paperclip Marketing Strategy
+# CoHalo Marketing Strategy
 
 **Version**: 1.0
 **Created**: 2026-03-13
@@ -6,7 +6,7 @@
 
 ## Executive Summary
 
-Paperclip is an open-source orchestration platform for AI agent companies. With 20,220+ GitHub stars and growing, we have strong initial traction. This strategy focuses on converting that awareness into active users and community advocates.
+CoHalo is an open-source orchestration platform for AI agent companies. With 20,220+ GitHub stars and growing, we have strong initial traction. This strategy focuses on converting that awareness into active users and community advocates.
 
 ## Current Metrics Baseline (2026-03-13)
 
@@ -65,7 +65,7 @@ Paperclip is an open-source orchestration platform for AI agent companies. With 
 ## Value Proposition
 
 ### Primary Message
-**"If OpenClaw is an employee, Paperclip is the company."**
+**"If OpenClaw is an employee, CoHalo is the company."**
 
 ### Key Differentiators
 
@@ -94,7 +94,7 @@ Paperclip is an open-source orchestration platform for AI agent companies. With 
 | Governance | "You're the board. Approve hires, override strategy, pause any agent." |
 | Mobile Ready | "Monitor your autonomous businesses from your phone." |
 
-### Paperclip 2.0 Messaging
+### CoHalo 2.0 Messaging
 
 | Feature | Message |
 |---------|---------|
@@ -135,7 +135,7 @@ Paperclip is an open-source orchestration platform for AI agent companies. With 
 #### Twitter/X
 - **Frequency**: 2-4 posts/day during launch, 1-2/day ongoing
 - **Content Types**: Announcements, tips, threads, community RTs
-- **Hashtags**: #AIagents #OpenSource #BuildInPublic #AgenticAI #Paperclip
+- **Hashtags**: #AIagents #OpenSource #BuildInPublic #AgenticAI #CoHalo
 - **Target**: 10K followers in 6 months
 
 #### GitHub
@@ -170,7 +170,7 @@ Paperclip is an open-source orchestration platform for AI agent companies. With 
 ## Launch Phases
 
 ### Phase 1: Awareness (Current)
-**Goal**: Establish Paperclip as the go-to solution for agent orchestration
+**Goal**: Establish CoHalo as the go-to solution for agent orchestration
 
 **Activities**:
 - Twitter presence building
@@ -271,7 +271,7 @@ Paperclip is an open-source orchestration platform for AI agent companies. With 
 
 ## Next Steps
 
-1. [ ] Establish Twitter presence (@paperclipai)
+1. [ ] Establish Twitter presence (@cohalo)
 2. [ ] Create social media content calendar
 3. [ ] Draft launch announcement content
 4. [ ] Set up analytics tracking

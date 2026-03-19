@@ -10,6 +10,7 @@ import enForms from "../locales/en/forms.json";
 import enPages from "../locales/en/pages.json";
 import enComponents from "../locales/en/components.json";
 import enErrors from "../locales/en/errors.json";
+import enCompanyTemplates from "../locales/en/company_templates.json";
 
 import koCommon from "../locales/ko/common.json";
 import koNavigation from "../locales/ko/navigation.json";
@@ -18,6 +19,7 @@ import koForms from "../locales/ko/forms.json";
 import koPages from "../locales/ko/pages.json";
 import koComponents from "../locales/ko/components.json";
 import koErrors from "../locales/ko/errors.json";
+import koCompanyTemplates from "../locales/ko/company_templates.json";
 
 const resources = {
   en: {
@@ -28,6 +30,7 @@ const resources = {
     pages: enPages,
     components: enComponents,
     errors: enErrors,
+    company_templates: enCompanyTemplates,
   },
   ko: {
     common: koCommon,
@@ -37,6 +40,7 @@ const resources = {
     pages: koPages,
     components: koComponents,
     errors: koErrors,
+    company_templates: koCompanyTemplates,
   },
 };
 
@@ -56,11 +60,12 @@ i18n
       "pages",
       "components",
       "errors",
+      "company_templates",
     ],
 
     detection: {
       order: ["localStorage", "navigator"],
-      lookupLocalStorage: "paperclip.language",
+      lookupLocalStorage: "cohalo.language",
       caches: ["localStorage"],
     },
 

@@ -1,5 +1,5 @@
 import { and, eq, count } from "drizzle-orm";
-import type { Db } from "@paperclipai/db";
+import type { Db } from "@cohalo/db";
 import {
   companies,
   agents,
@@ -39,8 +39,8 @@ import {
   messengerSessions,
   messengerReceiverState,
   inboxMessages,
-} from "@paperclipai/db";
-import { COMPANY_TEMPLATE_KEYS, type CompanyTemplateKey } from "@paperclipai/shared";
+} from "@cohalo/db";
+import { COMPANY_TEMPLATE_KEYS, type CompanyTemplateKey } from "@cohalo/shared";
 import { conflict } from "../errors.js";
 
 const TEMPLATE_SEED_PROFILES: Record<CompanyTemplateKey, { ceoName: string; secretaryName: string }> = {

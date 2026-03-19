@@ -7,8 +7,8 @@ import type {
   HeartbeatRun,
   Approval,
   AgentConfigRevision,
-} from "@paperclipai/shared";
-import { isUuidLike, normalizeAgentUrlKey } from "@paperclipai/shared";
+} from "@cohalo/shared";
+import { isUuidLike, normalizeAgentUrlKey } from "@cohalo/shared";
 import { ApiError, api } from "./client";
 
 export interface AgentKey {
@@ -144,4 +144,18 @@ export const agentsApi = {
   ) => api.post<HeartbeatRun | { status: "skipped" }>(agentPath(id, companyId, "/wakeup"), data),
   loginWithClaude: (id: string, companyId?: string) =>
     api.post<ClaudeLoginResult>(agentPath(id, companyId, "/claude-login"), {}),
+  applyTemplate: (
+    companyId: string,
+    data: {
+      templateKey: string;
+      adapterType?: string;
+      model?: string;
+      adapterConfig?: Record<string, unknown>;
+      dissolveExisting?: boolean;
+    },
+  ) =>
+    api.post<{ created: Agent[]; errors: string[] }>(
+      `/companies/${companyId}/agents/batch-from-template`,
+      data,
+    ),
 };

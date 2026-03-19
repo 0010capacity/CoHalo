@@ -1,4 +1,4 @@
-import type { SkillCatalogEntry, SkillCatalogDetail } from "@paperclipai/db";
+import type { SkillCatalogEntry, SkillCatalogDetail } from "@cohalo/db";
 
 const SKILLS_CACHE_TTL = 3600_000; // 1 hour
 const SKILL_DETAIL_CACHE_TTL = 3600_000; // 1 hour

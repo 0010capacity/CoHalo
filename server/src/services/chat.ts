@@ -1,6 +1,6 @@
 import { eq, desc, and } from "drizzle-orm";
-import type { Db } from "@paperclipai/db";
-import { chatMessages } from "@paperclipai/db";
+import type { Db } from "@cohalo/db";
+import { chatMessages } from "@cohalo/db";
 
 export interface SendChatMessageInput {
   content: string;

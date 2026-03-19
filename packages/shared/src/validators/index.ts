@@ -37,6 +37,7 @@ export {
   testAdapterEnvironmentSchema,
   agentPermissionsSchema,
   updateAgentPermissionsSchema,
+  applyOrgTemplateSchema,
   type CreateAgent,
   type CreateAgentHire,
   type UpdateAgent,
@@ -46,6 +47,7 @@ export {
   type ResetAgentSession,
   type TestAdapterEnvironment,
   type UpdateAgentPermissions,
+  type ApplyOrgTemplate,
 } from "./agent.js";
 
 export {

@@ -1,5 +1,5 @@
 import { Router } from "express";
-import type { Db } from "@paperclipai/db";
+import type { Db } from "@cohalo/db";
 import { z } from "zod";
 import { validate } from "../middleware/validate.js";
 import { chatService, logActivity } from "../services/index.js";

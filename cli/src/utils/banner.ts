@@ -1,21 +1,28 @@
 import pc from "picocolors";
 
-const PAPERCLIP_ART = [
-  "██████╗  █████╗ ██████╗ ███████╗██████╗  ██████╗██╗     ██╗██████╗ ",
-  "██╔══██╗██╔══██╗██╔══██╗██╔════╝██╔══██╗██╔════╝██║     ██║██╔══██╗",
-  "██████╔╝███████║██████╔╝█████╗  ██████╔╝██║     ██║     ██║██████╔╝",
-  "██╔═══╝ ██╔══██║██╔═══╝ ██╔══╝  ██╔══██╗██║     ██║     ██║██╔═══╝ ",
-  "██║     ██║  ██║██║     ███████╗██║  ██║╚██████╗███████╗██║██║     ",
-  "╚═╝     ╚═╝  ╚═╝╚═╝     ╚══════╝╚═╝  ╚═╝ ╚═════╝╚══════╝╚═╝╚═╝     ",
-] as const;
+const COHALO_LOGO = `
+         .-------------------------.
+        /                           \\
+       |   .---------------------.   |
+       |   /                     \\   |
+       |   |   * C O H A L O *   |   |
+       |   \\                     /   |
+       |   \`---------------------'   |
+        \\                           /
+         \`-------------------------'
+`;
 
 const TAGLINE = "Open-source orchestration for zero-human companies";
 
-export function printPaperclipCliBanner(): void {
+export function printCoHaloCliBanner(): void {
+  const colored = COHALO_LOGO
+    .replace(/[.`'\-\/\\|]/g, (c) => pc.cyan(c))
+    .replace(/\* C O H A L O \*/g, (m) => pc.bold(pc.whiteBright(m)));
+
   const lines = [
     "",
-    ...PAPERCLIP_ART.map((line) => pc.cyan(line)),
-    pc.blue("  ───────────────────────────────────────────────────────"),
+    colored,
+    pc.cyan("  ───────────────────────────────────────────────────────"),
     pc.bold(pc.white(`  ${TAGLINE}`)),
     "",
   ];

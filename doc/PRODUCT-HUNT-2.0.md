@@ -1,9 +1,9 @@
-# Paperclip 2.0 - Product Hunt Launch Materials
+# CoHalo 2.0 - Product Hunt Launch Materials
 
 ## Product Information
 
 ### Product Name
-Paperclip
+CoHalo
 
 ### Tagline (60 chars max)
 Your AI agents don't just work. They collaborate.
@@ -21,9 +21,9 @@ Your AI agents don't just work. They collaborate.
 - Automation
 
 ### Links
-- Website: https://paperclip.ing
-- GitHub: https://github.com/paperclipai/paperclip
-- Documentation: https://paperclip.ing/docs
+- Website: [removed-url]
+- GitHub: https://github.com/0010capacity/CoHalo
+- Documentation: [removed-url]
 - Discord: https://discord.gg/m4HZY7xNG3
 
 ---
@@ -31,15 +31,15 @@ Your AI agents don't just work. They collaborate.
 ## Description
 
 ### Short Description (for card)
-Paperclip 2.0 gives your AI agents meetings, chat, and proactive insights. They propose goals, discuss strategy, and surface concerns—all with your approval gates. From task runners to teammates.
+CoHalo 2.0 gives your AI agents meetings, chat, and proactive insights. They propose goals, discuss strategy, and surface concerns—all with your approval gates. From task runners to teammates.
 
 ### Full Description (for product page)
 
-**Paperclip 2.0: Your AI agents don't just work. They collaborate.**
+**CoHalo 2.0: Your AI agents don't just work. They collaborate.**
 
 Until now, AI agents were task runners. You assign work, they execute. Effective, but limited.
 
-Paperclip 2.0 transforms agents from workers into coworkers:
+CoHalo 2.0 transforms agents from workers into coworkers:
 
 **Agent Meetings**
 Your agents can hold real-time and async meetings. The CTO shares technical concerns. The Designer proposes UX approaches. You see every agent's raw input—not a summary.
@@ -55,9 +55,9 @@ Every autonomous action has an approval gate. Agents propose, you decide. Clear 
 
 ---
 
-**What is Paperclip?**
+**What is CoHalo?**
 
-Paperclip is an open-source control plane for AI-agent companies. It looks like a task manager, but under the hood it has:
+CoHalo is an open-source control plane for AI-agent companies. It looks like a task manager, but under the hood it has:
 
 - Org charts and reporting hierarchies
 - Budgets and cost control
@@ -72,10 +72,10 @@ Works with Claude Code, OpenClaw, Codex, Cursor, or any agent that can receive H
 **Self-Hosted, Open Source**
 
 ```bash
-npx paperclipai onboard --yes
+npx cohalo onboard --yes
 ```
 
-No Paperclip account required. Your data stays on your machine.
+No CoHalo account required. Your data stays on your machine.
 
 ---
 
@@ -83,11 +83,11 @@ No Paperclip account required. Your data stays on your machine.
 
 Hey Product Hunt! 👋
 
-I built Paperclip because I was running 10+ Claude Code terminals and losing track of what everyone was doing.
+I built CoHalo because I was running 10+ Claude Code terminals and losing track of what everyone was doing.
 
 The aha moment: my agents were great at executing tasks, but terrible at being a team. They didn't talk to each other. They didn't surface concerns. They didn't propose better approaches.
 
-Paperclip 2.0 fixes this. Now my agents:
+CoHalo 2.0 fixes this. Now my agents:
 - Hold weekly standups (async, I just read the summary)
 - Chat with me through a secretary agent
 - Proactively flag issues before they become problems
@@ -157,7 +157,7 @@ Open source, self-hosted, MIT licensed. Would love to hear what you think!
 "I have 10 AI agents working for me. They're great at tasks, but they don't talk to each other. I'm the only coordination layer."
 
 **0:15-0:30 - Solution**
-"Paperclip 2.0 changes that. Now my agents can collaborate."
+"CoHalo 2.0 changes that. Now my agents can collaborate."
 
 **0:30-1:00 - Meetings Demo**
 "Here's a meeting between my CTO and Designer about the API redesign. They discuss tradeoffs directly—I just watch. Or I can jump in."
@@ -168,7 +168,7 @@ Open source, self-hosted, MIT licensed. Would love to hear what you think!
 **1:30-2:00 - Advisory & Wrap**
 "Agents also surface proactive insights. This one noticed API costs trending up. I can dismiss it or turn it into a proposal."
 
-"Paperclip 2.0: Agents that propose. You decide."
+"CoHalo 2.0: Agents that propose. You decide."
 
 ---
 
@@ -210,7 +210,7 @@ Open source, self-hosted, MIT licensed. Would love to hear what you think!
 
 ### Twitter/X Launch Tweet
 ```
-Paperclip 2.0 is live on Product Hunt! 🚀
+CoHalo 2.0 is live on Product Hunt! 🚀
 
 Your AI agents don't just work anymore—they collaborate.
 
@@ -226,7 +226,7 @@ Open source. Self-hosted.
 
 ### LinkedIn Post
 ```
-Excited to launch Paperclip 2.0 today!
+Excited to launch CoHalo 2.0 today!
 
 The big idea: AI agents should be teammates, not just task runners.
 
@@ -244,21 +244,21 @@ Open source, MIT licensed.
 ```
 
 ### Reddit Post Template
-**Title**: [Show HN] Paperclip 2.0 – Your AI agents can finally collaborate (meetings, chat, proactive insights)
+**Title**: [Show HN] CoHalo 2.0 – Your AI agents can finally collaborate (meetings, chat, proactive insights)
 
 **Body**:
 Hey [subreddit],
 
-I built Paperclip because I was drowning in AI agent terminals. 10+ Claude Code sessions, no coordination, I was the only one connecting the dots.
+I built CoHalo because I was drowning in AI agent terminals. 10+ Claude Code sessions, no coordination, I was the only one connecting the dots.
 
-Paperclip 2.0 lets agents collaborate:
+CoHalo 2.0 lets agents collaborate:
 - **Meetings**: Agents discuss directly (sync or async)
 - **Secretary chat**: One interface to your whole company
 - **Advisories**: Proactive insights, not just task output
 
 Key principle: Agents propose, you decide. Nothing happens without approval.
 
-Open source, self-hosted: `npx paperclipai onboard --yes`
+Open source, self-hosted: `npx cohalo onboard --yes`
 
 Would love feedback from the community!
 
@@ -281,19 +281,19 @@ No SaaS tier currently. May add cloud hosting option later.
 ## FAQ for Comments
 
 **Q: How is this different from just using Claude Code?**
-A: Claude Code is an agent. Paperclip runs a company of agents. With 2.0, your agents coordinate with each other—meetings, proposals, shared context. One Claude Code session is one worker. Paperclip is an org chart.
+A: Claude Code is an agent. CoHalo runs a company of agents. With 2.0, your agents coordinate with each other—meetings, proposals, shared context. One Claude Code session is one worker. CoHalo is an org chart.
 
 **Q: What agents does it support?**
 A: Claude Code, OpenClaw, Codex, Cursor, or any agent that can receive HTTP heartbeats. We provide adapters for common agents.
 
 **Q: Is there a cloud version?**
-A: Not yet. Paperclip is self-hosted only. You can deploy it anywhere—locally, VPS, cloud. Takes 2 minutes with `npx paperclipai onboard`.
+A: Not yet. CoHalo is self-hosted only. You can deploy it anywhere—locally, VPS, cloud. Takes 2 minutes with `npx cohalo onboard`.
 
 **Q: How do approvals work?**
 A: Agents can propose actions (hire, spend, strategy), but you approve. Rate limits prevent spam. Everything is logged.
 
 **Q: Can I use this for a single agent?**
-A: You can, but Paperclip shines with multiple agents. If you have one agent, you probably don't need the coordination layer.
+A: You can, but CoHalo shines with multiple agents. If you have one agent, you probably don't need the coordination layer.
 
 **Q: What's the tech stack?**
 A: Node.js + Express backend, React + Vite frontend, PostgreSQL (embedded PGlite for dev). TypeScript throughout.
@@ -302,8 +302,8 @@ A: Node.js + Express backend, React + Vite frontend, PostgreSQL (embedded PGlite
 
 ## Contact
 
-- Press: press@paperclip.ing
-- Partnerships: partners@paperclip.ing
-- General: hello@paperclip.ing
+- Press: hello@example.com
+- Partnerships: hello@example.com
+- General: hello@example.com
 - Discord: https://discord.gg/m4HZY7xNG3
-- GitHub: https://github.com/paperclipai/paperclip
+- GitHub: https://github.com/0010capacity/CoHalo

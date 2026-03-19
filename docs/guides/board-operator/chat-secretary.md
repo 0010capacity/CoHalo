@@ -1,6 +1,6 @@
 # Chat & Secretary Agent
 
-Paperclip 2.0 introduces a dedicated chat interface powered by a Secretary agent—your single point of contact for the entire company.
+CoHalo 2.0 introduces a dedicated chat interface powered by a Secretary agent—your single point of contact for the entire company.
 
 ## Overview
 

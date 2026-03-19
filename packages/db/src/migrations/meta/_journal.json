@@ -225,6 +225,20 @@
       "when": 1773603600000,
       "tag": "0031_company_github_repo",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1773894849432,
+      "tag": "0032_stiff_frog_thor",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1773912351344,
+      "tag": "0033_gigantic_millenium_guard",
+      "breakpoints": true
     }
   ]
 }

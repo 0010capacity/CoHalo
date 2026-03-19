@@ -3,7 +3,7 @@ import type {
   WorkflowPackKey,
   CreateWorkflowPack,
   UpdateWorkflowPack,
-} from "@paperclipai/shared";
+} from "@cohalo/shared";
 import { api } from "./client";
 
 export interface ClassifyTaskResult {

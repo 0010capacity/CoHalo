@@ -1,4 +1,4 @@
-import type { Skill, SkillWithAssignment, CreateSkill, UpdateSkill } from "@paperclipai/shared";
+import type { Skill, SkillWithAssignment, CreateSkill, UpdateSkill } from "@cohalo/shared";
 import { api } from "./client";
 
 export interface AgentSkillAssignment {

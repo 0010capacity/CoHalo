@@ -1,9 +1,9 @@
 {
   "bootstrap": {
     "title": "Instance setup required",
-    "no_admin": "No instance admin exists yet. Run this command in your Paperclip environment to generate the first admin invite URL:",
-    "invite_active": "No instance admin exists yet. A bootstrap invite is already active. Check your Paperclip startup logs for the first admin invite URL, or run this command to rotate it:",
-    "command": "pnpm paperclipai auth bootstrap-ceo"
+    "no_admin": "No instance admin exists yet. Run this command in your CoHalo environment to generate the first admin invite URL:",
+    "invite_active": "No instance admin exists yet. A bootstrap invite is already active. Check your CoHalo startup logs for the first admin invite URL, or run this command to rotate it:",
+    "command": "pnpm cohalo auth bootstrap-ceo"
   },
   "no_company": {
     "title": "Create your first company",
@@ -12,7 +12,7 @@
   },
   "dashboard": {
     "title": "Dashboard",
-    "welcome": "Welcome to Paperclip. Set up your first company and agent to get started.",
+    "welcome": "Welcome to CoHalo. Set up your first company and agent to get started.",
     "get_started": "Get Started",
     "select_company": "Create or select a company to view the dashboard.",
     "no_agents": "You have no agents.",
@@ -60,6 +60,7 @@
     "paused": "Paused",
     "error": "Error",
     "new_agent": "New Agent",
+    "apply_template": "Apply Template",
     "no_agents": "No agents found",
     "select_company": "Select a company to view agents.",
     "filters": "Filters",
@@ -300,8 +301,8 @@
     "join_request_pending": "Your request is pending admin approval. You will not have access until approved.",
     "request_id": "Request ID",
     "one_time_claim": "One-time claim secret (save now)",
-    "bootstrap_title": "Bootstrap your Paperclip instance",
-    "join_title": "Join this Paperclip company",
+    "bootstrap_title": "Bootstrap your CoHalo instance",
+    "join_title": "Join this CoHalo company",
     "invite_expires": "Invite expires",
     "join_as": "Join as",
     "agent_name": "Agent name",
@@ -331,8 +332,8 @@
   "auth": {
     "title": "Sign In",
     "sign_out": "Sign Out",
-    "sign_in_to_paperclip": "Sign in to Paperclip",
-    "create_account": "Create your Paperclip account",
+    "sign_in_to_paperclip": "Sign in to CoHalo",
+    "create_account": "Create your CoHalo account",
     "sign_in_desc": "Use your email and password to access this instance.",
     "create_account_desc": "Create an account for this instance. Email confirmation is not required in v1.",
     "name": "Name",
@@ -547,5 +548,46 @@
     "created": "Created",
     "started": "Started",
     "completed_at": "Completed"
+  },
+  "org_template": {
+    "title": "Apply Organization Template",
+    "description": "Select a predefined organization template to quickly set up your team structure.",
+    "agents_count": "{{count}} agents",
+    "adapter_type": "Adapter Type",
+    "apply": "Apply Template",
+    "cancel": "Cancel",
+    "create_single": "Create Single Agent",
+    "success": "Successfully created {{count}} agents",
+    "partial_success": "Created {{count}} agents with some errors",
+    "error": "Failed to apply template",
+    "no_ceo": "No CEO found. Please create a CEO first.",
+    "preview": "Organization Preview",
+    "select_to_preview": "Select a template to preview",
+    "dissolve_existing": "Dissolve existing organization",
+    "dissolve_existing_hint": "Terminate all existing agents except CEO before applying template",
+    "model_label": "Model",
+    "model_helper": "Select the AI model for the agents. Leave empty for default.",
+    "templates": {
+      "engineering_team": {
+        "name": "Engineering Team",
+        "description": "CTO-led engineering organization with QA and DevOps"
+      },
+      "startup_founding": {
+        "name": "Startup Founding Team",
+        "description": "Small founding team with CEO and key roles"
+      },
+      "research_lab": {
+        "name": "Research Lab",
+        "description": "Research-focused organization"
+      },
+      "product_team": {
+        "name": "Product Team",
+        "description": "Product-focused organization with PM and design"
+      },
+      "full_startup": {
+        "name": "Full Startup",
+        "description": "Complete startup organization with C-suite and departments"
+      }
+    }
   }
 }

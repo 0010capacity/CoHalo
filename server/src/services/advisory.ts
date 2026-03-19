@@ -1,7 +1,7 @@
 import { and, eq, like, desc } from "drizzle-orm";
-import type { Db } from "@paperclipai/db";
-import { activityLog } from "@paperclipai/db";
-import { ADVISORY_ACTIONS, type AdvisoryAction } from "@paperclipai/shared";
+import type { Db } from "@cohalo/db";
+import { activityLog } from "@cohalo/db";
+import { ADVISORY_ACTIONS, type AdvisoryAction } from "@cohalo/shared";
 
 export interface CreateAdvisoryInput {
   summary: string;

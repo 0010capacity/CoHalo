@@ -1,7 +1,7 @@
-import type { Db } from "@paperclipai/db";
-import { skills, agentSkills, DEFAULT_SKILLS } from "@paperclipai/db";
+import type { Db } from "@cohalo/db";
+import { skills, agentSkills, DEFAULT_SKILLS } from "@cohalo/db";
 import { and, eq, inArray, not } from "drizzle-orm";
-import type { CreateSkill, UpdateSkill } from "@paperclipai/shared";
+import type { CreateSkill, UpdateSkill } from "@cohalo/shared";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";

@@ -1,5 +1,5 @@
 /**
- * Supported messenger channels for Paperclip
+ * Supported messenger channels for CoHalo
  */
 export const MESSENGER_CHANNELS = ["telegram", "discord"] as const;
 

@@ -1,6 +1,6 @@
 import { api } from "./client";
 
-// Types for skill learning - TODO: move to @paperclipai/shared
+// Types for skill learning - TODO: move to @cohalo/shared
 export type SkillLearnProvider = "github" | "clawhub" | "npm" | "local";
 export type SkillLearnStatus = "queued" | "running" | "succeeded" | "failed";
 

@@ -1,6 +1,6 @@
-# Releasing Paperclip
+# Releasing CoHalo
 
-Maintainer runbook for shipping a full Paperclip release across npm, GitHub, and the website-facing changelog surface.
+Maintainer runbook for shipping a full CoHalo release across npm, GitHub, and the website-facing changelog surface.
 
 The release model is branch-driven:
 
@@ -17,7 +17,7 @@ The release model is branch-driven:
 Every release has four separate surfaces:
 
 1. **Verification** — the exact git SHA passes typecheck, tests, and build
-2. **npm** — `paperclipai` and public workspace packages are published
+2. **npm** — `cohalo` and public workspace packages are published
 3. **GitHub** — the stable release gets a git tag and GitHub Release
 4. **Website / announcements** — the stable changelog is published externally and announced
 
@@ -58,7 +58,7 @@ From the release worktree:
 
 ```bash
 VERSION=X.Y.Z
-claude --print --output-format stream-json --verbose --dangerously-skip-permissions --model claude-opus-4-6 "Use the release-changelog skill to draft or update releases/v${VERSION}.md for Paperclip. Read doc/RELEASING.md and skills/release-changelog/SKILL.md, then generate the stable changelog for v${VERSION} from commits since the last stable tag. Do not create a canary changelog."
+claude --print --output-format stream-json --verbose --dangerously-skip-permissions --model claude-opus-4-6 "Use the release-changelog skill to draft or update releases/v${VERSION}.md for CoHalo. Read doc/RELEASING.md and skills/release-changelog/SKILL.md, then generate the stable changelog for v${VERSION} from commits since the last stable tag. Do not create a canary changelog."
 ```
 
 ### 3. Verify and publish a canary
@@ -67,13 +67,13 @@ claude --print --output-format stream-json --verbose --dangerously-skip-permissi
 ./scripts/release-preflight.sh canary patch
 ./scripts/release.sh patch --canary --dry-run
 ./scripts/release.sh patch --canary
-PAPERCLIPAI_VERSION=canary ./scripts/docker-onboard-smoke.sh
+COHALOAI_VERSION=canary ./scripts/docker-onboard-smoke.sh
 ```
 
 Users install canaries with:
 
 ```bash
-npx paperclipai@canary onboard
+npx cohalo@canary onboard
 ```
 
 ### 4. Publish stable
@@ -90,7 +90,7 @@ Then open a PR from `release/X.Y.Z` to `master` and merge without squash or reba
 
 ## Release Branches
 
-Paperclip uses one release branch per target stable version:
+CoHalo uses one release branch per target stable version:
 
 - `release/0.3.0`
 - `release/0.3.1`
@@ -120,7 +120,7 @@ Useful options:
 
 ```bash
 ./scripts/release-start.sh patch --dry-run
-./scripts/release-start.sh minor --worktree-dir ../paperclip-release-0.4.0
+./scripts/release-start.sh minor --worktree-dir ../cohalo-release-0.4.0
 ./scripts/release-start.sh patch --no-push
 ```
 
@@ -212,27 +212,27 @@ Concrete example:
 Run the actual install path in Docker:
 
 ```bash
-PAPERCLIPAI_VERSION=canary ./scripts/docker-onboard-smoke.sh
+COHALOAI_VERSION=canary ./scripts/docker-onboard-smoke.sh
 ```
 
 Useful isolated variants:
 
 ```bash
-HOST_PORT=3232 DATA_DIR=./data/release-smoke-canary PAPERCLIPAI_VERSION=canary ./scripts/docker-onboard-smoke.sh
-HOST_PORT=3233 DATA_DIR=./data/release-smoke-stable PAPERCLIPAI_VERSION=latest ./scripts/docker-onboard-smoke.sh
+HOST_PORT=3232 DATA_DIR=./data/release-smoke-canary COHALOAI_VERSION=canary ./scripts/docker-onboard-smoke.sh
+HOST_PORT=3233 DATA_DIR=./data/release-smoke-stable COHALOAI_VERSION=latest ./scripts/docker-onboard-smoke.sh
 ```
 
 If you want to exercise onboarding from the current committed ref instead of npm, use:
 
 ```bash
 ./scripts/clean-onboard-ref.sh
-PAPERCLIP_PORT=3234 ./scripts/clean-onboard-ref.sh
+COHALO_PORT=3234 ./scripts/clean-onboard-ref.sh
 ./scripts/clean-onboard-ref.sh HEAD
 ```
 
 Minimum checks:
 
-- `npx paperclipai@canary onboard` installs
+- `npx cohalo@canary onboard` installs
 - onboarding completes without crashes
 - the server boots
 - the UI loads
@@ -356,7 +356,7 @@ It does not merge the release branch back to `master` for you.
 
 ### After a stable
 
-- [ ] `npm view paperclipai@latest version` matches the new stable version
+- [ ] `npm view cohalo@latest version` matches the new stable version
 - [ ] The git tag exists on GitHub
 - [ ] The GitHub Release exists and uses `releases/vX.Y.Z.md`
 - [ ] `vX.Y.Z` is reachable from `master`

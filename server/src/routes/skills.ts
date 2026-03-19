@@ -1,5 +1,5 @@
 import { Router } from "express";
-import type { Db } from "@paperclipai/db";
+import type { Db } from "@cohalo/db";
 import { skillService, agentService, skillRequirementsService } from "../services/index.js";
 import { notFound, forbidden } from "../errors.js";
 import { assertCompanyAccess, assertBoard } from "./authz.js";
@@ -9,7 +9,7 @@ import {
   type CreateSkill,
   type UpdateSkill,
   type Skill,
-} from "@paperclipai/shared";
+} from "@cohalo/shared";
 
 export function skillRoutes(db: Db) {
   const router = Router();

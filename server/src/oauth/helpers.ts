@@ -55,10 +55,10 @@ export function decryptSecret(payload: string): string {
 
 /**
  * OAuth base URL for callbacks
- * Uses PAPERCLIP_PUBLIC_URL if set, otherwise constructs from host/port
+ * Uses COHALO_PUBLIC_URL if set, otherwise constructs from host/port
  */
 function getOAuthBaseUrl(): string {
-  const publicUrl = process.env.PAPERCLIP_PUBLIC_URL;
+  const publicUrl = process.env.COHALO_PUBLIC_URL;
   if (publicUrl) {
     return publicUrl.replace(/\/$/, "");
   }
@@ -126,7 +126,7 @@ export function sanitizeOAuthRedirect(raw: string | undefined): string {
       u.hostname === "127.0.0.1" ||
       u.hostname === "::1" ||
       u.hostname.endsWith(".ts.net") ||
-      u.hostname.endsWith(".paperclip.local")
+      u.hostname.endsWith(".cohalo.local")
     ) {
       return raw;
     }

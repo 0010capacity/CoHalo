@@ -1,10 +1,10 @@
 import { eq, and } from "drizzle-orm";
-import type { Db } from "@paperclipai/db";
+import type { Db } from "@cohalo/db";
 import {
   messengerChannels,
   messengerSessions,
   type MessengerChannel,
-} from "@paperclipai/db";
+} from "@cohalo/db";
 import { isMessengerChannel } from "./channels.js";
 import { buildMessengerTokenKey } from "./token-hint.js";
 import { decryptMessengerTokenForRuntime } from "./token-crypto.js";

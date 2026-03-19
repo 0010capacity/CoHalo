@@ -1,18 +1,40 @@
-import type { AgentRole, SkillCategory } from "@paperclipai/shared";
+import type { TFunction } from "i18next";
+import type { AgentRole, SkillCategory } from "@cohalo/shared";
 
 export type CompanyTemplateKey = "balanced_startup" | "assistant_led_ops" | "engineering_first";
 
 type SeedRole = Extract<AgentRole, "ceo" | "secretary">;
 
-export interface CompanyTemplate {
+/**
+ * Internal configuration for company templates (non-translatable settings).
+ * Translatable strings (label, description, etc.) are loaded from i18n.
+ */
+export interface CompanyTemplateConfig {
   key: CompanyTemplateKey;
-  label: string;
-  description: string;
   governance: {
     assistantIsPrimaryOperator: boolean;
     externalControlChannels: Array<"telegram" | "discord">;
     assistantControlScopes: string[];
   };
+  organization: {
+    seedScope: "ceo_secretary_only";
+    hiringOrder: SeedRole[];
+    seedAgentRoles: SeedRole[];
+  };
+  firstTask: {
+    assigneeRole: SeedRole;
+  };
+}
+
+/**
+ * Full template type including translatable strings (for backward compatibility).
+ * @deprecated Use CompanyTemplateConfig and helper functions instead.
+ */
+export interface CompanyTemplate {
+  key: CompanyTemplateKey;
+  label: string;
+  description: string;
+  governance: CompanyTemplateConfig["governance"];
   organization: {
     seedScope: "ceo_secretary_only";
     hiringOrder: SeedRole[];
@@ -30,12 +52,206 @@ export interface CompanyTemplate {
   };
 }
 
-const defaultTaskDescription = `Setup yourself as the CEO. Use the ceo persona found here: [https://github.com/paperclipai/companies/blob/main/default/ceo/AGENTS.md](https://github.com/paperclipai/companies/blob/main/default/ceo/AGENTS.md)
+// Internal configuration only (no translatable strings)
+export const companyTemplateConfigs: CompanyTemplateConfig[] = [
+  {
+    key: "balanced_startup",
+    governance: {
+      assistantIsPrimaryOperator: false,
+      externalControlChannels: ["telegram", "discord"],
+      assistantControlScopes: [
+        "company_status_reporting",
+        "cross_agent_routing",
+        "approval_followups",
+      ],
+    },
+    organization: {
+      seedScope: "ceo_secretary_only",
+      hiringOrder: ["ceo", "secretary"],
+      seedAgentRoles: ["ceo", "secretary"],
+    },
+    firstTask: {
+      assigneeRole: "ceo",
+    },
+  },
+  {
+    key: "assistant_led_ops",
+    governance: {
+      assistantIsPrimaryOperator: true,
+      externalControlChannels: ["telegram", "discord"],
+      assistantControlScopes: [
+        "company_status_reporting",
+        "agent_orchestration",
+        "meeting_scheduling",
+        "approval_escalation",
+      ],
+    },
+    organization: {
+      seedScope: "ceo_secretary_only",
+      hiringOrder: ["ceo", "secretary"],
+      seedAgentRoles: ["ceo", "secretary"],
+    },
+    firstTask: {
+      assigneeRole: "secretary",
+    },
+  },
+  {
+    key: "engineering_first",
+    governance: {
+      assistantIsPrimaryOperator: false,
+      externalControlChannels: ["telegram", "discord"],
+      assistantControlScopes: [
+        "execution_status_reporting",
+        "blocker_escalation",
+        "coordination_support",
+      ],
+    },
+    organization: {
+      seedScope: "ceo_secretary_only",
+      hiringOrder: ["ceo", "secretary"],
+      seedAgentRoles: ["ceo", "secretary"],
+    },
+    firstTask: {
+      assigneeRole: "ceo",
+    },
+  },
+];
+
+// ============================================================================
+// Helper functions for i18n translations
+// ============================================================================
+
+/**
+ * Get translated label for a template.
+ */
+export function getTemplateLabel(t: TFunction, key: CompanyTemplateKey): string {
+  return t(`company_templates:templates.${key}.label`);
+}
+
+/**
+ * Get translated description for a template.
+ */
+export function getTemplateDescription(t: TFunction, key: CompanyTemplateKey): string {
+  return t(`company_templates:templates.${key}.description`);
+}
+
+/**
+ * Get translated startup goal for a template.
+ */
+export function getTemplateStartupGoal(t: TFunction, key: CompanyTemplateKey): string {
+  return t(`company_templates:templates.${key}.startup_goal`);
+}
+
+/**
+ * Get translated agent name for a role in a template.
+ */
+export function getTemplateAgentName(
+  t: TFunction,
+  templateKey: CompanyTemplateKey,
+  role: SeedRole
+): string {
+  return t(`company_templates:templates.${templateKey}.seed_agents.${role}.name`);
+}
+
+/**
+ * Get translated agent responsibility for a role in a template.
+ */
+export function getTemplateAgentResponsibility(
+  t: TFunction,
+  templateKey: CompanyTemplateKey,
+  role: SeedRole
+): string {
+  return t(`company_templates:templates.${templateKey}.seed_agents.${role}.responsibility`);
+}
+
+/**
+ * Get translated first task title for a template.
+ */
+export function getTemplateFirstTaskTitle(t: TFunction, key: CompanyTemplateKey): string {
+  return t(`company_templates:templates.${key}.first_task.title`);
+}
+
+/**
+ * Get translated first task description for a template.
+ */
+export function getTemplateFirstTaskDescription(t: TFunction, key: CompanyTemplateKey): string {
+  return t(`company_templates:templates.${key}.first_task.description`);
+}
+
+/**
+ * Get translated hiring order prefix.
+ */
+export function getHiringOrderPrefix(t: TFunction): string {
+  return t("company_templates:common.hiring_order_prefix");
+}
+
+/**
+ * Get translated seed scope note.
+ */
+export function getSeedScopeNote(t: TFunction): string {
+  return t("company_templates:common.seed_scope_note");
+}
+
+// ============================================================================
+// Config getters
+// ============================================================================
+
+/**
+ * Get template config by key.
+ */
+export function getCompanyTemplateConfigByKey(key: CompanyTemplateKey): CompanyTemplateConfig {
+  return companyTemplateConfigs.find((template) => template.key === key) ?? companyTemplateConfigs[0]!;
+}
+
+// ============================================================================
+// Legacy support (deprecated - will be removed in future)
+// ============================================================================
+
+/**
+ * Build a full CompanyTemplate object with translations.
+ * @deprecated Use getCompanyTemplateConfigByKey and helper functions instead.
+ */
+export function buildCompanyTemplate(
+  t: TFunction,
+  key: CompanyTemplateKey
+): CompanyTemplate {
+  const config = getCompanyTemplateConfigByKey(key);
+  return {
+    key: config.key,
+    label: getTemplateLabel(t, key),
+    description: getTemplateDescription(t, key),
+    governance: config.governance,
+    organization: {
+      seedScope: config.organization.seedScope,
+      hiringOrder: config.organization.hiringOrder,
+      seedAgents: config.organization.seedAgentRoles.map((role) => ({
+        role,
+        defaultName: getTemplateAgentName(t, key, role),
+        responsibility: getTemplateAgentResponsibility(t, key, role),
+      })),
+    },
+    startupGoal: getTemplateStartupGoal(t, key),
+    firstTask: {
+      title: getTemplateFirstTaskTitle(t, key),
+      description: getTemplateFirstTaskDescription(t, key),
+      assigneeRole: config.firstTask.assigneeRole,
+    },
+  };
+}
+
+/**
+ * @deprecated Use companyTemplateConfigs instead.
+ */
+const defaultTaskDescription = `Setup yourself as the CEO. Use the ceo persona found here: [https://github.com/cohaloai/companies/blob/main/default/ceo/AGENTS.md](https://github.com/cohaloai/companies/blob/main/default/ceo/AGENTS.md)
 
 Ensure you have a folder agents/ceo and then download this AGENTS.md as well as the sibling HEARTBEAT.md, SOUL.md, and TOOLS.md. and set that AGENTS.md as the path to your agents instruction file
 
 And after you've finished that, hire yourself a Founding Engineer agent`;
 
+/**
+ * @deprecated Use companyTemplateConfigs and buildCompanyTemplate() instead.
+ * This export is kept for backward compatibility during migration.
+ */
 export const companyTemplates: CompanyTemplate[] = [
   {
     key: "balanced_startup",
@@ -150,9 +366,16 @@ export const companyTemplates: CompanyTemplate[] = [
   },
 ];
 
+/**
+ * @deprecated Use getCompanyTemplateConfigByKey instead.
+ */
 export function getCompanyTemplateByKey(key: CompanyTemplateKey): CompanyTemplate {
   return companyTemplates.find((template) => template.key === key) ?? companyTemplates[0]!;
 }
+
+// ============================================================================
+// Skill recommendations (unchanged)
+// ============================================================================
 
 export const roleSkillCategoryRecommendations: Partial<Record<AgentRole, SkillCategory[]>> = {
   secretary: ["assistant", "communication", "productivity", "automation"],

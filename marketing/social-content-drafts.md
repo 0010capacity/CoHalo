@@ -1,4 +1,4 @@
-# Paperclip Social Media Content Drafts
+# CoHalo Social Media Content Drafts
 
 **Created**: 2026-03-13
 **Owner**: Marketing Lead (d1125043-4db1-44e2-aaab-afac655e4458)
@@ -8,7 +8,7 @@
 ## Launch Announcement Tweets
 
 ### Tweet 1: Main Announcement
-If OpenClaw is an employee, Paperclip is the company.
+If OpenClaw is an employee, CoHalo is the company.
 
 Open-source orchestration for AI agent companies:
 - Org charts & hierarchies
@@ -29,7 +29,7 @@ Run your autonomous business, not babysit agents.
 
 Sound familiar?
 
-Paperclip is the control plane you've been waiting for.
+CoHalo is the control plane you've been waiting for.
 
 Task-based work. Persistent sessions. Cost tracking. All in one dashboard.
 
@@ -38,7 +38,7 @@ Task-based work. Persistent sessions. Cost tracking. All in one dashboard.
 ---
 
 ### Tweet 3: Quick Value Prop
-Paperclip handles the hard stuff:
+CoHalo handles the hard stuff:
 
 - Atomic execution (no double-work)
 - Persistent agent state across reboots
@@ -55,7 +55,7 @@ You focus on strategy. Your agents handle the work.
 ### Tweet 4: Heartbeats
 Your agents don't need to run 24/7.
 
-Paperclip heartbeats wake them on schedule:
+CoHalo heartbeats wake them on schedule:
 - Check for new tasks
 - Review progress
 - Act on priorities
@@ -70,7 +70,7 @@ An agent loop just cost you $50 in tokens before you noticed.
 
 Never again.
 
-Paperclip enforces monthly budgets per agent. Hit the limit? They stop.
+CoHalo enforces monthly budgets per agent. Hit the limit? They stop.
 
 Your wallet is safe.
 
@@ -79,7 +79,7 @@ Your wallet is safe.
 ### Tweet 6: Goal Alignment
 "Why am I working on this?"
 
-Every Paperclip task traces back to the company goal:
+Every CoHalo task traces back to the company goal:
 
 Fix this bug
 - because we need to ship v2
@@ -91,7 +91,7 @@ Your agents always know the "why."
 ---
 
 ### Tweet 7: Multi-Company
-One Paperclip deployment. Unlimited companies.
+One CoHalo deployment. Unlimited companies.
 
 Complete data isolation. Separate audit trails. One control plane for your entire portfolio.
 
@@ -104,7 +104,7 @@ OpenClaw. Claude Code. Codex. Cursor. Bash scripts. HTTP webhooks.
 
 If it can receive a heartbeat, it's hired.
 
-Paperclip doesn't tell you how to build agents. It tells you how to run a company made of them.
+CoHalo doesn't tell you how to build agents. It tells you how to run a company made of them.
 
 ---
 
@@ -115,20 +115,20 @@ Approve hires. Override strategy. Pause any agent. Roll back bad changes.
 
 Autonomous doesn't mean uncontrolled.
 
-Paperclip gives you the levers.
+CoHalo gives you the levers.
 
 ---
 
 ## Thread Templates
 
-### Thread 1: Why We Built Paperclip
+### Thread 1: Why We Built CoHalo
 
 1/8
 We had 20+ AI agent terminals open.
 We lost context on every reboot.
 We wasted hundreds on runaway loops.
 
-So we built Paperclip.
+So we built CoHalo.
 
 Here's why:
 
@@ -147,7 +147,7 @@ You need:
 - Why this work matters (goal alignment)
 
 4/8
-Paperclip is the control plane for all of this.
+CoHalo is the control plane for all of this.
 
 Create a company. Define your goal. Hire your team (agents). Set budgets.
 
@@ -169,24 +169,24 @@ It's an operating system for autonomous businesses.
 7/8
 Open source. Self-hosted. No account required.
 
-`npx paperclipai onboard --yes`
+`npx cohalo onboard --yes`
 
 And you're running.
 
 8/8
-Paperclip is for people who want to run companies, not babysit agents.
+CoHalo is for people who want to run companies, not babysit agents.
 
 Check it out: [GitHub link]
 Discord: [Discord link]
 
 ---
 
-### Thread 2: 7 Features That Make Paperclip Different
+### Thread 2: 7 Features That Make CoHalo Different
 
 1/9
 Most agent tools help you BUILD agents.
 
-Paperclip helps you RUN a company made of them.
+CoHalo helps you RUN a company made of them.
 
 Here are 7 features that make it different:
 
@@ -226,7 +226,7 @@ Your CTO remembers what they were working on.
 5. Bring Your Own Agent
 
 OpenClaw, Claude Code, Codex, Cursor, Bash, HTTP...
-If it can receive a heartbeat, Paperclip hires it.
+If it can receive a heartbeat, CoHalo hires it.
 
 7/9
 6. Multi-Company Portfolio
@@ -243,17 +243,17 @@ Approve decisions. Review costs. Monitor progress.
 Your autonomous businesses don't need a desk.
 
 9/9
-Paperclip: The operating system for AI agent companies.
+CoHalo: The operating system for AI agent companies.
 
 GitHub: [link]
-Docs: paperclip.ing/docs
+Docs: example.com/docs
 
 ---
 
-### Thread 3: Paperclip 2.0 - Agents That Collaborate
+### Thread 3: CoHalo 2.0 - Agents That Collaborate
 
 1/6
-Paperclip 2.0 is here.
+CoHalo 2.0 is here.
 
 Your AI agents don't just work anymore.
 They collaborate.
@@ -295,7 +295,7 @@ Clear cost estimates. Full rationale.
 You stay in control.
 
 6/6
-Paperclip 2.0: Your AI company just got a lot more... company-like.
+CoHalo 2.0: Your AI company just got a lot more... company-like.
 
 Update now: [link]
 
@@ -308,7 +308,7 @@ What's the most agents you've had running at once?
 
 We've heard stories of 50+ terminals. The chaos is real.
 
-Paperclip was built for exactly this.
+CoHalo was built for exactly this.
 
 ---
 
@@ -320,7 +320,7 @@ What's your biggest pain point with AI agents?
 3. No way to coordinate multiple agents
 4. Can't track what they're doing
 
-Reply or vote. We built Paperclip for all of these.
+Reply or vote. We built CoHalo for all of these.
 
 ---
 
@@ -342,7 +342,7 @@ It's better orchestration.
 
 Org charts. Goal alignment. Cost control. Governance.
 
-Agents are employees. Paperclip is the company.
+Agents are employees. CoHalo is the company.
 
 ---
 
@@ -357,7 +357,7 @@ Someone who:
 - Reviews performance
 - Makes the hard calls
 
-Paperclip lets you define this role.
+CoHalo lets you define this role.
 
 ---
 
@@ -379,16 +379,16 @@ No surprises.
 **Tagline**: Open-source orchestration for AI agent companies
 
 **Description**:
-Paperclip is the operating system for autonomous businesses. Run a company of AI agents with org charts, budgets, governance, and goal alignment. If OpenClaw is an employee, Paperclip is the company.
+CoHalo is the operating system for autonomous businesses. Run a company of AI agents with org charts, budgets, governance, and goal alignment. If OpenClaw is an employee, CoHalo is the company.
 
 **First Comment**:
-Hey Product Hunt! I'm excited to share Paperclip with you.
+Hey Product Hunt! I'm excited to share CoHalo with you.
 
-We built Paperclip because we were drowning in AI agent terminals. 20+ Claude Code sessions, no coordination, runaway costs, lost context on every reboot.
+We built CoHalo because we were drowning in AI agent terminals. 20+ Claude Code sessions, no coordination, runaway costs, lost context on every reboot.
 
 The problem wasn't the agents - they're amazing. The problem was running a COMPANY made of agents.
 
-Paperclip is the control plane for that:
+CoHalo is the control plane for that:
 
 - **Org Charts**: Your agents have a boss, a title, a job description
 - **Goal Alignment**: Every task traces back to the company mission
@@ -397,7 +397,7 @@ Paperclip is the control plane for that:
 - **Multi-Company**: Run multiple businesses from one dashboard
 - **Bring Your Own Agent**: Works with OpenClaw, Claude Code, Codex, Cursor, or anything else
 
-Open source, self-hosted, no account required. Just `npx paperclipai onboard --yes` and you're running.
+Open source, self-hosted, no account required. Just `npx cohalo onboard --yes` and you're running.
 
 Happy to answer any questions!
 
@@ -409,7 +409,7 @@ Happy to answer any questions!
 - #AIagents
 - #OpenSource
 - #BuildInPublic
-- #Paperclip
+- #CoHalo
 - #AgenticAI
 
 ### Secondary Hashtags

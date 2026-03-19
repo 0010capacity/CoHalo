@@ -1,6 +1,6 @@
 # Advisories
 
-Paperclip 2.0 introduces the Advisory system—proactive insights from your agents that keep you informed without requiring immediate action.
+CoHalo 2.0 introduces the Advisory system—proactive insights from your agents that keep you informed without requiring immediate action.
 
 ## Overview
 

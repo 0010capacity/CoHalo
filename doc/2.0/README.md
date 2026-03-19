@@ -1,4 +1,4 @@
-# Paperclip 2.0 — 병렬 작업 Overview
+# CoHalo 2.0 — 병렬 작업 Overview
 
 > 이 디렉토리는 세 개의 Claude Code 에이전트가 병렬로 작업할 수 있도록
 > 작업 범위를 분리한 계획서 모음이다.

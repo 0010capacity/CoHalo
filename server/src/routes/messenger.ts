@@ -1,13 +1,13 @@
 import { Router } from "express";
 import { eq, and } from "drizzle-orm";
-import type { Db } from "@paperclipai/db";
+import type { Db } from "@cohalo/db";
 import {
   messengerChannels,
   messengerSessions,
   MESSENGER_CHANNELS,
   CHANNEL_META,
   type MessengerChannel,
-} from "@paperclipai/db";
+} from "@cohalo/db";
 import { assertBoard, assertCompanyAccess } from "./authz.js";
 import { encryptMessengerChannelsForStorage, decryptMessengerChannelsForClient } from "../messenger/token-crypto.js";
 import { logActivity } from "../services/index.js";

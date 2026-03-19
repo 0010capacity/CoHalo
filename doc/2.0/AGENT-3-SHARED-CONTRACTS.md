@@ -514,7 +514,7 @@ export const ADVISORY_API = {
 pnpm -r typecheck
 
 # 빌드 (shared 패키지)
-pnpm --filter @paperclip/shared build
+pnpm --filter @cohalo/shared build
 
 # 테스트 (있는 경우)
 pnpm test:run

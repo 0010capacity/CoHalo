@@ -1,7 +1,7 @@
 import { Router } from "express";
-import type { Db } from "@paperclipai/db";
+import type { Db } from "@cohalo/db";
 import { skillLearningService } from "../services/skill-learning.js";
-import type { SkillLearnStatus } from "@paperclipai/db";
+import type { SkillLearnStatus } from "@cohalo/db";
 
 export function skillLearningRoutes(db: Db) {
   const router = Router();

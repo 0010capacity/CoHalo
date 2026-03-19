@@ -3,13 +3,13 @@ import type { IncomingHttpHeaders } from "node:http";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { toNodeHandler } from "better-auth/node";
-import type { Db } from "@paperclipai/db";
+import type { Db } from "@cohalo/db";
 import {
   authAccounts,
   authSessions,
   authUsers,
   authVerifications,
-} from "@paperclipai/db";
+} from "@cohalo/db";
 import type { Config } from "../config.js";
 
 export type BetterAuthSessionUser = {
@@ -68,14 +68,14 @@ export function deriveAuthTrustedOrigins(config: Config): string[] {
 export function createBetterAuthInstance(db: Db, config: Config, trustedOrigins?: string[]): BetterAuthInstance {
   const baseUrl = config.authBaseUrlMode === "explicit" ? config.authPublicBaseUrl : undefined;
   // Require explicit secret in production; fallback only for local/embedded mode
-  const secret = process.env.BETTER_AUTH_SECRET ?? process.env.PAPERCLIP_AGENT_JWT_SECRET;
+  const secret = process.env.BETTER_AUTH_SECRET ?? process.env.COHALO_AGENT_JWT_SECRET;
   if (!secret && config.deploymentMode === "authenticated") {
-    throw new Error("BETTER_AUTH_SECRET or PAPERCLIP_AGENT_JWT_SECRET must be set in authenticated deployment mode");
+    throw new Error("BETTER_AUTH_SECRET or COHALO_AGENT_JWT_SECRET must be set in authenticated deployment mode");
   }
-  const effectiveSecret = secret ?? "paperclip-dev-secret";
+  const effectiveSecret = secret ?? "cohalo-dev-secret";
   const effectiveTrustedOrigins = trustedOrigins ?? deriveAuthTrustedOrigins(config);
 
-  const publicUrl = process.env.PAPERCLIP_PUBLIC_URL ?? baseUrl;
+  const publicUrl = process.env.COHALO_PUBLIC_URL ?? baseUrl;
   const isHttpOnly = publicUrl ? publicUrl.startsWith("http://") : false;
 
   const authConfig = {

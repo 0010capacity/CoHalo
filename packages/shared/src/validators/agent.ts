@@ -88,6 +88,16 @@ export const resetAgentSessionSchema = z.object({
 
 export type ResetAgentSession = z.infer<typeof resetAgentSessionSchema>;
 
+export const applyOrgTemplateSchema = z.object({
+  templateKey: z.string().min(1),
+  adapterType: z.enum(AGENT_ADAPTER_TYPES).optional().default("claude_local"),
+  model: z.string().optional(),
+  adapterConfig: adapterConfigSchema.optional().default({}),
+  dissolveExisting: z.boolean().optional().default(false),
+});
+
+export type ApplyOrgTemplate = z.infer<typeof applyOrgTemplateSchema>;
+
 export const testAdapterEnvironmentSchema = z.object({
   adapterConfig: adapterConfigSchema.optional().default({}),
 });

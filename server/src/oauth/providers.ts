@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createHash } from "node:crypto";
 import { eq, and, desc, sql } from "drizzle-orm";
-import type { Db } from "@paperclipai/db";
+import type { Db } from "@cohalo/db";
 import {
   oauthCredentials,
   oauthAccounts,
@@ -10,7 +10,7 @@ import {
   oauthDeviceCodes,
   type OAuthProvider,
   type DecryptedOAuthToken,
-} from "@paperclipai/db";
+} from "@cohalo/db";
 import {
   BUILTIN_GITHUB_CLIENT_ID,
   BUILTIN_GOOGLE_CLIENT_ID,
@@ -564,7 +564,7 @@ export async function handleGitHubCallback(
     const emailResp = await fetch("https://api.github.com/user/emails", {
       headers: {
         Authorization: `Bearer ${tokenData.access_token}`,
-        "User-Agent": "paperclip",
+        "User-Agent": "cohalo",
         Accept: "application/vnd.github+json",
       },
       signal: AbortSignal.timeout(5000),

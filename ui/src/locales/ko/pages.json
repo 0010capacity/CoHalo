@@ -1,9 +1,9 @@
 {
   "bootstrap": {
     "title": "인스턴스 설정 필요",
-    "no_admin": "아직 인스턴스 관리자가 없습니다. Paperclip 환경에서 다음 명령을 실행하여 첫 번째 관리자 초대 URL을 생성하세요:",
-    "invite_active": "아직 인스턴스 관리자가 없습니다. 부트스트랩 초대가 이미 활성화되어 있습니다. Paperclip 시작 로그에서 첫 번째 관리자 초대 URL을 확인하거나, 다음 명령을 실행하여 새로 생성하세요:",
-    "command": "pnpm paperclipai auth bootstrap-ceo"
+    "no_admin": "아직 인스턴스 관리자가 없습니다. CoHalo 환경에서 다음 명령을 실행하여 첫 번째 관리자 초대 URL을 생성하세요:",
+    "invite_active": "아직 인스턴스 관리자가 없습니다. 부트스트랩 초대가 이미 활성화되어 있습니다. CoHalo 시작 로그에서 첫 번째 관리자 초대 URL을 확인하거나, 다음 명령을 실행하여 새로 생성하세요:",
+    "command": "pnpm cohalo auth bootstrap-ceo"
   },
   "no_company": {
     "title": "첫 번째 회사 만들기",
@@ -12,7 +12,7 @@
   },
   "dashboard": {
     "title": "대시보드",
-    "welcome": "Paperclip에 오신 것을 환영합니다. 첫 번째 회사와 에이전트를 설정하여 시작하세요.",
+    "welcome": "CoHalo에 오신 것을 환영합니다. 첫 번째 회사와 에이전트를 설정하여 시작하세요.",
     "get_started": "시작하기",
     "select_company": "대시보드를 보려면 회사를 만들거나 선택하세요.",
     "no_agents": "에이전트가 없습니다.",
@@ -60,6 +60,7 @@
     "paused": "일시중지",
     "error": "오류",
     "new_agent": "새 에이전트",
+    "apply_template": "템플릿 적용",
     "no_agents": "에이전트가 없습니다",
     "select_company": "에이전트를 보려면 회사를 선택하세요.",
     "filters": "필터",
@@ -300,8 +301,8 @@
     "join_request_pending": "요청이 관리자 승인 대기 중입니다. 승인될 때까지 액세스할 수 없습니다.",
     "request_id": "요청 ID",
     "one_time_claim": "일회용 클레임 비밀키 (지금 저장)",
-    "bootstrap_title": "Paperclip 인스턴스 부트스트랩",
-    "join_title": "이 Paperclip 회사에 참여",
+    "bootstrap_title": "CoHalo 인스턴스 부트스트랩",
+    "join_title": "이 CoHalo 회사에 참여",
     "invite_expires": "초대 만료",
     "join_as": "다음으로 참여",
     "agent_name": "에이전트 이름",
@@ -331,8 +332,8 @@
   "auth": {
     "title": "로그인",
     "sign_out": "로그아웃",
-    "sign_in_to_paperclip": "Paperclip에 로그인",
-    "create_account": "Paperclip 계정 만들기",
+    "sign_in_to_paperclip": "CoHalo에 로그인",
+    "create_account": "CoHalo 계정 만들기",
     "sign_in_desc": "이 인스턴스에 액세스하려면 이메일과 비밀번호를 사용하세요.",
     "create_account_desc": "이 인스턴스의 계정을 만드세요. v1에서는 이메일 확인이 필요하지 않습니다.",
     "name": "이름",
@@ -547,5 +548,46 @@
     "created": "생성됨",
     "started": "시작됨",
     "completed_at": "완료됨"
+  },
+  "org_template": {
+    "title": "조직 템플릿 적용",
+    "description": "미리 정의된 조직 템플릿을 선택하여 팀 구조를 빠르게 설정하세요.",
+    "agents_count": "{{count}}명의 에이전트",
+    "adapter_type": "어댑터 유형",
+    "apply": "템플릿 적용",
+    "cancel": "취소",
+    "create_single": "개별 에이전트 생성",
+    "success": "{{count}}명의 에이전트가 생성되었습니다",
+    "partial_success": "{{count}}명의 에이전트가 생성되었으나 일부 오류가 발생했습니다",
+    "error": "템플릿 적용에 실패했습니다",
+    "no_ceo": "CEO가 없습니다. 먼저 CEO를 생성해주세요.",
+    "preview": "조직도 미리보기",
+    "select_to_preview": "템플릿을 선택하면 미리볼 수 있습니다",
+    "dissolve_existing": "기존 조직 해체",
+    "dissolve_existing_hint": "템플릿 적용 전 CEO를 제외한 모든 기존 에이전트를 종료합니다",
+    "model_label": "모델",
+    "model_helper": "에이전트에서 사용할 AI 모델을 선택하세요. 기본값을 사용하려면 비워두세요.",
+    "templates": {
+      "engineering_team": {
+        "name": "엔지니어링 팀",
+        "description": "CTO 주도의 엔지니어링 조직 (QA, DevOps 포함)"
+      },
+      "startup_founding": {
+        "name": "스타트업 창업 팀",
+        "description": "CEO와 핵심 역할로 구성된 소규모 창업 팀"
+      },
+      "research_lab": {
+        "name": "연구소",
+        "description": "연구 중심 조직"
+      },
+      "product_team": {
+        "name": "제품 팀",
+        "description": "PM과 디자이너가 포함된 제품 중심 조직"
+      },
+      "full_startup": {
+        "name": "완전한 스타트업",
+        "description": "C임원진과 부서로 구성된 완전한 스타트업 조직"
+      }
+    }
   }
 }

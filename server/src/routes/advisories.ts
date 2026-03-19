@@ -1,7 +1,7 @@
 import { Router } from "express";
-import type { Db } from "@paperclipai/db";
+import type { Db } from "@cohalo/db";
 import { z } from "zod";
-import { ADVISORY_ACTIONS } from "@paperclipai/shared";
+import { ADVISORY_ACTIONS } from "@cohalo/shared";
 import { validate } from "../middleware/validate.js";
 import { advisoryService } from "../services/advisory.js";
 import { heartbeatService } from "../services/heartbeat.js";

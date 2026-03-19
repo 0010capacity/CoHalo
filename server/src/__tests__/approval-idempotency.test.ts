@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Db } from "@paperclipai/db";
+import type { Db } from "@cohalo/db";
 import { approvalService, type ApprovalResolutionResult } from "../services/approvals.js";
 
 // Mock the agent service to avoid side effects in tests

@@ -25,7 +25,7 @@ import { ActiveAgentsPanel } from "../components/ActiveAgentsPanel";
 import { ChartCard, RunActivityChart, PriorityChart, IssueStatusChart, SuccessRateChart } from "../components/ActivityCharts";
 import { PageSkeleton } from "../components/PageSkeleton";
 import { AdvisoryFeed } from "../components/dashboard";
-import type { Agent, Issue } from "@paperclipai/shared";
+import type { Agent, Issue } from "@cohalo/shared";
 
 function getRecentIssues(issues: Issue[]): Issue[] {
   return [...issues]

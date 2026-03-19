@@ -10,7 +10,7 @@ Depends on: `SPEC-implementation.md` (V1 baseline)
 
 ## 1. 철학
 
-Paperclip V1은 "사용자가 목표를 설정하고, 에이전트가 실행한다"는 모델이다.
+CoHalo V1은 "사용자가 목표를 설정하고, 에이전트가 실행한다"는 모델이다.
 이 문서는 그 다음 단계를 정의한다:
 
 **에이전트는 도구가 아니라 동료다. 목표를 제안하고, 의견을 내고, 사용자에게 첨언한다.
@@ -95,7 +95,7 @@ goals 테이블
 ├── tickTimers: 주기적으로 모든 에이전트 순회, intervalSec 지나면 wake
 ├── enqueueWakeup: reason + contextSnapshot 전달
 ├── 어댑터: claude_local, codex_local, process, http 등 8종
-└── PAPERCLIP_WAKE_REASON 환경변수로 에이전트에게 사유 전달
+└── COHALO_WAKE_REASON 환경변수로 에이전트에게 사유 전달
 
 WebSocket (live-events)
 ├── 서버 → 클라이언트 단방향 이벤트 스트리밍
@@ -387,7 +387,7 @@ CEO 다음 하트비트에서 종합 → 결재 올림
 
 ### 7.1 개념
 
-사용자가 Paperclip을 사용할 때 **대화 한 곳**으로 모든 걸 할 수 있다.
+사용자가 CoHalo을 사용할 때 **대화 한 곳**으로 모든 걸 할 수 있다.
 GUI는 전체 현황을 보는 대시보드, 채팅은 빠른 조작과 논의.
 
 ```
@@ -1322,7 +1322,7 @@ GET /api/companies/{companyId}/approvals
 ## 참고 문서
 
 - `doc/SPEC-implementation.md` — V1 구현 계약
-- `doc/GOAL.md` — Paperclip 비전
+- `doc/GOAL.md` — CoHalo 비전
 - `doc/AUTONOMOUS-COMPANY-ROADMAP.md` — 장기 자율 회사 로드맵 (이 문서는 그 실용적 첫 단계)
 - `packages/shared/src/constants.ts` — APPROVAL_TYPES 등 공유 상수
 - `server/src/services/approvals.ts` — 기존 approval 서비스

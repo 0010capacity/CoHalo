@@ -1,7 +1,7 @@
-import type { Db } from "@paperclipai/db";
-import { skills, agentSkills } from "@paperclipai/db";
+import type { Db } from "@cohalo/db";
+import { skills, agentSkills } from "@cohalo/db";
 import { and, eq, inArray } from "drizzle-orm";
-import type { Skill, AgentSkill } from "@paperclipai/shared";
+import type { Skill, AgentSkill } from "@cohalo/shared";
 
 export interface SkillRequirementCheck {
   skillId: string;

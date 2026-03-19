@@ -1,4 +1,4 @@
-import { DEFAULT_WORKFLOW_PACK_KEY, isWorkflowPackKey, type WorkflowPackKey } from "@paperclipai/shared";
+import { DEFAULT_WORKFLOW_PACK_KEY, isWorkflowPackKey, type WorkflowPackKey } from "@cohalo/shared";
 
 type SupportedLang = "ko" | "en" | "ja" | "zh";
 

@@ -1,13 +1,13 @@
 import { and, eq } from "drizzle-orm";
-import type { Db } from "@paperclipai/db";
-import { agents } from "@paperclipai/db";
-import type { HireApprovedPayload } from "@paperclipai/adapter-utils";
+import type { Db } from "@cohalo/db";
+import { agents } from "@cohalo/db";
+import type { HireApprovedPayload } from "@cohalo/adapter-utils";
 import { findServerAdapter } from "../adapters/registry.js";
 import { logger } from "../middleware/logger.js";
 import { logActivity } from "./activity-log.js";
 
 const HIRE_APPROVED_MESSAGE =
-  "Tell your user that your hire was approved, now they should assign you a task in Paperclip or ask you to create issues.";
+  "Tell your user that your hire was approved, now they should assign you a task in CoHalo or ask you to create issues.";
 
 export interface NotifyHireApprovedInput {
   companyId: string;

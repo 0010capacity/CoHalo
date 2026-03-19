@@ -1,7 +1,7 @@
 import { Router, type Request, type Response, type NextFunction } from "express";
 import { eq } from "drizzle-orm";
-import type { Db } from "@paperclipai/db";
-import { inboxMessages, messengerSessions } from "@paperclipai/db";
+import type { Db } from "@cohalo/db";
+import { inboxMessages, messengerSessions } from "@cohalo/db";
 import { resolveSessionTargetRouteFromDb } from "../messenger/session-routing.js";
 
 export function inboxRoutes(db: Db) {

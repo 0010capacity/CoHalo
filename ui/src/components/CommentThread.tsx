@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { Link, useLocation } from "react-router-dom";
-import type { IssueComment, Agent } from "@paperclipai/shared";
+import type { IssueComment, Agent } from "@cohalo/shared";
 import { Button } from "@/components/ui/button";
 import { Check, Copy, Paperclip } from "lucide-react";
 import { Identity } from "./Identity";
@@ -392,7 +392,7 @@ export function CommentThread({
                 disabled={attaching}
                 title="Attach image"
               >
-                <Paperclip className="h-4 w-4" />
+                  <Paperclip className="h-4 w-4" />
               </Button>
             </div>
           )}

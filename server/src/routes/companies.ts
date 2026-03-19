@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { spawn } from "node:child_process";
-import type { Db } from "@paperclipai/db";
-import { oauthAccounts } from "@paperclipai/db";
+import type { Db } from "@cohalo/db";
+import { oauthAccounts } from "@cohalo/db";
 import { and, eq } from "drizzle-orm";
 import {
   connectCompanyGitHubRepoSchema,
@@ -11,7 +11,7 @@ import {
   companyPortabilityPreviewSchema,
   createCompanySchema,
   updateCompanySchema,
-} from "@paperclipai/shared";
+} from "@cohalo/shared";
 import { forbidden } from "../errors.js";
 import { validate } from "../middleware/validate.js";
 import { accessService, companyPortabilityService, companyService, logActivity } from "../services/index.js";
@@ -147,6 +147,7 @@ export function companyRoutes(db: Db) {
       githubConnectionMode: req.body.githubConnectionMode,
       githubRepoUrl: req.body.githubRepoUrl,
       githubRepoDefaultBranch: req.body.githubRepoDefaultBranch,
+      workspacePath: req.body.workspacePath,
     };
 
     const templateSeed =

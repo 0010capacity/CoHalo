@@ -1,6 +1,6 @@
-# Paperclip 2.0 Visual Assets Brief
+# CoHalo 2.0 Visual Assets Brief
 
-> Design brief for creating marketing visuals for the Paperclip 2.0 launch.
+> Design brief for creating marketing visuals for the CoHalo 2.0 launch.
 
 ## Brand Guidelines
 
@@ -17,7 +17,7 @@
 - **Code**: JetBrains Mono or system monospace
 
 ### Logo
-- Paperclip logo (check `/doc/assets/` for existing files)
+- CoHalo logo (check `/doc/assets/` for existing files)
 - Use full logo with wordmark for hero images
 - Icon only for small formats
 
@@ -127,7 +127,7 @@ Source: Developer Agent | 3 hours ago
 **Content**:
 - Tagline: "Your AI agents don't just work. They collaborate."
 - Visual: Abstract connected nodes or stylized chat bubbles
-- Product name: "Paperclip 2.0"
+- Product name: "CoHalo 2.0"
 - Subtle feature icons (meetings, chat, insights)
 
 ---
@@ -180,7 +180,7 @@ Source: Developer Agent | 3 hours ago
 
 ### 30-Second Overview Thumbnail
 - 1280x720px
-- Bold text: "Paperclip 2.0"
+- Bold text: "CoHalo 2.0"
 - Subtitle: "Agents that collaborate"
 - Product screenshot or abstract visual
 

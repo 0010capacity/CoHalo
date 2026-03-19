@@ -1,4 +1,4 @@
-import type { HeartbeatRun, HeartbeatRunEvent } from "@paperclipai/shared";
+import type { HeartbeatRun, HeartbeatRunEvent } from "@cohalo/shared";
 import { api } from "./client";
 
 export interface ActiveRunForIssue extends HeartbeatRun {

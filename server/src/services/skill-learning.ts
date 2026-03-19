@@ -1,14 +1,14 @@
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import type { Db } from "@paperclipai/db";
-import { skillLearningHistory } from "@paperclipai/db";
+import type { Db } from "@cohalo/db";
+import { skillLearningHistory } from "@cohalo/db";
 import { and, eq, lte, gte, desc, sql } from "drizzle-orm";
 import type {
   SkillLearnProvider,
   SkillHistoryProvider,
   SkillLearnStatus,
   SkillLearnJob,
-} from "@paperclipai/db";
+} from "@cohalo/db";
 
 // Constants
 export const SKILL_LEARN_PROVIDER_TO_AGENT: Record<SkillLearnProvider, string> = {

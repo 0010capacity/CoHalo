@@ -1,6 +1,6 @@
 import { and, asc, eq, sql } from "drizzle-orm";
-import type { Db } from "@paperclipai/db";
-import { approvalComments, approvals, goals, projects, activityLog } from "@paperclipai/db";
+import type { Db } from "@cohalo/db";
+import { approvalComments, approvals, goals, projects, activityLog } from "@cohalo/db";
 import { notFound, unprocessable } from "../errors.js";
 import { agentService } from "./agents.js";
 import { notifyHireApproved } from "./hire-hook.js";

@@ -292,7 +292,7 @@ export {
 } from "./project-mentions.js";
 
 export {
-  paperclipConfigSchema,
+  cohaloConfigSchema,
   configMetaSchema,
   llmConfigSchema,
   databaseBackupConfigSchema,
@@ -305,7 +305,7 @@ export {
   storageLocalDiskConfigSchema,
   storageS3ConfigSchema,
   secretsLocalEncryptedConfigSchema,
-  type PaperclipConfig,
+  type CoHaloConfig,
   type LlmConfig,
   type DatabaseBackupConfig,
   type DatabaseConfig,
@@ -347,8 +347,23 @@ export {
   updateWorkflowPackSchema,
   updateProjectDefaultPackSchema,
   classifyTaskSchema,
+  applyOrgTemplateSchema,
   type CreateWorkflowPack,
   type UpdateWorkflowPack,
   type UpdateProjectDefaultPack,
   type ClassifyTask,
+  type ApplyOrgTemplate,
 } from "./validators/index.js";
+
+export {
+  ORG_TEMPLATES,
+  getOrgTemplate,
+  type OrgTemplate,
+  type OrgTemplateAgent,
+} from "./org-templates.js";
+
+export {
+  ROLE_DEFAULTS,
+  getRoleDefaults,
+  type RoleDefaults,
+} from "./role-defaults.js";

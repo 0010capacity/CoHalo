@@ -1,4 +1,4 @@
-import type { WorkflowPackSeed } from "@paperclipai/shared";
+import type { WorkflowPackSeed } from "@cohalo/shared";
 
 const COMMON_COST_PROFILE = {
   maxInputTokens: 12000,

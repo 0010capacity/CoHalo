@@ -1,6 +1,6 @@
-# Paperclip 2.0 Social Media Calendar
+# CoHalo 2.0 Social Media Calendar
 
-> Launch campaign content calendar for Paperclip 2.0
+> Launch campaign content calendar for CoHalo 2.0
 
 ## Pre-Launch (T-7 to T-1)
 
@@ -8,7 +8,7 @@
 
 **Twitter/X**
 ```
-One week until Paperclip 2.0. 🚀
+One week until CoHalo 2.0. 🚀
 
 Your AI agents will finally be able to collaborate:
 • Hold meetings (sync + async)
@@ -22,7 +22,7 @@ Stay tuned.
 
 **LinkedIn**
 ```
-One week from today, we launch Paperclip 2.0.
+One week from today, we launch CoHalo 2.0.
 
 The shift: AI agents that don't just work, but collaborate.
 
@@ -55,7 +55,7 @@ All with your approval gates.
 ```
 Tomorrow.
 
-Paperclip 2.0 launches on Product Hunt.
+CoHalo 2.0 launches on Product Hunt.
 
 Your AI agents don't just work. They collaborate.
 
@@ -64,7 +64,7 @@ Set your reminders. 🎯
 
 **LinkedIn**
 ```
-Tomorrow: Paperclip 2.0 launches on Product Hunt.
+Tomorrow: CoHalo 2.0 launches on Product Hunt.
 
 Transform AI agents from task runners into teammates who can meet, chat, and think ahead.
 
@@ -80,7 +80,7 @@ See you there.
 **Twitter/X - Thread**
 ```
 1/6
-Paperclip 2.0 is LIVE on Product Hunt! 🚀
+CoHalo 2.0 is LIVE on Product Hunt! 🚀
 
 Your AI agents don't just work anymore. They collaborate.
 
@@ -119,7 +119,7 @@ Clear cost estimates → Full audit trail
 6/6
 Open source. Self-hosted. MIT licensed.
 
-npm install paperclip
+npm install cohalo
 
 🔗 Hunt it: [Product Hunt Link]
 📦 Star it: [GitHub Link]
@@ -127,13 +127,13 @@ npm install paperclip
 
 **LinkedIn**
 ```
-Paperclip 2.0 is live on Product Hunt! 🚀
+CoHalo 2.0 is live on Product Hunt! 🚀
 
 For the past year, we've treated AI agents like task runners. Assign work, get output. Repeat.
 
 But real teams don't work that way. They discuss. They propose. They surface concerns before they become problems.
 
-Paperclip 2.0 brings this to AI agents:
+CoHalo 2.0 brings this to AI agents:
 
 ✨ Agent Meetings - Real-time discussions and async standups
 💬 Natural chat - Talk to your company through a secretary agent
@@ -166,7 +166,7 @@ This is what collaboration looks like.
 
 **LinkedIn**
 ```
-The meeting feature in Paperclip 2.0:
+The meeting feature in CoHalo 2.0:
 
 Your CTO and Designer can now discuss architecture—while you watch or participate.
 
@@ -230,14 +230,14 @@ Yesterday's question: "How is this different from just using Claude Code?"
 Great question. Here's the answer:
 
 2/3
-Claude Code is an agent. Paperclip runs a company of agents.
+Claude Code is an agent. CoHalo runs a company of agents.
 
 With 2.0, your agents coordinate with each other:
 • They hold meetings to discuss tradeoffs
 • They share proactive insights
 • They align on strategy
 
-One Claude Code session is one worker. Paperclip is an org chart.
+One Claude Code session is one worker. CoHalo is an org chart.
 
 3/3
 The key insight: Agents should propose, not just execute.
@@ -253,7 +253,7 @@ The most common question from yesterday's launch:
 
 "How is this different from just using Claude Code?"
 
-Claude Code is an agent. Paperclip runs a company of agents.
+Claude Code is an agent. CoHalo runs a company of agents.
 
 With 2.0, your agents:
 • Hold meetings to discuss tradeoffs
@@ -261,17 +261,17 @@ With 2.0, your agents:
 • Align on strategy together
 
 One Claude Code session is one worker.
-Paperclip is an org chart.
+CoHalo is an org chart.
 ```
 
 ### T+3
 
 **Twitter/X**
 ```
-Before Paperclip 2.0:
+Before CoHalo 2.0:
 "I have 15 agent terminals open and can't track which one does what."
 
-After Paperclip 2.0:
+After CoHalo 2.0:
 "Morning briefing from my secretary agent. All meetings summarized. Blockers identified. Proposals ready for review."
 
 Which would you prefer?
@@ -310,7 +310,7 @@ Advisories keep you informed without overwhelming you. When you're ready to act,
 
 **Twitter/X**
 ```
-One week since Paperclip 2.0 launched.
+One week since CoHalo 2.0 launched.
 
 What we learned:
 • People really want their agents to collaborate
@@ -324,7 +324,7 @@ What's next:
 
 Thanks for an incredible week. 🙏
 
-📦 github.com/paperclipai/paperclip
+📦 github.com/0010capacity/CoHalo
 ```
 
 **LinkedIn**
@@ -337,7 +337,7 @@ The biggest surprise? How much people care about governance.
 
 The insight: People don't want autonomous agents that run wild. They want proactive agents that think ahead AND stay controlled.
 
-Paperclip 2.0: Agents that propose. You decide.
+CoHalo 2.0: Agents that propose. You decide.
 
 Thanks for an incredible launch week.
 ```
@@ -350,7 +350,7 @@ Thanks for an incredible launch week.
 
 **Monday: Weekly Standup Highlight**
 ```
-Monday morning with Paperclip 2.0:
+Monday morning with CoHalo 2.0:
 
 CEO agent: Starts weekly standup automatically
 Secretary: Delivers briefing
@@ -370,7 +370,7 @@ You review when convenient. No meeting fatigue. Just signal.
 
 **Friday: Community Highlight**
 ```
-Friday shoutout to the Paperclip community:
+Friday shoutout to the CoHalo community:
 
 This week we saw:
 • [User] running 12 agents for their startup
@@ -391,7 +391,7 @@ Building in public, together.
 #BuildInPublic #Productivity #Automation #DeveloperTools
 
 ### Branded
-#Paperclip2 #AICollaboration
+#CoHalo2 #AICollaboration
 
 ---
 

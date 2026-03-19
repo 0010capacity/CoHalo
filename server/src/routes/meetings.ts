@@ -202,7 +202,13 @@ export function meetingRoutes(db: Db) {
   const heartbeatSvc = heartbeatService(db);
   const agentsSvc = agentService(db);
 
-  const wakeSyncParticipants = async (input: {
+  /**
+   * 비서 기반 스마트 라우팅:
+   * 1. 비서 에이전트를 깨워서 메시지 분석
+   * 2. 비서가 적합한 답변자를 판단해서 wake-agents API 호출
+   * 3. 비서가 없으면 @멘션된 에이전트만 깨움 (폴백)
+   */
+  const wakeSecretaryForRouting = async (input: {
     meetingId: string;
     companyId: string;
     senderAgentId: string | null;
@@ -215,6 +221,69 @@ export function meetingRoutes(db: Db) {
 
     const participants = await svc.getParticipants(input.meetingId);
     const allAgents = await agentsSvc.list(input.companyId);
+
+    // 참여자 정보 구성 (비서에게 전달할 context용)
+    const participantInfos = participants
+      .map((p) => {
+        if (!p.agentId) return null;
+        const agent = allAgents.find((a) => a.id === p.agentId);
+        if (!agent) return null;
+        return {
+          id: agent.id,
+          name: agent.name,
+          role: agent.role,
+          title: agent.title,
+          capabilities: agent.capabilities,
+        };
+      })
+      .filter((p): p is NonNullable<typeof p> => p !== null);
+
+    // 비서 찾기
+    const secretary = allAgents.find(
+      (a) => a.role === "secretary" && a.companyId === input.companyId && a.status !== "terminated" && a.status !== "paused",
+    );
+
+    // 비서가 있으면 비서에게 라우팅 위임
+    if (secretary) {
+      // 비서가 이미 참여자인지 확인, 아니면 추가
+      const secretaryIsParticipant = participants.some((p) => p.agentId === secretary.id);
+      if (!secretaryIsParticipant) {
+        await svc.addParticipant(input.meetingId, secretary.id);
+      }
+
+      publishLiveEvent({
+        companyId: input.companyId,
+        type: "meeting.typing",
+        payload: {
+          meetingId: input.meetingId,
+          agentId: secretary.id,
+          isTyping: true,
+        },
+      });
+
+      void heartbeatSvc.wakeup(secretary.id, {
+        source: "on_demand",
+        triggerDetail: "system",
+        reason: "sync_meeting_routing",
+        contextSnapshot: {
+          meetingId: input.meetingId,
+          meetingTitle: meeting.title,
+          messageId: input.triggerMessageId,
+          senderType: input.senderAgentId ? "agent" : "user",
+          senderAgentId: input.senderAgentId,
+          content: input.content,
+          wakeReason: "sync_meeting_routing",
+          mentionAgentIds: input.mentionAgentIds ?? [],
+          // 비서가 라우팅 결정에 필요한 정보
+          meetingParticipants: participantInfos,
+        },
+      }).catch((err) => {
+        logger.warn({ err, secretaryId: secretary.id, meetingId: input.meetingId }, "Failed to wake secretary for routing");
+      });
+      return;
+    }
+
+    // 비서가 없으면 @멘션된 에이전트만 깨움 (폴백)
     const explicitMentionIds = new Set(input.mentionAgentIds ?? []);
     const parsedMentionIds = resolveMentionedAgentIds({
       content: input.content,
@@ -223,29 +292,14 @@ export function meetingRoutes(db: Db) {
     });
     for (const id of parsedMentionIds) explicitMentionIds.add(id);
 
-    const participantAgentIds = participants
-      .map((p) => p.agentId)
-      .filter((id): id is string => Boolean(id));
-
-    const baseTargets = participantAgentIds.filter((agentId) => {
-      if (agentId === input.senderAgentId) return false;
-      if (explicitMentionIds.size === 0) return true;
-      return explicitMentionIds.has(agentId);
-    });
-
-    let targetAgentIds = baseTargets;
-    if (explicitMentionIds.size === 0 && baseTargets.length > 1) {
-      const recentMessages = await svc.listRecentTextMessages(input.meetingId, 24);
-      const recentSpeakers = new Set(
-        recentMessages
-          .map((m) => m.senderAgentId)
-          .filter((id): id is string => Boolean(id)),
-      );
-      const notRecentlySpoken = baseTargets.filter((id) => !recentSpeakers.has(id));
-      if (notRecentlySpoken.length > 0) {
-        targetAgentIds = notRecentlySpoken;
-      }
+    if (explicitMentionIds.size === 0) {
+      logger.info({ meetingId: input.meetingId }, "No secretary and no mentions - skipping wake");
+      return;
     }
+
+    const targetAgentIds = [...explicitMentionIds].filter(
+      (id) => id !== input.senderAgentId && participantInfos.some((p) => p.id === id),
+    );
 
     for (const agentId of targetAgentIds) {
       publishLiveEvent({
@@ -268,12 +322,67 @@ export function meetingRoutes(db: Db) {
           senderType: input.senderAgentId ? "agent" : "user",
           content: input.content,
           wakeReason: "sync_meeting_message",
-          mentionAgentIds: [...explicitMentionIds],
         },
       }).catch((err) => {
-        logger.warn({ err, agentId, meetingId: input.meetingId }, "Failed to wake agent for sync meeting message");
+        logger.warn({ err, agentId, meetingId: input.meetingId }, "Failed to wake mentioned agent");
       });
     }
+  };
+
+  // 비서가 호출하는 API: 특정 에이전트들을 깨움
+  const wakeAgentsBySecretary = async (input: {
+    meetingId: string;
+    agentIds: string[];
+    callerAgentId: string;
+  }) => {
+    const meeting = await svc.get(input.meetingId);
+    if (!meeting || meeting.status !== "in_progress") {
+      return { success: false, error: "Meeting not active" };
+    }
+
+    const caller = await agentsSvc.getById(input.callerAgentId);
+    if (!caller || caller.role !== "secretary") {
+      return { success: false, error: "Only secretary can wake agents" };
+    }
+
+    const participants = await svc.getParticipants(input.meetingId);
+    const participantAgentIds = new Set(
+      participants.map((p) => p.agentId).filter((id): id is string => Boolean(id)),
+    );
+
+    const validAgentIds = input.agentIds.filter((id) => participantAgentIds.has(id));
+    let wokeCount = 0;
+
+    for (const agentId of validAgentIds) {
+      publishLiveEvent({
+        companyId: meeting.companyId,
+        type: "meeting.typing",
+        payload: {
+          meetingId: input.meetingId,
+          agentId,
+          isTyping: true,
+        },
+      });
+
+      try {
+        await heartbeatSvc.wakeup(agentId, {
+          source: "on_demand",
+          triggerDetail: "system",
+          reason: "sync_meeting_message",
+          contextSnapshot: {
+            meetingId: input.meetingId,
+            wakeReason: "sync_meeting_message",
+            routedBySecretary: true,
+            secretaryId: input.callerAgentId,
+          },
+        });
+        wokeCount += 1;
+      } catch (err) {
+        logger.warn({ err, agentId, meetingId: input.meetingId }, "Failed to wake agent by secretary request");
+      }
+    }
+
+    return { success: true, wokeCount };
   };
 
   const scheduleSyncContinuation = (input: {
@@ -289,7 +398,7 @@ export function meetingRoutes(db: Db) {
 
     for (let round = 1; round <= SYNC_CONTINUATION_ROUNDS; round += 1) {
       const handle = setTimeout(() => {
-        void wakeSyncParticipants(input);
+        void wakeSecretaryForRouting(input);
       }, SYNC_CONTINUATION_DELAY_MS * round);
       handles.push(handle);
     }
@@ -513,7 +622,7 @@ export function meetingRoutes(db: Db) {
         const mentionedAgentIds = Array.isArray(req.body.mentionAgentIds)
           ? req.body.mentionAgentIds
           : undefined;
-        void wakeSyncParticipants({
+        void wakeSecretaryForRouting({
           meetingId,
           companyId: meeting.companyId,
           senderAgentId,
@@ -630,6 +739,41 @@ export function meetingRoutes(db: Db) {
 
     res.json({ summary: draft });
   });
+
+  // 비서가 호출: 특정 에이전트들을 깨워서 회의에 참여시킴
+  router.post(
+    "/meetings/:meetingId/wake-agents",
+    validate(z.object({ agentIds: z.array(z.string().uuid()).min(1) })),
+    async (req, res) => {
+      const meetingId = req.params.meetingId as string;
+      const meeting = await svc.get(meetingId);
+      if (!meeting) {
+        res.status(404).json({ error: "Not found" });
+        return;
+      }
+      assertCompanyAccess(req, meeting.companyId);
+
+      // 호출자가 비서인지 확인
+      const callerAgentId = req.body.senderAgentId ?? (req as any).agent?.id;
+      if (!callerAgentId) {
+        res.status(401).json({ error: "Agent authentication required" });
+        return;
+      }
+
+      const result = await wakeAgentsBySecretary({
+        meetingId,
+        agentIds: req.body.agentIds,
+        callerAgentId,
+      });
+
+      if (!result.success) {
+        res.status(403).json({ error: result.error });
+        return;
+      }
+
+      res.json({ success: true, wokeCount: result.wokeCount });
+    },
+  );
 
   return router;
 }

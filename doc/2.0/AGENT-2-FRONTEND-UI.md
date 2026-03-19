@@ -69,8 +69,8 @@ import type {
   CreateMeetingInput,
   ConcludeMeetingInput,
   CreateMeetingMessageInput,
-} from "@paperclip/shared";
-import { MEETING_API } from "@paperclip/shared";
+} from "@cohalo/shared";
+import { MEETING_API } from "@cohalo/shared";
 import { apiFetch } from "./client"; // 기존 fetch 래퍼 사용
 
 export async function listMeetings(companyId: string): Promise<Meeting[]> {
@@ -133,8 +133,8 @@ import type {
   ChatMessage,
   SendChatMessageInput,
   ResolveChatActionInput,
-} from "@paperclip/shared";
-import { CHAT_API } from "@paperclip/shared";
+} from "@cohalo/shared";
+import { CHAT_API } from "@cohalo/shared";
 import { apiFetch } from "./client";
 
 export async function listChatMessages(
@@ -172,7 +172,7 @@ export async function resolveChatAction(
 **파일:** `ui/src/api/advisories.ts` (신규)
 
 ```typescript
-import { ADVISORY_API } from "@paperclip/shared";
+import { ADVISORY_API } from "@cohalo/shared";
 import { apiFetch } from "./client";
 
 export async function listAdvisories(companyId: string) {
@@ -260,7 +260,7 @@ export function useChatMessages(companyId: string) {
 사용자와 비서 메시지를 렌더링하는 단일 메시지 컴포넌트.
 
 ```tsx
-import type { ChatMessage } from "@paperclip/shared";
+import type { ChatMessage } from "@cohalo/shared";
 
 interface Props {
   message: ChatMessage;
@@ -456,7 +456,7 @@ export function ChatPanel({ companyId }: Props) {
 에이전트 이름/역할을 표시해서 누가 발언했는지 명확히 한다.
 
 ```tsx
-import type { MeetingMessage } from "@paperclip/shared";
+import type { MeetingMessage } from "@cohalo/shared";
 
 interface Agent {
   id: string;
@@ -556,7 +556,7 @@ import { useState, useRef, useEffect } from "react";
 import { MeetingMessageItem } from "./MeetingMessage";
 import { useMeetingMessages } from "../../hooks/useLiveEvents";
 import { sendMeetingMessage, concludeMeeting } from "../../api/meetings";
-import type { Meeting } from "@paperclip/shared";
+import type { Meeting } from "@cohalo/shared";
 
 interface Agent {
   id: string;
@@ -755,7 +755,7 @@ export function MeetingRoom({ meeting, agents, onConcluded }: Props) {
 import { useState, useEffect } from "react";
 import { listMeetings, createMeeting } from "../api/meetings";
 import { MeetingRoom } from "../components/meeting/MeetingRoom";
-import type { Meeting, CreateMeetingInput } from "@paperclip/shared";
+import type { Meeting, CreateMeetingInput } from "@cohalo/shared";
 import { useCompany } from "../hooks/useCompany";    // 기존 훅
 import { useAgents } from "../hooks/useAgents";      // 기존 훅
 
@@ -1381,7 +1381,7 @@ export async function getOpenCodeModels(): Promise<{ id: string; name?: string }
 // ui/src/components/agents/OpenCodeModelSelector.tsx
 import { useState, useEffect } from "react";
 import { getOpenCodeModels } from "../../api/adapters";
-import { getDefaultModelForRole } from "@paperclip/shared";
+import { getDefaultModelForRole } from "@cohalo/shared";
 
 interface Props {
   model: string;
@@ -1641,7 +1641,7 @@ pnpm build
 2. **스타일 일관성**: 기존 컴포넌트의 Tailwind 클래스 패턴, 색상 팔레트, 버튼 스타일을 그대로 따른다.
 3. **에러 처리**: API 호출 실패를 사용자에게 명확히 표시한다. 에러를 조용히 무시하지 않는다.
 4. **API 미완성 시**: Agent 1의 API가 아직 준비되지 않았다면, 타입과 컴포넌트 골격을 먼저 구현하고 API 연동은 나중에 붙인다. 목 데이터를 사용해도 된다.
-5. **Agent 3 의존**: `@paperclip/shared`의 신규 타입·상수가 빌드되어 있어야 import 가능하다. Agent 3 완료 후 연동한다.
+5. **Agent 3 의존**: `@cohalo/shared`의 신규 타입·상수가 빌드되어 있어야 import 가능하다. Agent 3 완료 후 연동한다.
 6. **기존 훅 활용**: `useCompany`, `useAgents` 등 기존 훅의 실제 시그니처를 파악한 후 사용한다. 없으면 직접 구현한다.
 7. **`apiFetch` 래퍼**: 기존 API 클라이언트의 fetch 래퍼 함수를 파악하고 동일하게 사용한다. 없으면 `fetch`를 직접 호출한다.
 

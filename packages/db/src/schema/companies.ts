@@ -19,6 +19,7 @@ export const companies = pgTable(
     githubRepoDefaultBranch: text("github_repo_default_branch"),
     brandColor: text("brand_color"),
     templateKey: text("template_key").notNull().default("balanced_startup"),
+    workspacePath: text("workspace_path"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },

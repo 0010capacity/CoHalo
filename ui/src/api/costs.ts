@@ -1,4 +1,4 @@
-import type { CostSummary, CostByAgent } from "@paperclipai/shared";
+import type { CostSummary, CostByAgent } from "@cohalo/shared";
 import { api } from "./client";
 
 export interface CostByProject {

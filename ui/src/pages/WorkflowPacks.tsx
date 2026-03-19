@@ -5,8 +5,8 @@ import { workflowPacksApi } from "@/api/workflow-packs";
 import { useBreadcrumbs } from "@/context/BreadcrumbContext";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { EmptyState } from "@/components/EmptyState";
-import type { WorkflowPack, WorkflowPackKey } from "@paperclipai/shared";
-import { WORKFLOW_PACK_KEYS } from "@paperclipai/shared";
+import type { WorkflowPack, WorkflowPackKey } from "@cohalo/shared";
+import { WORKFLOW_PACK_KEYS } from "@cohalo/shared";
 import { Button } from "@/components/ui/button";
 import {
   Search,

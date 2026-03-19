@@ -1,6 +1,6 @@
 # Autonomous Company Roadmap
 
-> Paperclip을 "진짜 회사처럼" 자율적으로 운영되는 시스템으로 발전시키기 위한 로드맵
+> CoHalo을 "진짜 회사처럼" 자율적으로 운영되는 시스템으로 발전시키기 위한 로드맵
 
 ## 목표
 
@@ -145,7 +145,7 @@ interface MeetingMessage {
      "type": "sync",
      "participantAgentIds": ["cto-id", "designer-id", "engineer-id"]
    }
-   → 참여 에이전트 전원 웨이크 (PAPERCLIP_WAKE_REASON: 'sync_meeting_started')
+   → 참여 에이전트 전원 웨이크 (COHALO_WAKE_REASON: 'sync_meeting_started')
 
 2. 발언 — 에이전트가 직접 작성
    POST /api/meetings/{id}/messages
@@ -201,8 +201,8 @@ interface MeetingMessage {
      }
 
 2. 참여 에이전트 웨이크
-   PAPERCLIP_WAKE_REASON: 'async_meeting_invited'
-   PAPERCLIP_MEETING_ID: '...'
+   COHALO_WAKE_REASON: 'async_meeting_invited'
+   COHALO_MEETING_ID: '...'
 
 3. 각 에이전트가 다음 하트비트 때 발언 작성
    POST /api/meetings/{id}/messages
@@ -789,7 +789,7 @@ export const STRATEGY_ROLE_MODEL_DEFAULTS: Record<string, { adapter: string; mod
 
 ### 4.11 OpenClaw 생태계 통합
 
-OpenClaw의 이미 발달된 Skills 생태계(ClawHub)를 Paperclip에서 직접 활용할 수 있도록 통합합니다.
+OpenClaw의 이미 발달된 Skills 생태계(ClawHub)를 CoHalo에서 직접 활용할 수 있도록 통합합니다.
 
 > 참고: [OpenClaw Skills 문서](https://docs.openclaw.ai/tools/skills) | [ClawHub 레지스트리](https://clawhub.com)
 
@@ -827,15 +827,15 @@ metadata:
 ...
 ```
 
-#### Paperclip 통합 아키텍처
+#### CoHalo 통합 아키텍처
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│  Paperclip Skills Layer                                      │
+│  CoHalo Skills Layer                                      │
 │                                                              │
 │  ┌─────────────────┐  ┌─────────────────┐                   │
 │  │ Native Skills   │  │ OpenClaw Skills │                   │
-│  │ (Paperclip 전용)│  │ (ClawHub 동기화)│                   │
+│  │ (CoHalo 전용)│  │ (ClawHub 동기화)│                   │
 │  └─────────────────┘  └─────────────────┘                   │
 │           │                    │                             │
 │           └──────────┬─────────┘                             │
@@ -846,8 +846,8 @@ metadata:
 │         └─────────────────────────┘                          │
 │                      │                                       │
 │  ┌───────────────────┴───────────────────┐                   │
-│  │ Paperclip Permission Layer             │                   │
-│  │ (requires.env → Paperclip 권한 매핑)   │                   │
+│  │ CoHalo Permission Layer             │                   │
+│  │ (requires.env → CoHalo 권한 매핑)   │                   │
 │  └───────────────────────────────────────┘                   │
 └─────────────────────────────────────────────────────────────┘
                        │
@@ -870,13 +870,13 @@ OpenClaw와 동일한 우선순위 적용:
 
 ```
 1. /skills (workspace)       → 최우선 (에이전트별 커스텀)
-2. ~/.paperclip/skills       → 공유 스킬
+2. ~/.cohalo/skills       → 공유 스킬
 3. bundled skills            → 기본 내장
 ```
 
-#### Paperclip 확장 메타데이터
+#### CoHalo 확장 메타데이터
 
-OpenClaw 메타데이터에 Paperclip 전용 필드 추가:
+OpenClaw 메타데이터에 CoHalo 전용 필드 추가:
 
 ```yaml
 ---
@@ -887,7 +887,7 @@ metadata:
   "openclaw": {
     "requires": { "bins": ["gh"], "env": ["GITHUB_TOKEN"] }
   },
-  "paperclip": {
+  "cohalo": {
     "category": "integrations",
     "riskLevel": "medium",
     "requiredPermissions": ["github:repo:read", "github:pr:create"],
@@ -901,21 +901,21 @@ metadata:
 
 ```bash
 # 스킬 설치
-paperclip skill install github-integration
+cohalo skill install github-integration
 
 # 스킬 업데이트
-paperclip skill update --all
+cohalo skill update --all
 
 # 스킬 목록 조회
-paperclip skill list
+cohalo skill list
 
 # ClawHub 동기화
-paperclip skill sync
+cohalo skill sync
 ```
 
 #### 권한 매핑
 
-OpenClaw의 `requires.env`를 Paperclip 권한으로 매핑:
+OpenClaw의 `requires.env`를 CoHalo 권한으로 매핑:
 
 ```typescript
 const ENV_TO_PERMISSION = {
@@ -944,7 +944,7 @@ PATCH  /api/skills/{name}/SKILL.md               # SKILL.md 수정
 1. **생태계 공유**: ClawHub의 수백 개 스킬 즉시 활용
 2. **AgentSkills 호환**: 표준 포맷으로 상호 운용성 확보
 3. **개발 비용 절감**: 공통 스킬을 직접 개발할 필요 없음
-4. **커스텀 확장**: Paperclip 전용 메타데이터로 권한 관리
+4. **커스텀 확장**: CoHalo 전용 메타데이터로 권한 관리
 
 ### 4.9 에이전트 프롬프트 가이드라인
 

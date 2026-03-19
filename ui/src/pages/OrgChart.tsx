@@ -5,13 +5,15 @@ import { useTranslation } from "react-i18next";
 import { agentsApi, type OrgNode } from "../api/agents";
 import { useCompany } from "../context/CompanyContext";
 import { useBreadcrumbs } from "../context/BreadcrumbContext";
+import { useDialog } from "../context/DialogContext";
 import { queryKeys } from "../lib/queryKeys";
 import { agentUrl } from "../lib/utils";
 import { EmptyState } from "../components/EmptyState";
 import { PageSkeleton } from "../components/PageSkeleton";
 import { AgentIcon } from "../components/AgentIconPicker";
-import { Network } from "lucide-react";
-import { AGENT_ROLE_LABELS, type Agent } from "@paperclipai/shared";
+import { Button } from "@/components/ui/button";
+import { Network, Plus, Building2 } from "lucide-react";
+import { AGENT_ROLE_LABELS, type Agent } from "@cohalo/shared";
 
 // Layout constants
 const CARD_W = 200;
@@ -142,6 +144,7 @@ export function OrgChart() {
   const { t } = useTranslation("pages");
   const { selectedCompanyId } = useCompany();
   const { setBreadcrumbs } = useBreadcrumbs();
+  const { openNewAgent, openOrgTemplate } = useDialog();
   const navigate = useNavigate();
 
   const { data: orgTree, isLoading } = useQuery({
@@ -264,7 +267,21 @@ export function OrgChart() {
   }
 
   if (orgTree && orgTree.length === 0) {
-    return <EmptyState icon={Network} message={t("org.no_chart")} />;
+    return (
+      <div className="flex flex-col items-center justify-center h-[calc(100vh-8rem)] gap-4">
+        <EmptyState icon={Network} message={t("org.no_chart")} />
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={openOrgTemplate}>
+            <Building2 className="h-4 w-4 mr-2" />
+            {t("agents.apply_template")}
+          </Button>
+          <Button onClick={openNewAgent}>
+            <Plus className="h-4 w-4 mr-2" />
+            {t("agents.new_agent")}
+          </Button>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -279,7 +296,18 @@ export function OrgChart() {
       onWheel={handleWheel}
     >
       {/* Zoom controls */}
-      <div className="absolute top-3 right-3 z-10 flex flex-col gap-1">
+      <div className="absolute top-3 right-3 z-10 flex items-start gap-2">
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={openOrgTemplate}>
+            <Building2 className="h-3.5 w-3.5 mr-1.5" />
+            {t("agents.apply_template")}
+          </Button>
+          <Button size="sm" onClick={openNewAgent}>
+            <Plus className="h-3.5 w-3.5 mr-1.5" />
+            {t("agents.new_agent")}
+          </Button>
+        </div>
+        <div className="flex flex-col gap-1">
         <button
           className="w-7 h-7 flex items-center justify-center bg-background border border-border rounded text-sm hover:bg-accent transition-colors"
           onClick={() => {
@@ -333,6 +361,7 @@ export function OrgChart() {
         >
           Fit
         </button>
+        </div>
       </div>
 
       {/* SVG layer for edges */}

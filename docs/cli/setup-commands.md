@@ -5,32 +5,32 @@ summary: Onboard, run, doctor, and configure
 
 Instance setup and diagnostics commands.
 
-## `paperclipai run`
+## `cohalo run`
 
 One-command bootstrap and start:
 
 ```sh
-pnpm paperclipai run
+pnpm cohalo run
 ```
 
 Does:
 
 1. Auto-onboards if config is missing
-2. Runs `paperclipai doctor` with repair enabled
+2. Runs `cohalo doctor` with repair enabled
 3. Starts the server when checks pass
 
 Choose a specific instance:
 
 ```sh
-pnpm paperclipai run --instance dev
+pnpm cohalo run --instance dev
 ```
 
-## `paperclipai onboard`
+## `cohalo onboard`
 
 Interactive first-time setup:
 
 ```sh
-pnpm paperclipai onboard
+pnpm cohalo onboard
 ```
 
 First prompt:
@@ -41,22 +41,22 @@ First prompt:
 Start immediately after onboarding:
 
 ```sh
-pnpm paperclipai onboard --run
+pnpm cohalo onboard --run
 ```
 
 Non-interactive defaults + immediate start (opens browser on server listen):
 
 ```sh
-pnpm paperclipai onboard --yes
+pnpm cohalo onboard --yes
 ```
 
-## `paperclipai doctor`
+## `cohalo doctor`
 
 Health checks with optional auto-repair:
 
 ```sh
-pnpm paperclipai doctor
-pnpm paperclipai doctor --repair
+pnpm cohalo doctor
+pnpm cohalo doctor --repair
 ```
 
 Validates:
@@ -67,51 +67,51 @@ Validates:
 - Storage configuration
 - Missing key files
 
-## `paperclipai configure`
+## `cohalo configure`
 
 Update configuration sections:
 
 ```sh
-pnpm paperclipai configure --section server
-pnpm paperclipai configure --section secrets
-pnpm paperclipai configure --section storage
+pnpm cohalo configure --section server
+pnpm cohalo configure --section secrets
+pnpm cohalo configure --section storage
 ```
 
-## `paperclipai env`
+## `cohalo env`
 
 Show resolved environment configuration:
 
 ```sh
-pnpm paperclipai env
+pnpm cohalo env
 ```
 
-## `paperclipai allowed-hostname`
+## `cohalo allowed-hostname`
 
 Allow a private hostname for authenticated/private mode:
 
 ```sh
-pnpm paperclipai allowed-hostname my-tailscale-host
+pnpm cohalo allowed-hostname my-tailscale-host
 ```
 
 ## Local Storage Paths
 
 | Data | Default Path |
 |------|-------------|
-| Config | `~/.paperclip/instances/default/config.json` |
-| Database | `~/.paperclip/instances/default/db` |
-| Logs | `~/.paperclip/instances/default/logs` |
-| Storage | `~/.paperclip/instances/default/data/storage` |
-| Secrets key | `~/.paperclip/instances/default/secrets/master.key` |
+| Config | `~/.cohalo/instances/default/config.json` |
+| Database | `~/.cohalo/instances/default/db` |
+| Logs | `~/.cohalo/instances/default/logs` |
+| Storage | `~/.cohalo/instances/default/data/storage` |
+| Secrets key | `~/.cohalo/instances/default/secrets/master.key` |
 
 Override with:
 
 ```sh
-PAPERCLIP_HOME=/custom/home PAPERCLIP_INSTANCE_ID=dev pnpm paperclipai run
+COHALO_HOME=/custom/home COHALO_INSTANCE_ID=dev pnpm cohalo run
 ```
 
 Or pass `--data-dir` directly on any command:
 
 ```sh
-pnpm paperclipai run --data-dir ./tmp/paperclip-dev
-pnpm paperclipai doctor --data-dir ./tmp/paperclip-dev
+pnpm cohalo run --data-dir ./tmp/cohalo-dev
+pnpm cohalo doctor --data-dir ./tmp/cohalo-dev
 ```

@@ -33,6 +33,9 @@ interface DialogContextValue {
   newAgentOpen: boolean;
   openNewAgent: () => void;
   closeNewAgent: () => void;
+  orgTemplateOpen: boolean;
+  openOrgTemplate: () => void;
+  closeOrgTemplate: () => void;
   onboardingOpen: boolean;
   onboardingOptions: OnboardingOptions;
   openOnboarding: (options?: OnboardingOptions) => void;
@@ -48,6 +51,7 @@ export function DialogProvider({ children }: { children: ReactNode }) {
   const [newGoalOpen, setNewGoalOpen] = useState(false);
   const [newGoalDefaults, setNewGoalDefaults] = useState<NewGoalDefaults>({});
   const [newAgentOpen, setNewAgentOpen] = useState(false);
+  const [orgTemplateOpen, setOrgTemplateOpen] = useState(false);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [onboardingOptions, setOnboardingOptions] = useState<OnboardingOptions>({});
 
@@ -87,6 +91,14 @@ export function DialogProvider({ children }: { children: ReactNode }) {
     setNewAgentOpen(false);
   }, []);
 
+  const openOrgTemplate = useCallback(() => {
+    setOrgTemplateOpen(true);
+  }, []);
+
+  const closeOrgTemplate = useCallback(() => {
+    setOrgTemplateOpen(false);
+  }, []);
+
   const openOnboarding = useCallback((options: OnboardingOptions = {}) => {
     setOnboardingOptions(options);
     setOnboardingOpen(true);
@@ -114,6 +126,9 @@ export function DialogProvider({ children }: { children: ReactNode }) {
         newAgentOpen,
         openNewAgent,
         closeNewAgent,
+        orgTemplateOpen,
+        openOrgTemplate,
+        closeOrgTemplate,
         onboardingOpen,
         onboardingOptions,
         openOnboarding,

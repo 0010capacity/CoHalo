@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { skillsApi } from "@/api/skills";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/queryKeys";
-import type { Skill } from "@paperclipai/shared";
+import type { Skill } from "@cohalo/shared";
 import { Button } from "@/components/ui/button";
 import { X, Check, AlertTriangle, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";

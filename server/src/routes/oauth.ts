@@ -1,8 +1,8 @@
 import { Router } from "express";
 import { randomUUID } from "node:crypto";
-import type { Db } from "@paperclipai/db";
+import type { Db } from "@cohalo/db";
 import { eq } from "drizzle-orm";
-import { oauthStates, oauthAccounts } from "@paperclipai/db";
+import { oauthStates, oauthAccounts } from "@cohalo/db";
 import {
   BUILTIN_GITHUB_CLIENT_ID,
   OAUTH_BASE_URL,
@@ -252,7 +252,7 @@ export function oauthRoutes(db: Db) {
           const emailsResp = await fetch("https://api.github.com/user/emails", {
             headers: {
               Authorization: `Bearer ${accessToken}`,
-              "User-Agent": "paperclip",
+              "User-Agent": "cohalo",
               Accept: "application/vnd.github+json",
             },
             signal: AbortSignal.timeout(5000),

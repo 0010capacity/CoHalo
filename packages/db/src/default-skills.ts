@@ -1,5 +1,5 @@
 /**
- * Default skills bundled with Paperclip
+ * Default skills bundled with CoHalo
  * Based on OpenClaw bundled skills + ClawHub popular skills
  */
 

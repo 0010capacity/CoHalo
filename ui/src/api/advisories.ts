@@ -1,6 +1,6 @@
 import { api } from "./client";
 
-// Types - these will be moved to @paperclipai/shared by Agent 3
+// Types - these will be moved to @cohalo/shared by Agent 3
 export interface AdvisoryEntry {
   id: string;
   companyId: string;

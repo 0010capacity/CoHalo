@@ -1,10 +1,10 @@
-import type { Db } from "@paperclipai/db";
-import { projects, workflowPacks } from "@paperclipai/db";
+import type { Db } from "@cohalo/db";
+import { projects, workflowPacks } from "@cohalo/db";
 import {
   DEFAULT_WORKFLOW_PACK_KEY,
   isWorkflowPackKey,
   type WorkflowPackKey,
-} from "@paperclipai/shared";
+} from "@cohalo/shared";
 import { eq } from "drizzle-orm";
 import { DEFAULT_WORKFLOW_PACK_SEEDS } from "./definitions.js";
 

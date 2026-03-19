@@ -44,8 +44,8 @@ import {
   SlidersHorizontal,
   Trash2,
 } from "lucide-react";
-import type { ActivityEvent } from "@paperclipai/shared";
-import type { Agent, IssueAttachment } from "@paperclipai/shared";
+import type { ActivityEvent } from "@cohalo/shared";
+import type { Agent, IssueAttachment } from "@cohalo/shared";
 
 type CommentReassignment = {
   assigneeAgentId: string | null;
@@ -691,7 +691,7 @@ export function IssueDetail() {
               onClick={() => fileInputRef.current?.click()}
               disabled={uploadAttachment.isPending}
             >
-              <Paperclip className="h-3.5 w-3.5 mr-1.5" />
+                    <Paperclip className="h-3.5 w-3.5 mr-1.5" />
               {uploadAttachment.isPending ? t("issue_detail.uploading") : t("issue_detail.upload_image")}
             </Button>
           </div>
@@ -770,7 +770,7 @@ export function IssueDetail() {
             linkedRuns={timelineRuns}
             issueStatus={issue.status}
             agentMap={agentMap}
-            draftKey={`paperclip:issue-comment-draft:${issue.id}`}
+            draftKey={`cohalo:issue-comment-draft:${issue.id}`}
             enableReassign
             reassignOptions={commentReassignOptions}
             currentAssigneeValue={currentAssigneeValue}

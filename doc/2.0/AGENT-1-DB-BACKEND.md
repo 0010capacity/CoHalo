@@ -255,13 +255,13 @@ pnpm -r typecheck
 
 ```typescript
 import type { Db } from "../db";
-import { meetings, meetingParticipants, meetingMessages } from "@paperclip/db";
+import { meetings, meetingParticipants, meetingMessages } from "@cohalo/db";
 import { eq, and, desc } from "drizzle-orm";
 import type {
   CreateMeetingInput,
   ConcludeMeetingInput,
   CreateMeetingMessageInput,
-} from "@paperclip/shared";
+} from "@cohalo/shared";
 
 export function meetingService(db: Db) {
   return {
@@ -402,9 +402,9 @@ export function meetingService(db: Db) {
 
 ```typescript
 import type { Db } from "../db";
-import { chatMessages } from "@paperclip/db";
+import { chatMessages } from "@cohalo/db";
 import { eq, desc } from "drizzle-orm";
-import type { SendChatMessageInput } from "@paperclip/shared";
+import type { SendChatMessageInput } from "@cohalo/shared";
 
 export function chatService(db: Db) {
   return {
@@ -471,9 +471,9 @@ Advisory는 별도 테이블 없이 기존 `activity_log`를 사용한다.
 
 ```typescript
 import type { Db } from "../db";
-import { activityLog } from "@paperclip/db";
+import { activityLog } from "@cohalo/db";
 import { eq, and, like, desc } from "drizzle-orm";
-import { ADVISORY_ACTIONS } from "@paperclip/shared";
+import { ADVISORY_ACTIONS } from "@cohalo/shared";
 
 export function advisoryService(db: Db) {
   return {
@@ -634,7 +634,7 @@ Proposal 생성 전에 Rate Limit을 검사하는 헬퍼를 추가한다.
 `PROPOSAL_RATE_LIMITS` 상수는 Agent 3이 `packages/shared`에 정의한다.
 
 ```typescript
-import { PROPOSAL_RATE_LIMITS } from "@paperclip/shared";
+import { PROPOSAL_RATE_LIMITS } from "@cohalo/shared";
 
 async function checkProposalRateLimit(
   db: Db,
@@ -699,7 +699,7 @@ import {
   CreateMeetingSchema,
   ConcludeMeetingSchema,
   CreateMeetingMessageSchema,
-} from "@paperclip/shared";
+} from "@cohalo/shared";
 import { requireCompanyAccess } from "../middleware/auth";
 
 const router = Router();
@@ -858,7 +858,7 @@ import { Router } from "express";
 import { chatService } from "../services/chat";
 import { broadcastToCompany } from "../lib/live-events";
 import { wakeupAgent } from "../services/heartbeat";
-import { SendChatMessageSchema, ResolveChatActionSchema } from "@paperclip/shared";
+import { SendChatMessageSchema, ResolveChatActionSchema } from "@cohalo/shared";
 import { requireCompanyAccess } from "../middleware/auth";
 import { getSecretaryAgent } from "../services/agents";
 
@@ -937,7 +937,7 @@ import { advisoryService } from "../services/advisory";
 import { wakeupAgent } from "../services/heartbeat";
 import { getSecretaryAgent } from "../services/agents";
 import { requireCompanyAccess } from "../middleware/auth";
-import { ADVISORY_ACTIONS } from "@paperclip/shared";
+import { ADVISORY_ACTIONS } from "@cohalo/shared";
 import { z } from "zod";
 
 const router = Router();
@@ -1129,7 +1129,7 @@ pnpm test:run
 3. **에러 응답 일관성**: `400/401/403/404/409/422/500` 형식을 기존 라우트와 동일하게 유지한다.
 4. **wake 실패 허용**: 에이전트 wake 실패가 API 응답을 막지 않도록 `.catch(() => {})` 처리한다.
 5. **자동 실행 실패 허용**: `executeOnApproveAction` 실패 시 승인 상태는 유지하고 로그만 남긴다.
-6. **Agent 3 의존**: `@paperclip/shared`의 신규 상수·타입이 빌드되어 있어야 한다. Agent 3 완료 후 import 가능.
+6. **Agent 3 의존**: `@cohalo/shared`의 신규 상수·타입이 빌드되어 있어야 한다. Agent 3 완료 후 import 가능.
 7. **activity_log 구조 확인**: `advisoryService`에서 사용하는 `activityLog` 테이블의 컬럼명을 기존 스키마에서 확인한 후 맞춘다.
 
 ---

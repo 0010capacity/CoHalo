@@ -1,5 +1,5 @@
 {
-  "name": "@paperclipai/adapter-utils",
+  "name": "@cohalo/adapter-utils",
   "version": "0.3.0",
   "type": "module",
   "exports": {

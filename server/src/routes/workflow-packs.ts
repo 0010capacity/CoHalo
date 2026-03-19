@@ -1,12 +1,12 @@
 import { Router } from "express";
-import type { Db } from "@paperclipai/db";
+import type { Db } from "@cohalo/db";
 import { workflowPackService, projectService } from "../services/index.js";
 import {
   createWorkflowPackSchema,
   updateWorkflowPackSchema,
   updateProjectDefaultPackSchema,
   classifyTaskSchema,
-} from "@paperclipai/shared";
+} from "@cohalo/shared";
 
 export function workflowPackRoutes(db: Db) {
   const router = Router();

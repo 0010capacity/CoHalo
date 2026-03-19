@@ -1,4 +1,4 @@
-# Claw-Empire → Paperclip 기능 통합 작업 가이드
+# Claw-Empire → CoHalo 기능 통합 작업 가이드
 
 다음 세션에서 이 문서를 읽고 바로 작업을 이어가세요.
 
@@ -6,7 +6,7 @@
 
 ## 작업 개요
 
-Claw-Empire에서 4가지 기능을 Paperclip에 통합 중 (게이미케이션 제외)
+Claw-Empire에서 4가지 기능을 CoHalo에 통합 중 (게이미케이션 제외)
 
 1. **OAuth 통합** - GitHub Copilot, Google/Antigravity
 2. **메신저 통합** - Telegram, Discord

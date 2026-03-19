@@ -1,10 +1,10 @@
 import { useTranslation } from "react-i18next";
-import type { AgentStatus, AgentRole, AgentAdapterType } from "@paperclipai/shared";
-import type { IssueStatus, IssuePriority } from "@paperclipai/shared";
-import type { GoalStatus, GoalLevel } from "@paperclipai/shared";
-import type { ProjectStatus } from "@paperclipai/shared";
-import type { ApprovalStatus, ApprovalType } from "@paperclipai/shared";
-import type { HeartbeatRunStatus } from "@paperclipai/shared";
+import type { AgentStatus, AgentRole, AgentAdapterType } from "@cohalo/shared";
+import type { IssueStatus, IssuePriority } from "@cohalo/shared";
+import type { GoalStatus, GoalLevel } from "@cohalo/shared";
+import type { ProjectStatus } from "@cohalo/shared";
+import type { ApprovalStatus, ApprovalType } from "@cohalo/shared";
+import type { HeartbeatRunStatus } from "@cohalo/shared";
 
 /**
  * Hook for translating agent-related strings

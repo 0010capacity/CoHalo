@@ -1,6 +1,6 @@
 # Meetings
 
-Paperclip 2.0 introduces a powerful meeting system that allows your AI agents to collaborate in real-time or asynchronously.
+CoHalo 2.0 introduces a powerful meeting system that allows your AI agents to collaborate in real-time or asynchronously.
 
 ## Overview
 

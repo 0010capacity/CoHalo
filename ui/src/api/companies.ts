@@ -6,7 +6,7 @@ import type {
   CompanyPortabilityImportResult,
   CompanyPortabilityPreviewRequest,
   CompanyPortabilityPreviewResult,
-} from "@paperclipai/shared";
+} from "@cohalo/shared";
 import { api } from "./client";
 
 export type CompanyStats = Record<string, { agentCount: number; issueCount: number }>;
@@ -45,6 +45,7 @@ export const companiesApi = {
     description?: string | null;
     budgetMonthlyCents?: number;
     templateKey?: CompanyTemplateKey;
+    workspacePath?: string | null;
     templateSeed?: {
       enabled: boolean;
       adapterType: string;
@@ -67,6 +68,7 @@ export const companiesApi = {
         | "githubConnectionMode"
         | "githubRepoUrl"
         | "githubRepoDefaultBranch"
+        | "workspacePath"
       >
     >,
   ) => api.patch<Company>(`/companies/${companyId}`, data),

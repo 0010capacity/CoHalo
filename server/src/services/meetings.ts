@@ -1,6 +1,6 @@
 import { desc, eq } from "drizzle-orm";
-import type { Db } from "@paperclipai/db";
-import { meetings, meetingParticipants, meetingMessages } from "@paperclipai/db";
+import type { Db } from "@cohalo/db";
+import { meetings, meetingParticipants, meetingMessages } from "@cohalo/db";
 
 export interface CreateMeetingInput {
   title: string;

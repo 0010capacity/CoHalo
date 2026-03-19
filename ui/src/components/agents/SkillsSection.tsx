@@ -4,8 +4,8 @@ import { useTranslation } from "react-i18next";
 import { skillsApi } from "@/api/skills";
 import { queryKeys } from "@/lib/queryKeys";
 import { getRecommendedSkillCategoriesForRole } from "@/lib/company-templates";
-import type { SkillWithAssignment, SkillCategory } from "@paperclipai/shared";
-import { SKILL_CATEGORIES } from "@paperclipai/shared";
+import type { SkillWithAssignment, SkillCategory } from "@cohalo/shared";
+import { SKILL_CATEGORIES } from "@cohalo/shared";
 import { Check, X, Search, ChevronDown, ChevronRight } from "lucide-react";
 
 interface SkillsSectionProps {

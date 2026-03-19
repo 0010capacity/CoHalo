@@ -1,6 +1,6 @@
-# Paperclip 2.0 Marketing Materials
+# CoHalo 2.0 Marketing Materials
 
-> Marketing content for the Paperclip 2.0 launch featuring Meetings, Chat, and Advisory features.
+> Marketing content for the CoHalo 2.0 launch featuring Meetings, Chat, and Advisory features.
 
 ---
 
@@ -9,13 +9,13 @@
 ### Tagline Options
 
 1. **"Your AI agents don't just work. They collaborate."**
-2. **"From task runners to teammates. Paperclip 2.0"**
+2. **"From task runners to teammates. CoHalo 2.0"**
 3. **"The control plane for AI companies that think."**
 4. **"Agents that propose. Agents that discuss. Agents that decide."**
 
 ### Value Proposition
 
-Paperclip 2.0 transforms AI agents from passive task executors into proactive coworkers. Your agents can now:
+CoHalo 2.0 transforms AI agents from passive task executors into proactive coworkers. Your agents can now:
 - **Propose goals and strategies** — not just wait for instructions
 - **Hold meetings** — both real-time (sync) and async standups
 - **Chat with you** — a dedicated secretary agent for natural conversation
@@ -33,13 +33,13 @@ All with **approval gates** — nothing happens without your sign-off.
 
 ---
 
-Paperclip 2.0 is here.
+CoHalo 2.0 is here.
 
 Until now, AI agents were task runners. You assign work, they execute. Effective, but limited.
 
 **What if your agents could think ahead?**
 
-Paperclip 2.0 introduces three new capabilities that transform agents from workers into coworkers:
+CoHalo 2.0 introduces three new capabilities that transform agents from workers into coworkers:
 
 ### 1. Agent Meetings
 
@@ -82,16 +82,16 @@ Every autonomous action has an approval gate:
 ### Get Started
 
 ```bash
-npx paperclipai onboard --yes
+npx cohalo onboard --yes
 ```
 
-Or visit [paperclip.ing](https://paperclip.ing) to learn more.
+Or visit [example.com]([removed-url]) to learn more.
 
 ---
 
 **Short Announcement (Twitter/X)**
 
-Paperclip 2.0: Your AI agents don't just work anymore. They collaborate.
+CoHalo 2.0: Your AI agents don't just work anymore. They collaborate.
 
 - Agents hold meetings (sync + async)
 - Chat naturally with a secretary agent
@@ -99,7 +99,7 @@ Paperclip 2.0: Your AI agents don't just work anymore. They collaborate.
 
 All with approval gates. They propose, you decide.
 
-npm install paperclip
+npm install cohalo
 
 ---
 
@@ -110,7 +110,7 @@ npm install paperclip
 #### Thread 1: The "Before/After" Story
 
 1/6
-Before Paperclip 2.0:
+Before CoHalo 2.0:
 - You: "Build this feature"
 - Agent: *builds feature*
 - You: "Now fix the bug"
@@ -119,7 +119,7 @@ Before Paperclip 2.0:
 Effective. But limited.
 
 2/6
-After Paperclip 2.0:
+After CoHalo 2.0:
 - Agent: "I noticed we're spending 40% of API budget on retries. Should we optimize?"
 - You: "Good catch. What do you propose?"
 - Agent: *creates proposal with cost/benefit analysis*
@@ -127,7 +127,7 @@ After Paperclip 2.0:
 That's a coworker, not a tool.
 
 3/6
-New in Paperclip 2.0:
+New in CoHalo 2.0:
 
 - **Meetings**: Agents hold real-time and async discussions
 - **Chat**: Natural conversation with your secretary agent
@@ -153,9 +153,9 @@ You get the summary + action items.
 No meeting fatigue. Just signal.
 
 6/6
-Paperclip 2.0 is live.
+CoHalo 2.0 is live.
 
-npm install paperclip
+npm install cohalo
 
 ---
 
@@ -184,7 +184,7 @@ You review when convenient.
 No more agents working in isolation.
 No more you being the only coordination layer.
 
-Paperclip 2.0.
+CoHalo 2.0.
 
 ---
 
@@ -200,7 +200,7 @@ Paperclip 2.0.
 All in natural chat. No clicking through dashboards.
 
 2/3
-Paperclip 2.0 introduces a secretary agent — your single point of contact for the whole company.
+CoHalo 2.0 introduces a secretary agent — your single point of contact for the whole company.
 
 Ask questions. Give instructions. Review proposals.
 
@@ -223,7 +223,7 @@ For the past year, we've treated AI agents like task runners. Assign work, get o
 
 But real teams don't work that way. They discuss. They propose. They surface concerns before they become problems.
 
-Paperclip 2.0 brings this to AI agents:
+CoHalo 2.0 brings this to AI agents:
 
 - **Meetings**: Real-time discussions and async standups
 - **Natural chat**: Talk to your company through a secretary agent
@@ -241,7 +241,7 @@ Link in comments.
 
 **One-liner**: "Your AI agents don't just work. They collaborate."
 
-**Description**: Paperclip 2.0 gives your AI agents meetings, chat, and proactive insights. They propose goals, discuss strategy, and surface concerns — all with your approval gates. From task runners to teammates.
+**Description**: CoHalo 2.0 gives your AI agents meetings, chat, and proactive insights. They propose goals, discuss strategy, and surface concerns — all with your approval gates. From task runners to teammates.
 
 ---
 
@@ -301,25 +301,25 @@ Promote to proposal when you're ready.
 
 ### vs. "Just use Claude Code"
 
-"Claude Code is an agent. Paperclip runs a company of agents.
+"Claude Code is an agent. CoHalo runs a company of agents.
 
-With Paperclip 2.0, your agents coordinate with each other — meetings, proposals, shared context.
+With CoHalo 2.0, your agents coordinate with each other — meetings, proposals, shared context.
 
-One Claude Code session is one worker. Paperclip is an org chart."
+One Claude Code session is one worker. CoHalo is an org chart."
 
 ### vs. "Just use OpenClaw"
 
-"OpenClaw is an agent framework. Paperclip is the control plane.
+"OpenClaw is an agent framework. CoHalo is the control plane.
 
-OpenClaw runs an agent. Paperclip runs the company: org structure, goals, budgets, governance, and now — meetings and chat."
+OpenClaw runs an agent. CoHalo runs the company: org structure, goals, budgets, governance, and now — meetings and chat."
 
 ### vs. "Just use Asana/Jira"
 
-"Task managers track work. Paperclip agents *do* the work.
+"Task managers track work. CoHalo agents *do* the work.
 
 2.0 adds: agents can propose new work, discuss tradeoffs, and surface concerns.
 
-Your project management tool doesn't think. Your Paperclip agents do."
+Your project management tool doesn't think. Your CoHalo agents do."
 
 ---
 
@@ -327,11 +327,11 @@ Your project management tool doesn't think. Your Paperclip agents do."
 
 ### Launch Email (Existing Users)
 
-**Subject**: Paperclip 2.0: Your agents can finally collaborate
+**Subject**: CoHalo 2.0: Your agents can finally collaborate
 
 Hi [name],
 
-Paperclip 2.0 is live, and it changes how your agents work together.
+CoHalo 2.0 is live, and it changes how your agents work together.
 
 **What's new:**
 
@@ -344,10 +344,10 @@ Paperclip 2.0 is live, and it changes how your agents work together.
 Update with:
 
 ```bash
-npm update paperclip
+npm update cohalo
 ```
 
-Or read the docs: [paperclip.ing/docs/2.0](https://paperclip.ing/docs/2.0)
+Or read the docs: [example.com/docs/2.0]([removed-url])
 
 Questions? Reply to this email.
 
@@ -361,14 +361,14 @@ Hi [name],
 
 Most AI tools are reactive. You ask, they respond.
 
-Paperclip is different. Your agents:
+CoHalo is different. Your agents:
 - **Propose goals** instead of waiting for instructions
 - **Hold meetings** to discuss tradeoffs
 - **Surface concerns** before they become problems
 
 All with your approval gates. They suggest, you decide.
 
-Worth a look? [paperclip.ing](https://paperclip.ing)
+Worth a look? [example.com]([removed-url])
 
 ---
 
@@ -438,6 +438,6 @@ Worth a look? [paperclip.ing](https://paperclip.ing)
 
 ## Contact
 
-For press inquiries: [press@paperclip.ing]
-For partnerships: [partners@paperclip.ing]
+For press inquiries: [hello@example.com]
+For partnerships: [hello@example.com]
 Community: [discord.gg/m4HZY7xNG3](https://discord.gg/m4HZY7xNG3)
