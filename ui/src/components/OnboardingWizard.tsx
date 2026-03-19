@@ -40,7 +40,6 @@ import {
   DEFAULT_CODEX_LOCAL_MODEL
 } from "@cohalo/adapter-codex-local";
 import { DEFAULT_CURSOR_LOCAL_MODEL } from "@cohalo/adapter-cursor-local";
-import { AsciiArtAnimation } from "./AsciiArtAnimation";
 import { OrgTemplatePreviewCard } from "./OrgTemplatePreview";
 import { ChoosePathButton } from "./PathInstructionsModal";
 import { HintIcon } from "./agent-config-primitives";
@@ -860,11 +859,11 @@ export function OnboardingWizard() {
       }}
     >
       <DialogPortal>
-        {/* Background with gradient */}
-        <div className="fixed inset-0 z-50 bg-gradient-to-br from-background via-background to-muted/30" />
+        {/* Simple dark overlay */}
+        <div className="fixed inset-0 z-50 bg-background/95" />
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onKeyDown={handleKeyDown}>
           {/* Modal Container */}
-          <div className="relative w-full max-w-2xl bg-background border border-border rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+          <div className="relative w-full max-w-xl bg-card border border-border rounded-lg shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
             {/* Close button */}
             <button
               onClick={handleClose}
@@ -876,18 +875,18 @@ export function OnboardingWizard() {
 
             {/* Header with progress */}
             {step !== 0 && (
-              <div className="px-8 py-6 border-b border-border shrink-0">
+              <div className="px-6 py-4 border-b border-border shrink-0">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <Sparkles className="h-5 w-5 text-primary" />
-                    <span className="font-medium">{t("wizard.get_started")}</span>
-                  </div>
                   <div className="flex items-center gap-2">
+                    <Sparkles className="h-4 w-4 text-primary" />
+                    <span className="text-sm font-medium">{t("wizard.get_started")}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
                     {[1, 2, 3, 4].map((s) => (
                       <div
                         key={s}
                         className={cn(
-                          "h-1.5 w-8 rounded-full transition-colors",
+                          "h-1.5 w-6 rounded-full transition-colors",
                           s < Math.ceil(step)
                             ? "bg-primary"
                             : s === Math.ceil(step)
@@ -902,20 +901,20 @@ export function OnboardingWizard() {
             )}
 
             {/* Content */}
-            <div className="px-8 py-8 overflow-y-auto flex-1">
+            <div className="px-6 py-5 overflow-y-auto flex-1">
               {/* Step 0 - Language Selection */}
               {step === 0 && (
-                <div className="space-y-6">
-                  <div className="text-center space-y-2">
+                <div className="flex flex-col items-center justify-center min-h-[300px]">
+                  <div className="text-center space-y-3 mb-8">
                     <h2 className="text-2xl font-semibold">{t("wizard.welcome_title")}</h2>
-                    <p className="text-muted-foreground">{t("wizard.welcome_subtitle")}</p>
+                    <p className="text-sm text-muted-foreground">{t("wizard.welcome_subtitle")}</p>
                   </div>
-                  <div className="max-w-xs mx-auto">
-                    <label className="text-xs text-muted-foreground mb-1 block">
+                  <div className="w-full max-w-[200px]">
+                    <label className="text-xs text-muted-foreground mb-1.5 block text-center">
                       {t("wizard.language")}
                     </label>
                     <select
-                      className="w-full rounded-md border border-border bg-transparent px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-ring"
+                      className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-ring text-center"
                       value={selectedLanguage}
                       onChange={(e) => setSelectedLanguage(e.target.value as "en" | "ko")}
                     >
@@ -928,13 +927,13 @@ export function OnboardingWizard() {
 
               {/* Step 1 - Company */}
               {step === 1 && (
-                <div className="space-y-5">
-                  <div className="flex items-center gap-3 mb-1">
-                    <div className="bg-muted/50 p-2">
-                      <Building2 className="h-5 w-5 text-muted-foreground" />
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2.5 mb-2">
+                    <div className="bg-muted/50 p-1.5 rounded">
+                      <Building2 className="h-4 w-4 text-muted-foreground" />
                     </div>
                     <div>
-                      <h3 className="font-medium">{t("wizard.company_title")}</h3>
+                      <h3 className="text-sm font-medium">{t("wizard.company_title")}</h3>
                       <p className="text-xs text-muted-foreground">
                         {t("wizard.company_desc")}
                       </p>
@@ -1575,7 +1574,7 @@ export function OnboardingWizard() {
             </div>
 
             {/* Footer */}
-            <div className="px-8 py-4 border-t border-border flex items-center justify-between shrink-0">
+            <div className="px-6 py-4 border-t border-border flex items-center justify-between shrink-0">
               <div>
                 {step > 0 && (
                   <Button
