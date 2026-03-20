@@ -724,19 +724,29 @@ export function agentRoutes(db: Db) {
       agent.adapterConfig = updatedConfig;
     }
 
-    // Auto-assign default skills based on role
-    const defaultSkillNames = getRoleDefaultSkills(agent.role as AgentRole);
-    if (defaultSkillNames.length > 0) {
+    // Assign skills: use provided skillIds or fall back to role defaults
+    const requestedSkillIds = normalizedHireInput.skillIds as string[] | undefined;
+    if (requestedSkillIds && requestedSkillIds.length > 0) {
       try {
-        const allSkills = await skillService(db).listAll();
-        const skillIds = allSkills
-          .filter((s) => defaultSkillNames.includes(s.name))
-          .map((s) => s.id);
-        if (skillIds.length > 0) {
-          await skillService(db).batchAssignToAgent(agent.id, skillIds);
-        }
+        await skillService(db).batchAssignToAgent(agent.id, requestedSkillIds);
       } catch (err) {
-        console.warn(`[agents] failed to auto-assign default skills: ${String(err)}`);
+        console.warn(`[agents] failed to assign requested skills: ${String(err)}`);
+      }
+    } else {
+      // Fall back to role-based defaults
+      const defaultSkillNames = getRoleDefaultSkills(agent.role as AgentRole);
+      if (defaultSkillNames.length > 0) {
+        try {
+          const allSkills = await skillService(db).listAll();
+          const skillIds = allSkills
+            .filter((s) => defaultSkillNames.includes(s.name))
+            .map((s) => s.id);
+          if (skillIds.length > 0) {
+            await skillService(db).batchAssignToAgent(agent.id, skillIds);
+          }
+        } catch (err) {
+          console.warn(`[agents] failed to auto-assign default skills: ${String(err)}`);
+        }
       }
     }
 
@@ -878,19 +888,29 @@ export function agentRoutes(db: Db) {
       agent.adapterConfig = updatedConfig;
     }
 
-    // Auto-assign default skills based on role
-    const defaultSkillNames = getRoleDefaultSkills(agent.role as AgentRole);
-    if (defaultSkillNames.length > 0) {
+    // Assign skills: use provided skillIds or fall back to role defaults
+    const requestedSkillIds = req.body.skillIds as string[] | undefined;
+    if (requestedSkillIds && requestedSkillIds.length > 0) {
       try {
-        const allSkills = await skillService(db).listAll();
-        const skillIds = allSkills
-          .filter((s) => defaultSkillNames.includes(s.name))
-          .map((s) => s.id);
-        if (skillIds.length > 0) {
-          await skillService(db).batchAssignToAgent(agent.id, skillIds);
-        }
+        await skillService(db).batchAssignToAgent(agent.id, requestedSkillIds);
       } catch (err) {
-        console.warn(`[agents] failed to auto-assign default skills: ${String(err)}`);
+        console.warn(`[agents] failed to assign requested skills: ${String(err)}`);
+      }
+    } else {
+      // Fall back to role-based defaults
+      const defaultSkillNames = getRoleDefaultSkills(agent.role as AgentRole);
+      if (defaultSkillNames.length > 0) {
+        try {
+          const allSkills = await skillService(db).listAll();
+          const skillIds = allSkills
+            .filter((s) => defaultSkillNames.includes(s.name))
+            .map((s) => s.id);
+          if (skillIds.length > 0) {
+            await skillService(db).batchAssignToAgent(agent.id, skillIds);
+          }
+        } catch (err) {
+          console.warn(`[agents] failed to auto-assign default skills: ${String(err)}`);
+        }
       }
     }
 

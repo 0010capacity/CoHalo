@@ -216,10 +216,22 @@ export function SkillsSection({ agentId, agentRole }: SkillsSectionProps) {
                       key={skill.id}
                       className="flex items-center justify-between px-3 py-2 pl-10 hover:bg-muted/50"
                     >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <div className="min-w-0">
+                      <div className="flex items-center gap-2 min-w-0 flex-1">
+                        <div className="min-w-0 flex-1">
                           <div className="text-sm font-medium truncate">{skill.displayName}</div>
                           <div className="text-xs text-muted-foreground truncate">{skill.description}</div>
+                          {skill.installedProviders && skill.installedProviders.length > 0 && (
+                            <div className="flex gap-1 mt-1 flex-wrap">
+                              {skill.installedProviders.map((provider: string) => (
+                                <span
+                                  key={provider}
+                                  className="text-[10px] px-1 py-0.5 bg-blue-100 text-blue-700 rounded dark:bg-blue-900 dark:text-blue-300"
+                                >
+                                  {provider}
+                                </span>
+                              ))}
+                            </div>
+                          )}
                         </div>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">

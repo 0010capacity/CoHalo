@@ -37,6 +37,7 @@ export const createAgentSchema = z.object({
   budgetMonthlyCents: z.number().int().nonnegative().optional().default(0),
   permissions: agentPermissionsSchema.optional(),
   metadata: z.record(z.string(), z.unknown()).optional().nullable(),
+  skillIds: z.array(z.string().uuid()).optional(),
 });
 
 export type CreateAgent = z.infer<typeof createAgentSchema>;

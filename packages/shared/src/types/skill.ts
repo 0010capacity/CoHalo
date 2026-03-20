@@ -42,6 +42,7 @@ export interface Skill {
   content: string | null;
   isBundled: boolean;
   isEnabled: boolean;
+  installedProviders: string[];
   metadata: Record<string, unknown> | null;
   createdAt: Date;
   updatedAt: Date;

@@ -5,8 +5,9 @@ import { useNavigate, useSearchParams } from "@/lib/router";
 import { useCompany } from "../context/CompanyContext";
 import { useBreadcrumbs } from "../context/BreadcrumbContext";
 import { agentsApi } from "../api/agents";
+import { skillsApi } from "../api/skills";
 import { queryKeys } from "../lib/queryKeys";
-import { AGENT_ROLES } from "@cohalo/shared";
+import { AGENT_ROLES, getRoleDefaultSkills, type AgentRole, type Skill } from "@cohalo/shared";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -20,6 +21,7 @@ import { AgentConfigForm, type CreateConfigValues } from "../components/AgentCon
 import { defaultCreateValues } from "../components/agent-config-defaults";
 import { getUIAdapter } from "../adapters";
 import { AgentIcon } from "../components/AgentIconPicker";
+import { SkillSelector } from "../components/agents/SkillSelector";
 import {
   DEFAULT_CODEX_LOCAL_BYPASS_APPROVALS_AND_SANDBOX,
   DEFAULT_CODEX_LOCAL_MODEL,
@@ -69,6 +71,7 @@ export function NewAgent() {
   const [roleOpen, setRoleOpen] = useState(false);
   const [reportsToOpen, setReportsToOpen] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [selectedSkillIds, setSelectedSkillIds] = useState<string[]>([]);
 
   const { data: agents } = useQuery({
     queryKey: queryKeys.agents.list(selectedCompanyId!),
@@ -87,6 +90,13 @@ export function NewAgent() {
       : ["agents", "none", "adapter-models", configValues.adapterType],
     queryFn: () => agentsApi.adapterModels(selectedCompanyId!, configValues.adapterType),
     enabled: Boolean(selectedCompanyId),
+  });
+
+  // Fetch all skills for skill selector
+  const { data: allSkills } = useQuery({
+    queryKey: queryKeys.skills.all,
+    queryFn: () => skillsApi.list(),
+    enabled: !!selectedCompanyId,
   });
 
   const isFirstAgent = !agents || agents.length === 0;
@@ -184,6 +194,7 @@ export function NewAgent() {
         },
       },
       budgetMonthlyCents: 0,
+      skillIds: selectedSkillIds,
     });
   }
 
@@ -307,6 +318,13 @@ export function NewAgent() {
           values={configValues}
           onChange={(patch) => setConfigValues((prev) => ({ ...prev, ...patch }))}
           adapterModels={adapterModels}
+        />
+
+        {/* Skill selection */}
+        <SkillSelector
+          role={effectiveRole as AgentRole}
+          selectedSkillIds={selectedSkillIds}
+          onChange={setSelectedSkillIds}
         />
 
         {/* Footer */}
