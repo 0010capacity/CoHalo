@@ -47,6 +47,8 @@ export const skills = pgTable(
     install: jsonb("install").$type<SkillInstallSpec[]>(),
     // Skill content (the actual SKILL.md content)
     content: text("content"),
+    // Which providers have this skill installed (e.g., ["claude-code", "codex"])
+    installedProviders: jsonb("installed_providers").$type<string[]>().notNull().default([]),
     // Metadata
     isBundled: boolean("is_bundled").notNull().default(true),
     isEnabled: boolean("is_enabled").notNull().default(true),

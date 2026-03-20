@@ -29,6 +29,7 @@ export const createSkillSchema = z.object({
   install: z.array(skillInstallSchema).optional().nullable(),
   content: z.string().optional().nullable(),
   metadata: z.record(z.string(), z.unknown()).optional().nullable(),
+  installedProviders: z.array(z.string()).optional(),
 });
 
 export type CreateSkill = z.infer<typeof createSkillSchema>;

@@ -45,6 +45,7 @@ export function skillService(db: Db) {
           requiresEnv: data.requiresEnv ?? [],
           install: data.install ?? null,
           content: data.content ?? null,
+          installedProviders: data.installedProviders ?? [],
           isBundled: false,
           isEnabled: true,
           metadata: data.metadata ?? null,
@@ -394,6 +395,21 @@ export function skillService(db: Db) {
           ),
         )
         .returning();
+    },
+
+    /**
+     * Update installed providers for a skill
+     */
+    async updateInstalledProviders(skillId: string, providers: string[]) {
+      const [updated] = await db
+        .update(skills)
+        .set({
+          installedProviders: providers,
+          updatedAt: new Date(),
+        })
+        .where(eq(skills.id, skillId))
+        .returning();
+      return updated ?? null;
     },
   };
 }

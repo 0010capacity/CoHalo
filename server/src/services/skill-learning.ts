@@ -28,6 +28,16 @@ export const SKILL_LEARN_PROVIDER_TO_AGENT: Record<SkillLearnProvider, string> =
   kimi: "kimi-code",
 };
 
+// Reverse mapping: agent display name -> provider identifier
+export const AGENT_NAME_TO_PROVIDER: Record<string, SkillLearnProvider> = {
+  "Claude Code": "claude",
+  "Codex": "codex",
+  "Gemini CLI": "gemini",
+  "OpenCode": "opencode",
+  "Kimi": "kimi",
+  "OpenClaw": "opencode", // OpenClaw uses opencode adapter
+};
+
 export const SKILL_HISTORY_PROVIDER_TO_AGENT: Record<SkillHistoryProvider, string | null> = {
   claude: "claude-code",
   codex: "codex",
@@ -285,7 +295,7 @@ export function skillLearningService(db: Db) {
               // Check if skill already exists
               let skillRecord = await skills.getByName(job.skillId);
               if (!skillRecord) {
-                // Create new skill record
+                // Create new skill record with installed providers
                 skillRecord = await skills.create({
                   name: job.skillId,
                   displayName: job.skillId,
@@ -293,7 +303,16 @@ export function skillLearningService(db: Db) {
                   category: "other",
                   requiresBins: [],
                   requiresEnv: [],
+                  installedProviders: job.providers,
                 });
+              } else {
+                // Update installed providers - merge with existing
+                const existingProviders = ((skillRecord as any).installedProviders ?? []) as SkillLearnProvider[];
+                const newProviders = [...new Set([...existingProviders, ...job.providers])];
+                if (newProviders.length !== existingProviders.length ||
+                    !newProviders.every((p) => existingProviders.includes(p))) {
+                  await skills.updateInstalledProviders(skillRecord.id, newProviders);
+                }
               }
 
               // Assign to specified agents if any
@@ -470,10 +489,15 @@ export function skillLearningService(db: Db) {
 
     for (const skill of installed) {
       try {
+        // Map agent names to provider identifiers
+        const providers = skill.agents
+          .map((agent) => AGENT_NAME_TO_PROVIDER[agent])
+          .filter((p): p is SkillLearnProvider => p !== undefined);
+
         // Check if skill already exists in DB
         const existing = await skills.getByName(skill.name);
         if (!existing) {
-          // Create new skill record
+          // Create new skill record with installed providers
           await skills.create({
             name: skill.name,
             displayName: skill.name,
@@ -481,8 +505,17 @@ export function skillLearningService(db: Db) {
             category: "other",
             requiresBins: [],
             requiresEnv: [],
+            installedProviders: providers,
           });
           synced++;
+        } else {
+          // Update installed providers if changed
+          const existingProviders = (existing as any).installedProviders ?? [];
+          const newProviders = [...new Set([...existingProviders, ...providers])];
+          if (newProviders.length !== existingProviders.length ||
+              !newProviders.every((p) => existingProviders.includes(p))) {
+            await skills.updateInstalledProviders(existing.id, newProviders);
+          }
         }
       } catch (err) {
         console.warn(`[skills.sync] failed to sync skill ${skill.name}: ${String(err)}`);
