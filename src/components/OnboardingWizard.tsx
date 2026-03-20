@@ -9,6 +9,8 @@ import { useCompany } from "../context/CompanyContext";
 import { companiesApi } from "../api/companies";
 import { agentsApi } from "../api/agents";
 import { issuesApi } from "../api/issues";
+import { writePersonaFile } from "../api/personas";
+import { generatePersonaContent } from "../lib/personas";
 import { queryKeys } from "../lib/queryKeys";
 import {
   companyTemplateConfigs,
@@ -33,6 +35,7 @@ import { cn } from "../lib/utils";
 import { extractModelName, extractProviderIdWithFallback } from "../lib/model-utils";
 import { getUIAdapter } from "../adapters";
 import { defaultCreateValues } from "./agent-config-defaults";
+import { isTauri } from "../api/client";
 import {
   DEFAULT_CODEX_LOCAL_BYPASS_APPROVALS_AND_SANDBOX,
   DEFAULT_CODEX_LOCAL_MODEL
@@ -385,7 +388,7 @@ export function OnboardingWizard() {
         ? queryKeys.agents.adapterModels(createdCompanyId, adapterType)
         : ["agents", "global", "adapter-models", adapterType],
     queryFn: () => createdCompanyId ? agentsApi.adapterModels(createdCompanyId, adapterType) : agentsApi.globalAdapterModels(adapterType),
-    enabled: onboardingOpen && step === 2
+    enabled: onboardingOpen && step === 2 && !isTauri()
   });
 
   const isLocalAdapter =
@@ -561,7 +564,7 @@ export function OnboardingWizard() {
       }
     }
 
-    if (isLocalAdapter) {
+    if (isLocalAdapter && !isTauri()) {
       const result = adapterEnvResult ?? (await runAdapterEnvironmentTest());
       if (!result) return;
     }
@@ -699,6 +702,66 @@ export function OnboardingWizard() {
       setCreatedAgentId(createdCeoId);
       setCreatedSecretaryId(createdSecretaryId);
 
+      // 3b. Generate and write persona files for seed agents
+      if (companyWorkspacePath.trim()) {
+        try {
+          const personaContext = {
+            companyName: companyName.trim(),
+            workspacePath: companyWorkspacePath.trim(),
+            priorities: taskTitle.trim() ? [taskTitle.trim()] : [],
+          };
+
+          if (createdCeoId) {
+            const ceoContent = generatePersonaContent("ceo", personaContext);
+            if (ceoContent) {
+              const ceoResult = await writePersonaFile({
+                workspacePath: companyWorkspacePath.trim(),
+                role: "ceo",
+                content: ceoContent,
+              });
+              // Update CEO agent with instructions file path
+              if (ceoResult.filePath) {
+                const ceoAgent = createdAgents.find((a) => a.id === createdCeoId);
+                if (ceoAgent?.adapterConfig) {
+                  const updatedConfig = {
+                    ...ceoAgent.adapterConfig,
+                    instructionsFilePath: ceoResult.filePath,
+                  };
+                  await agentsApi.update(createdCeoId, { adapterConfig: updatedConfig }, newCompanyId);
+                }
+              }
+            }
+          }
+
+          if (createdSecretaryId) {
+            const secretaryContent = generatePersonaContent("secretary", personaContext);
+            if (secretaryContent) {
+              const secretaryResult = await writePersonaFile({
+                workspacePath: companyWorkspacePath.trim(),
+                role: "secretary",
+                content: secretaryContent,
+              });
+              // Update Secretary agent with instructions file path
+              if (secretaryResult.filePath) {
+                const secretaryAgent = createdAgents.find((a) => a.id === createdSecretaryId);
+                if (secretaryAgent?.adapterConfig) {
+                  const updatedConfig = {
+                    ...secretaryAgent.adapterConfig,
+                    instructionsFilePath: secretaryResult.filePath,
+                  };
+                  await agentsApi.update(createdSecretaryId, { adapterConfig: updatedConfig }, newCompanyId);
+                }
+              }
+            }
+          }
+
+          // Invalidate agent queries to reflect updated configs
+          queryClient.invalidateQueries({ queryKey: queryKeys.agents.list(newCompanyId) });
+        } catch (personaErr) {
+          console.warn("Failed to write persona files (non-blocking):", personaErr);
+        }
+      }
+
       // 4. Create initial task
       const issue = await issuesApi.create(newCompanyId, {
         title: taskTitle.trim(),
@@ -803,7 +866,10 @@ export function OnboardingWizard() {
             )}
 
             {/* Content */}
-            <div className="px-6 py-5 overflow-y-auto flex-1">
+            <div className={cn(
+              "px-6 py-5 flex-1 flex flex-col min-h-0",
+              step === 1.5 ? "overflow-hidden" : "overflow-y-auto"
+            )}>
               {/* Step 0 - Language Selection */}
               {step === 0 && (
                 <div className="flex flex-col items-center justify-center min-h-[300px]">
@@ -876,7 +942,7 @@ export function OnboardingWizard() {
 
               {/* Step 1.5 - Org Template Selection */}
               {step === 1.5 && (
-                <div className="h-full flex flex-col">
+                <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
                   <div className="flex items-center gap-3 mb-4 shrink-0">
                     <div className="bg-muted/50 p-2 rounded-md">
                       <Users className="h-5 w-5 text-muted-foreground" />
@@ -892,10 +958,10 @@ export function OnboardingWizard() {
                     </div>
                   </div>
 
-                  <div className="flex gap-6 min-h-[400px] flex-1 min-h-0">
+                  <div className="flex gap-6 flex-1 min-h-0">
                     {/* Left: Template List */}
-                    <div className="w-1/2 flex flex-col min-h-0">
-                      <div className="grid grid-cols-1 gap-3 overflow-y-auto pr-2 pb-2">
+                    <div className="w-1/2 flex flex-col min-h-0 overflow-y-auto pr-2 pb-2">
+                      <div className="grid grid-cols-1 gap-3">
                         {ORG_TEMPLATES_V2.map((template) => (
                           <OrgTemplatePreviewCard
                             key={template.key}
@@ -911,7 +977,7 @@ export function OnboardingWizard() {
                     </div>
 
                     {/* Right: Selected Template Preview */}
-                    <div className="w-1/2 rounded-lg border border-border bg-muted/10 p-5 overflow-y-auto">
+                    <div className="w-1/2 rounded-lg border border-border bg-muted/10 p-5 overflow-y-auto min-h-0">
                       {orgTemplateKey ? (
                         <OrgTemplateFullPreview template={ORG_TEMPLATES_V2.find(t => t.key === orgTemplateKey)!} />
                       ) : (
@@ -1058,7 +1124,7 @@ export function OnboardingWizard() {
                     </div>
                   )}
 
-                  {isLocalAdapter && (
+                  {isLocalAdapter && !isTauri() && (
                     <div className="space-y-2 rounded-md border border-border p-3">
                       <div className="flex items-center justify-between gap-2">
                         <div>
@@ -1266,6 +1332,18 @@ export function OnboardingWizard() {
                       </div>
                       <Check className="h-4 w-4 text-green-500 shrink-0" />
                     </div>
+                    {orgTemplateKey && (
+                      <div className="flex items-center gap-3 px-3 py-2.5">
+                        <Users className="h-4 w-4 text-muted-foreground shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium truncate">
+                            {ORG_TEMPLATES_V2.find(t => t.key === orgTemplateKey)?.label}
+                          </p>
+                          <p className="text-xs text-muted-foreground">{t("wizard.summary_template")}</p>
+                        </div>
+                        <Check className="h-4 w-4 text-green-500 shrink-0" />
+                      </div>
+                    )}
                     <div className="flex items-center gap-3 px-3 py-2.5">
                       <ListTodo className="h-4 w-4 text-muted-foreground shrink-0" />
                       <div className="flex-1 min-w-0">

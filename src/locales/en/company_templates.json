@@ -1,0 +1,65 @@
+{
+  "templates": {
+    "balanced_startup": {
+      "label": "Balanced Startup",
+      "description": "CEO drives strategy while secretary coordinates execution and reporting.",
+      "seed_agents": {
+        "ceo": {
+          "name": "CEO",
+          "responsibility": "Define strategy and set company-level goals."
+        },
+        "secretary": {
+          "name": "Secretary",
+          "responsibility": "Coordinate operations, reporting, and communication."
+        }
+      },
+      "startup_goal": "Build a sustainable AI-native company with clear execution cadence.",
+      "first_task": {
+        "title": "Review your CEO setup",
+        "description": "Your CEO persona is ready in `agents/ceo/AGENTS.md`. Review and customize it for your company. Then identify and hire your first team member — a Founding Engineer."
+      }
+    },
+    "assistant_led_ops": {
+      "label": "Assistant-led Ops",
+      "description": "Secretary is the primary user proxy for command, reporting, and coordination.",
+      "seed_agents": {
+        "ceo": {
+          "name": "CEO",
+          "responsibility": "Approve strategic direction and governance boundaries."
+        },
+        "secretary": {
+          "name": "Chief Assistant",
+          "responsibility": "Operate daily control plane and act as user proxy."
+        }
+      },
+      "startup_goal": "Run operations through the secretary while preserving board governance.",
+      "first_task": {
+        "title": "Set up assistant command center",
+        "description": "Define how the secretary reports status, escalates approvals, and routes directives to agents.\n\nDocument daily and weekly reporting cadence plus delegation templates for routine operations."
+      }
+    },
+    "engineering_first": {
+      "label": "Engineering First",
+      "description": "Prioritize shipping product milestones with lean operations support.",
+      "seed_agents": {
+        "ceo": {
+          "name": "Founding CEO",
+          "responsibility": "Drive product roadmap and engineering priorities."
+        },
+        "secretary": {
+          "name": "Ops Secretary",
+          "responsibility": "Track delivery cadence and coordinate follow-ups."
+        }
+      },
+      "startup_goal": "Ship product milestones quickly while secretary manages coordination and approvals hygiene.",
+      "first_task": {
+        "title": "Define engineering execution protocol",
+        "description": "Create an execution protocol for coding agents: planning, implementation, verification, and review loops.\n\nInclude escalation conditions and how secretary tracks blockers."
+      }
+    }
+  },
+  "common": {
+    "hiring_order_prefix": "Hire:",
+    "seed_scope_note": "Seed scope: CEO + Secretary only. Remaining hires are delegated by CEO/Secretary."
+  }
+}
