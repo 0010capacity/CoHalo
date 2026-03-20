@@ -75,16 +75,8 @@ export const OAUTH_BASE_URL = getOAuthBaseUrl();
 export const BUILTIN_GITHUB_CLIENT_ID =
   process.env.OAUTH_GITHUB_CLIENT_ID ?? "Iv1.b507a08c87ecfe98";
 
-export const BUILTIN_GOOGLE_CLIENT_ID =
-  process.env.OAUTH_GOOGLE_CLIENT_ID ??
-  Buffer.from(
-    "REDACTED",
-    "base64"
-  ).toString();
-
-export const BUILTIN_GOOGLE_CLIENT_SECRET =
-  process.env.OAUTH_GOOGLE_CLIENT_SECRET ??
-  Buffer.from("REDACTED", "base64").toString();
+export const BUILTIN_GOOGLE_CLIENT_ID = process.env.OAUTH_GOOGLE_CLIENT_ID ?? "";
+export const BUILTIN_GOOGLE_CLIENT_SECRET = process.env.OAUTH_GOOGLE_CLIENT_SECRET ?? "";
 
 export const OAUTH_STATE_TTL_MS = 10 * 60 * 1000; // 10 minutes
 
