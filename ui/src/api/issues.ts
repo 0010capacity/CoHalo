@@ -1,5 +1,5 @@
 import type { Approval, Issue, IssueAttachment, IssueComment, IssueLabel } from "@cohalo/shared";
-import { api } from "./client";
+import { api, isTauri } from "./client";
 
 export const issuesApi = {
   list: (
@@ -15,6 +15,9 @@ export const issuesApi = {
       q?: string;
     },
   ) => {
+    if (isTauri) {
+      return api.get<Issue[]>(`/companies/${companyId}/issues`, "get_issues", { companyId });
+    }
     const params = new URLSearchParams();
     if (filters?.status) params.set("status", filters.status);
     if (filters?.projectId) params.set("projectId", filters.projectId);
@@ -31,12 +34,36 @@ export const issuesApi = {
   createLabel: (companyId: string, data: { name: string; color: string }) =>
     api.post<IssueLabel>(`/companies/${companyId}/labels`, data),
   deleteLabel: (id: string) => api.delete<IssueLabel>(`/labels/${id}`),
-  get: (id: string) => api.get<Issue>(`/issues/${id}`),
+  get: (id: string) => {
+    if (isTauri) {
+      return api.get<Issue>(`/issues/${id}`, "get_issue", { id });
+    }
+    return api.get<Issue>(`/issues/${id}`);
+  },
   markRead: (id: string) => api.post<{ id: string; lastReadAt: Date }>(`/issues/${id}/read`, {}),
-  create: (companyId: string, data: Record<string, unknown>) =>
-    api.post<Issue>(`/companies/${companyId}/issues`, data),
-  update: (id: string, data: Record<string, unknown>) => api.patch<Issue>(`/issues/${id}`, data),
-  remove: (id: string) => api.delete<Issue>(`/issues/${id}`),
+  create: (companyId: string, data: Record<string, unknown>) => {
+    if (isTauri) {
+      return api.post<Issue>(
+        `/companies/${companyId}/issues`,
+        data,
+        "create_issue",
+        { input: { companyId, ...data } },
+      );
+    }
+    return api.post<Issue>(`/companies/${companyId}/issues`, data);
+  },
+  update: (id: string, data: Record<string, unknown>) => {
+    if (isTauri) {
+      return api.patch<Issue>(`/issues/${id}`, data, "update_issue", { id, input: data });
+    }
+    return api.patch<Issue>(`/issues/${id}`, data);
+  },
+  remove: (id: string) => {
+    if (isTauri) {
+      return api.delete<Issue>(`/issues/${id}`, "delete_issue", { id });
+    }
+    return api.delete<Issue>(`/issues/${id}`);
+  },
   checkout: (id: string, agentId: string) =>
     api.post<Issue>(`/issues/${id}/checkout`, {
       agentId,

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Apple, Monitor, Terminal } from "lucide-react";
+import { Apple, Monitor, Terminal, FolderOpen } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -8,6 +8,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { isTauri } from "@/api/client";
 
 type Platform = "mac" | "windows" | "linux";
 
@@ -139,11 +140,36 @@ export function PathInstructionsModal({
 }
 
 /**
- * Small "Choose" button that opens the PathInstructionsModal.
- * Drop-in replacement for the old showDirectoryPicker buttons.
+ * Small "Choose" button that opens native file dialog in Tauri,
+ * or the PathInstructionsModal in web mode.
  */
-export function ChoosePathButton({ className }: { className?: string }) {
+export function ChoosePathButton({
+  className,
+  onSelect,
+}: {
+  className?: string;
+  onSelect?: (path: string) => void;
+}) {
   const [open, setOpen] = useState(false);
+
+  const handleClick = async () => {
+    if (isTauri) {
+      // Use Tauri's native file dialog
+      const { open: openDialog } = await import("@tauri-apps/plugin-dialog");
+      const selected = await openDialog({
+        directory: true,
+        multiple: false,
+        title: "Select Directory",
+      });
+      if (selected && typeof selected === "string" && onSelect) {
+        onSelect(selected);
+      }
+    } else {
+      // Fall back to instructions modal in web mode
+      setOpen(true);
+    }
+  };
+
   return (
     <>
       <button
@@ -152,11 +178,12 @@ export function ChoosePathButton({ className }: { className?: string }) {
           "inline-flex items-center rounded-md border border-border px-2 py-0.5 text-xs text-muted-foreground hover:bg-accent/50 transition-colors shrink-0",
           className,
         )}
-        onClick={() => setOpen(true)}
+        onClick={handleClick}
       >
+        {isTauri ? <FolderOpen className="h-3 w-3 mr-1" /> : null}
         Choose
       </button>
-      <PathInstructionsModal open={open} onOpenChange={setOpen} />
+      {!isTauri && <PathInstructionsModal open={open} onOpenChange={setOpen} />}
     </>
   );
 }

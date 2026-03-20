@@ -9,7 +9,7 @@ import type {
   AgentConfigRevision,
 } from "@cohalo/shared";
 import { isUuidLike, normalizeAgentUrlKey } from "@cohalo/shared";
-import { ApiError, api } from "./client";
+import { ApiError, api, isTauri } from "./client";
 
 export interface AgentKey {
   id: string;
@@ -56,11 +56,19 @@ function agentPath(id: string, companyId?: string, suffix = "") {
 }
 
 export const agentsApi = {
-  list: (companyId: string) => api.get<Agent[]>(`/companies/${companyId}/agents`),
+  list: (companyId: string) => {
+    if (isTauri) {
+      return api.get<Agent[]>(`/companies/${companyId}/agents`, "get_agents", { companyId });
+    }
+    return api.get<Agent[]>(`/companies/${companyId}/agents`);
+  },
   org: (companyId: string) => api.get<OrgNode[]>(`/companies/${companyId}/org`),
   listConfigurations: (companyId: string) =>
     api.get<Record<string, unknown>[]>(`/companies/${companyId}/agent-configurations`),
   get: async (id: string, companyId?: string) => {
+    if (isTauri) {
+      return api.get<Agent>(agentPath(id, companyId), "get_agent", { id });
+    }
     try {
       return await api.get<Agent>(agentPath(id, companyId));
     } catch (error) {
@@ -94,18 +102,36 @@ export const agentsApi = {
     api.get<AgentConfigRevision>(agentPath(id, companyId, `/config-revisions/${revisionId}`)),
   rollbackConfigRevision: (id: string, revisionId: string, companyId?: string) =>
     api.post<Agent>(agentPath(id, companyId, `/config-revisions/${revisionId}/rollback`), {}),
-  create: (companyId: string, data: Record<string, unknown>) =>
-    api.post<Agent>(`/companies/${companyId}/agents`, data),
+  create: (companyId: string, data: Record<string, unknown>) => {
+    if (isTauri) {
+      return api.post<Agent>(
+        `/companies/${companyId}/agents`,
+        data,
+        "create_agent",
+        { input: { companyId, ...data } },
+      );
+    }
+    return api.post<Agent>(`/companies/${companyId}/agents`, data);
+  },
   hire: (companyId: string, data: Record<string, unknown>) =>
     api.post<AgentHireResponse>(`/companies/${companyId}/agent-hires`, data),
-  update: (id: string, data: Record<string, unknown>, companyId?: string) =>
-    api.patch<Agent>(agentPath(id, companyId), data),
+  update: (id: string, data: Record<string, unknown>, companyId?: string) => {
+    if (isTauri) {
+      return api.patch<Agent>(agentPath(id, companyId), data, "update_agent", { id, input: data });
+    }
+    return api.patch<Agent>(agentPath(id, companyId), data);
+  },
   updatePermissions: (id: string, data: { canCreateAgents: boolean }, companyId?: string) =>
     api.patch<Agent>(agentPath(id, companyId, "/permissions"), data),
   pause: (id: string, companyId?: string) => api.post<Agent>(agentPath(id, companyId, "/pause"), {}),
   resume: (id: string, companyId?: string) => api.post<Agent>(agentPath(id, companyId, "/resume"), {}),
   terminate: (id: string, companyId?: string) => api.post<Agent>(agentPath(id, companyId, "/terminate"), {}),
-  remove: (id: string, companyId?: string) => api.delete<{ ok: true }>(agentPath(id, companyId)),
+  remove: (id: string, companyId?: string) => {
+    if (isTauri) {
+      return api.delete<{ ok: true }>(agentPath(id, companyId), "delete_agent", { id });
+    }
+    return api.delete<{ ok: true }>(agentPath(id, companyId));
+  },
   listKeys: (id: string, companyId?: string) => api.get<AgentKey[]>(agentPath(id, companyId, "/keys")),
   createKey: (id: string, name: string, companyId?: string) =>
     api.post<AgentKeyCreated>(agentPath(id, companyId, "/keys"), { name }),

@@ -1,3 +1,8 @@
+import { invoke } from "@tauri-apps/api/core";
+
+// Check if running in Tauri environment
+export const isTauri = typeof window !== "undefined" && "__TAURI__" in window;
+
 const BASE = "/api";
 
 export class ApiError extends Error {
@@ -12,7 +17,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+async function fetchRequest<T>(path: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers ?? undefined);
   const body = init?.body;
   if (!(body instanceof FormData) && !headers.has("Content-Type")) {
@@ -35,13 +40,46 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json();
 }
 
+async function tauriRequest<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+  try {
+    return await invoke<T>(command, args);
+  } catch (error) {
+    throw new ApiError(String(error), 500, error);
+  }
+}
+
+// Unified API that uses Tauri invoke when available, otherwise falls back to fetch
+async function request<T>(
+  path: string,
+  init?: RequestInit,
+  tauriCommand?: string,
+  tauriArgs?: Record<string, unknown>,
+): Promise<T> {
+  if (isTauri && tauriCommand) {
+    return tauriRequest<T>(tauriCommand, tauriArgs);
+  }
+  return fetchRequest<T>(path, init);
+}
+
 export const api = {
-  get: <T>(path: string) => request<T>(path),
-  post: <T>(path: string, body: unknown) =>
-    request<T>(path, { method: "POST", body: JSON.stringify(body) }),
+  get: <T>(path: string, tauriCommand?: string, tauriArgs?: Record<string, unknown>) =>
+    request<T>(path, undefined, tauriCommand, tauriArgs),
+  post: <T>(path: string, body: unknown, tauriCommand?: string, tauriArgs?: Record<string, unknown>) =>
+    request<T>(
+      path,
+      { method: "POST", body: JSON.stringify(body) },
+      tauriCommand,
+      tauriArgs ?? { input: body },
+    ),
   postForm: <T>(path: string, body: FormData) =>
     request<T>(path, { method: "POST", body }),
-  patch: <T>(path: string, body: unknown) =>
-    request<T>(path, { method: "PATCH", body: JSON.stringify(body) }),
-  delete: <T>(path: string) => request<T>(path, { method: "DELETE" }),
+  patch: <T>(path: string, body: unknown, tauriCommand?: string, tauriArgs?: Record<string, unknown>) =>
+    request<T>(
+      path,
+      { method: "PATCH", body: JSON.stringify(body) },
+      tauriCommand,
+      tauriArgs ?? { input: body },
+    ),
+  delete: <T>(path: string, tauriCommand?: string, tauriArgs?: Record<string, unknown>) =>
+    request<T>(path, { method: "DELETE" }, tauriCommand, tauriArgs),
 };

@@ -1,13 +1,8 @@
 import type {
   Company,
   CompanyTemplateKey,
-  CompanyPortabilityExportResult,
-  CompanyPortabilityImportRequest,
-  CompanyPortabilityImportResult,
-  CompanyPortabilityPreviewRequest,
-  CompanyPortabilityPreviewResult,
 } from "@cohalo/shared";
-import { api } from "./client";
+import { api, isTauri } from "./client";
 
 export type CompanyStats = Record<string, { agentCount: number; issueCount: number }>;
 
@@ -37,8 +32,18 @@ export interface CompanyGitHubCliStatus {
 }
 
 export const companiesApi = {
-  list: () => api.get<Company[]>("/companies"),
-  get: (companyId: string) => api.get<Company>(`/companies/${companyId}`),
+  list: () => {
+    if (isTauri) {
+      return api.get<Company[]>("/companies", "get_companies");
+    }
+    return api.get<Company[]>("/companies");
+  },
+  get: (companyId: string) => {
+    if (isTauri) {
+      return api.get<Company>(`/companies/${companyId}`, "get_company", { id: companyId });
+    }
+    return api.get<Company>(`/companies/${companyId}`);
+  },
   stats: () => api.get<CompanyStats>("/companies/stats"),
   create: (data: {
     name: string;
@@ -53,7 +58,30 @@ export const companiesApi = {
       secretaryAdapterType?: string;
       secretaryAdapterConfig?: Record<string, unknown>;
     };
-  }) => api.post<CompanyCreateResult>("/companies", data),
+  }) => {
+    if (isTauri) {
+      // In Tauri mode, create with simplified data
+      return api.post<CompanyCreateResult>(
+        "/companies",
+        {
+          name: data.name,
+          description: data.description,
+          templateKey: data.templateKey,
+          workspacePath: data.workspacePath,
+        },
+        "create_company",
+        {
+          input: {
+            name: data.name,
+            description: data.description,
+            templateKey: data.templateKey,
+            workspacePath: data.workspacePath,
+          },
+        },
+      );
+    }
+    return api.post<CompanyCreateResult>("/companies", data);
+  },
   update: (
     companyId: string,
     data: Partial<
@@ -71,7 +99,17 @@ export const companiesApi = {
         | "workspacePath"
       >
     >,
-  ) => api.patch<Company>(`/companies/${companyId}`, data),
+  ) => {
+    if (isTauri) {
+      return api.patch<Company>(
+        `/companies/${companyId}`,
+        data,
+        "update_company",
+        { id: companyId, input: data },
+      );
+    }
+    return api.patch<Company>(`/companies/${companyId}`, data);
+  },
   getGitHubRepo: (companyId: string) =>
     api.get<CompanyGitHubRepoConnection>(`/companies/${companyId}/github-repo`),
   connectGitHubRepo: (
@@ -82,7 +120,12 @@ export const companiesApi = {
     api.get<CompanyGitHubCliStatus>(`/companies/${companyId}/github-cli-status`),
   archive: (companyId: string) => api.post<Company>(`/companies/${companyId}/archive`, {}),
   restore: (companyId: string) => api.post<Company>(`/companies/${companyId}/restore`, {}),
-  remove: (companyId: string) => api.delete<{ ok: true }>(`/companies/${companyId}`),
+  remove: (companyId: string) => {
+    if (isTauri) {
+      return api.delete<{ ok: true }>(`/companies/${companyId}`, "delete_company", { id: companyId });
+    }
+    return api.delete<{ ok: true }>(`/companies/${companyId}`);
+  },
   exportBundle: (companyId: string, data: { include?: { company?: boolean; agents?: boolean } }) =>
     api.post<CompanyPortabilityExportResult>(`/companies/${companyId}/export`, data),
   importPreview: (data: CompanyPortabilityPreviewRequest) =>
@@ -90,3 +133,12 @@ export const companiesApi = {
   importBundle: (data: CompanyPortabilityImportRequest) =>
     api.post<CompanyPortabilityImportResult>("/companies/import", data),
 };
+
+// Types for portability (not yet implemented in Tauri)
+import type {
+  CompanyPortabilityExportResult,
+  CompanyPortabilityImportRequest,
+  CompanyPortabilityImportResult,
+  CompanyPortabilityPreviewRequest,
+  CompanyPortabilityPreviewResult,
+} from "@cohalo/shared";
