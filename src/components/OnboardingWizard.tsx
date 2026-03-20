@@ -7,7 +7,6 @@ import { ORG_TEMPLATES_V2, type OrgTemplateV2 } from "@/lib/shared";
 import { useDialog } from "../context/DialogContext";
 import { useCompany } from "../context/CompanyContext";
 import { companiesApi } from "../api/companies";
-import { goalsApi } from "../api/goals";
 import { agentsApi } from "../api/agents";
 import { issuesApi } from "../api/issues";
 import { queryKeys } from "../lib/queryKeys";
@@ -17,7 +16,6 @@ import {
   getTemplateLabel,
   getTemplateDescription,
   getTemplateAgentName,
-  getTemplateStartupGoal,
   getTemplateFirstTaskTitle,
   getTemplateFirstTaskDescription,
   getHiringOrderPrefix,
@@ -249,7 +247,6 @@ export function OnboardingWizard() {
 
   // Step 1
   const [companyName, setCompanyName] = useState("");
-  const [companyGoal, setCompanyGoal] = useState("");
   const [companyTemplate, setCompanyTemplate] = useState<CompanyTemplateKey>("balanced_startup");
   const [companyWorkspacePath, setCompanyWorkspacePath] = useState("");
 
@@ -362,7 +359,6 @@ export function OnboardingWizard() {
 
   useEffect(() => {
     if (!onboardingOpen || step !== 1) return;
-    if (!companyGoal.trim()) setCompanyGoal(getTemplateStartupGoal(t, companyTemplate));
     if (!taskTitle.trim() || taskTitle === "Create your CEO HEARTBEAT.md") {
       setTaskTitle(getTemplateFirstTaskTitle(t, companyTemplate));
     }
@@ -374,14 +370,9 @@ export function OnboardingWizard() {
     step,
     t,
     companyTemplate,
-    companyGoal,
     taskTitle,
     taskDescription,
   ]);
-
-  const handleGoalChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setCompanyGoal(e.target.value);
-  };
 
   const {
     data: adapterModels,
@@ -430,7 +421,6 @@ export function OnboardingWizard() {
     setLoading(false);
     setError(null);
     setCompanyName("");
-    setCompanyGoal("");
     setCompanyTemplate("balanced_startup");
     setAdapterType("claude_local");
     setModel("");
@@ -646,19 +636,7 @@ export function OnboardingWizard() {
       setSelectedCompanyId(newCompanyId);
       queryClient.invalidateQueries({ queryKey: queryKeys.companies.all });
 
-      // 2. Create Goals
-      if (companyGoal.trim()) {
-        await goalsApi.create(newCompanyId, {
-          title: companyGoal.trim(),
-          level: "company",
-          status: "active"
-        });
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.goals.list(newCompanyId)
-        });
-      }
-
-      // 3. Apply Org Template if selected, or use default 'solo_founder'
+      // 2. Apply Org Template if selected, or use default 'solo_founder'
       const targetTemplateKey = orgTemplateKey || "solo_founder";
       const orgTemplate = ORG_TEMPLATES_V2.find((t) => t.key === targetTemplateKey);
       
@@ -873,18 +851,6 @@ export function OnboardingWizard() {
                       value={companyName}
                       onChange={(e) => setCompanyName(e.target.value)}
                       autoFocus
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-xs text-muted-foreground mb-1 block">
-                      {t("wizard.company_goal")}
-                    </label>
-                    <textarea
-                      className="w-full rounded-md border border-border bg-transparent px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-ring placeholder:text-muted-foreground/50 resize-none min-h-[60px]"
-                      placeholder={t("wizard.company_goal_placeholder")}
-                      value={companyGoal}
-                      onChange={handleGoalChange}
                     />
                   </div>
 
