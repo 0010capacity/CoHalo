@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node scripts/dev-runner.mjs watch",
-    "dev:watch": "cross-env COHALO_MIGRATION_PROMPT=never node scripts/dev-runner.mjs watch",
+    "dev": "cross-env COHALO_MIGRATION_AUTO_APPLY=true node scripts/dev-runner.mjs watch",
+    "dev:watch": "cross-env COHALO_MIGRATION_AUTO_APPLY=true node scripts/dev-runner.mjs watch",
     "dev:once": "node scripts/dev-runner.mjs dev",
     "dev:server": "pnpm --filter @cohalo/server dev",
     "dev:ui": "pnpm --filter @cohalo/ui dev",
