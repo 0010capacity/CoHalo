@@ -23,7 +23,6 @@ export interface MessengerSession {
   targetId: string;
   isEnabled: boolean;
   agentId: string | null;
-  workflowPackKey: string | null;
   hasToken: boolean;
 }
 
@@ -42,7 +41,6 @@ export interface CreateSessionInput {
   targetId: string;
   name?: string;
   agentId?: string;
-  workflowPackKey?: string;
   token?: string;
   isEnabled?: boolean;
 }
@@ -51,7 +49,6 @@ export interface UpdateSessionInput {
   targetId?: string;
   name?: string;
   agentId?: string;
-  workflowPackKey?: string;
   token?: string;
   isEnabled?: boolean;
 }

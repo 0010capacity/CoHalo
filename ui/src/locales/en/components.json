@@ -231,9 +231,52 @@
     "saving": "Saving..."
   },
   "wizard": {
+    "genres": {
+      "software_product": {
+        "label": "Software Product",
+        "description": "Build SaaS applications, mobile apps, or developer tools",
+        "goal_template": "Build {{companyName}} into the #1 product for our target audience, reaching 10,000 active users by next year."
+      },
+      "game_development": {
+        "label": "Game Development",
+        "description": "Create engaging games for mobile, PC, or console",
+        "goal_template": "Create an engaging game that attracts 100,000 players and generates sustainable revenue in the first year."
+      },
+      "marketing_agency": {
+        "label": "Marketing Agency",
+        "description": "Growth hacking, content marketing, and SEO services",
+        "goal_template": "Grow {{companyName}} into a full-service marketing agency specializing in digital growth, serving 50+ enterprise clients."
+      },
+      "novel_writing": {
+        "label": "Novel & Content",
+        "description": "Fiction, non-fiction, and serialized web content",
+        "goal_template": "Write and publish engaging serialized novels under {{companyName}}, building a loyal audience of 50,000 readers."
+      },
+      "research_lab": {
+        "label": "Research Lab",
+        "description": "AI research, biotech, and data science",
+        "goal_template": "Advance the state-of-the-art in our field by publishing breakthrough papers and securing significant research funding."
+      },
+      "content_creation": {
+        "label": "Content Creation",
+        "description": "YouTube channels, podcasts, and blogs",
+        "goal_template": "Build {{companyName}} into a top-tier media channel with 1M+ subscribers and highly engaged monthly viewers."
+      },
+      "consulting_firm": {
+        "label": "Consulting Firm",
+        "description": "Advisory and professional services",
+        "goal_template": "Establish {{companyName}} as the go-to consulting firm in our specialization, working with Fortune 500 clients."
+      },
+      "ecommerce_store": {
+        "label": "E-commerce Store",
+        "description": "DTC brands and marketplace sellers",
+        "goal_template": "Launch {{companyName}} as a category-defining DTC brand, reaching $1M in monthly revenue with high customer retention."
+      }
+    },
     "close": "Close",
     "get_started": "Get Started",
     "step_of": "Step {{current}} of {{total}}",
+    "create_all": "Finish and Create",
     "create_first_agent": "Create your first agent",
     "choose_agent_config": "Choose how this agent will run tasks.",
     "back": "Back",
@@ -251,11 +294,12 @@
     "company_template": "Company structure template",
     "company_goal": "Mission / goal (optional)",
     "company_goal_placeholder": "What is this company trying to achieve?",
-    "workspace_path": "Workspace path (optional)",
+    "workspace_path": "Workspace path",
     "workspace_path_placeholder": "/path/to/company/workspace",
+    "workspace_path_required": "You must provide a local folder path where agents will write code and execute tasks.",
     "workspace_path_desc": "Directory where agent workspaces will be created. Each agent gets its own subdirectory.",
-    "agent_title": "Create your first agent",
-    "agent_desc": "Choose how this agent will run tasks.",
+    "agent_title": "Default AI Adapter Settings",
+    "agent_desc": "This adapter configuration will be shared by all agents in your organization by default.",
     "agent_name": "Agent name",
     "adapter_type": "Adapter type",
     "adapter_claude_desc": "Local Claude agent",

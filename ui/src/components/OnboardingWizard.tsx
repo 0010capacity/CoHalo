@@ -42,7 +42,7 @@ import {
   DEFAULT_CODEX_LOCAL_MODEL
 } from "@cohalo/adapter-codex-local";
 import { DEFAULT_CURSOR_LOCAL_MODEL } from "@cohalo/adapter-cursor-local";
-import { OrgTemplatePreviewCard } from "./OrgTemplatePreview";
+import { OrgTemplatePreviewCard, OrgTemplateFullPreview } from "./OrgTemplatePreview";
 import { ChoosePathButton } from "./PathInstructionsModal";
 import { HintIcon } from "./agent-config-primitives";
 import { OpenCodeLogoIcon } from "./OpenCodeLogoIcon";
@@ -261,9 +261,7 @@ export function OnboardingWizard() {
   const [orgTemplateKey, setOrgTemplateKey] = useState<string | null>(null);
 
   // Step 2
-  const [agentName, setAgentName] = useState("CEO");
   const [adapterType, setAdapterType] = useState<AdapterType>("claude_local");
-  const [cwd, setCwd] = useState("");
   const [model, setModel] = useState("");
   const [command, setCommand] = useState("");
   const [args, setArgs] = useState("");
@@ -275,13 +273,6 @@ export function OnboardingWizard() {
   const [forceUnsetAnthropicApiKey, setForceUnsetAnthropicApiKey] =
     useState(false);
   const [unsetAnthropicLoading, setUnsetAnthropicLoading] = useState(false);
-
-  // Step 2.5 - Secretary
-  const [secretaryName, setSecretaryName] = useState("비서");
-  const [secretaryAdapterType, setSecretaryAdapterType] = useState<AdapterType>("claude_local");
-  const [secretaryModel, setSecretaryModel] = useState("");
-  const [secretaryAdapterEnvResult, setSecretaryAdapterEnvResult] =
-    useState<AdapterEnvironmentTestResult | null>(null);
 
   // Step 3
   const [taskTitle, setTaskTitle] = useState(() => getTemplateFirstTaskTitle(t, "balanced_startup"));
@@ -376,12 +367,6 @@ export function OnboardingWizard() {
   useEffect(() => {
     if (!onboardingOpen || step !== 1) return;
     if (!companyGoal.trim()) setCompanyGoal(getTemplateStartupGoal(t, companyTemplate));
-    if (!agentName.trim() || agentName === "CEO") {
-      setAgentName(getTemplateAgentName(t, companyTemplate, "ceo"));
-    }
-    if (!secretaryName.trim() || secretaryName === "비서") {
-      setSecretaryName(getTemplateAgentName(t, companyTemplate, "secretary"));
-    }
     if (!taskTitle.trim() || taskTitle === "Create your CEO HEARTBEAT.md") {
       setTaskTitle(getTemplateFirstTaskTitle(t, companyTemplate));
     }
@@ -394,8 +379,6 @@ export function OnboardingWizard() {
     t,
     companyTemplate,
     companyGoal,
-    agentName,
-    secretaryName,
     taskTitle,
     taskDescription,
   ]);
@@ -440,23 +423,11 @@ export function OnboardingWizard() {
     queryKey:
       createdCompanyId
         ? queryKeys.agents.adapterModels(createdCompanyId, adapterType)
-        : ["agents", "none", "adapter-models", adapterType],
-    queryFn: () => agentsApi.adapterModels(createdCompanyId!, adapterType),
-    enabled: Boolean(createdCompanyId) && onboardingOpen && step === 2
+        : ["agents", "global", "adapter-models", adapterType],
+    queryFn: () => createdCompanyId ? agentsApi.adapterModels(createdCompanyId, adapterType) : agentsApi.globalAdapterModels(adapterType),
+    enabled: onboardingOpen && step === 2
   });
-  const {
-    data: secretaryAdapterModels,
-    error: secretaryAdapterModelsError,
-    isLoading: secretaryAdapterModelsLoading,
-    isFetching: secretaryAdapterModelsFetching,
-  } = useQuery({
-    queryKey:
-      createdCompanyId
-        ? queryKeys.agents.adapterModels(createdCompanyId, secretaryAdapterType)
-        : ["agents", "none", "adapter-models", secretaryAdapterType],
-    queryFn: () => agentsApi.adapterModels(createdCompanyId!, secretaryAdapterType),
-    enabled: Boolean(createdCompanyId) && onboardingOpen && step === 2.5,
-  });
+
   const isLocalAdapter =
     adapterType === "claude_local" || adapterType === "codex_local" || adapterType === "opencode_local" || adapterType === "cursor";
   const effectiveAdapterCommand =
@@ -473,7 +444,7 @@ export function OnboardingWizard() {
     if (step !== 2) return;
     setAdapterEnvResult(null);
     setAdapterEnvError(null);
-  }, [step, adapterType, cwd, model, command, args, url]);
+  }, [step, adapterType, model, command, args, url]);
 
   const hasAnthropicApiKeyOverrideCheck =
     adapterEnvResult?.checks.some(
@@ -494,9 +465,7 @@ export function OnboardingWizard() {
     setSelectedGenre(null);
     setIsGoalManuallyEdited(false);
     setCompanyTemplate("balanced_startup");
-    setAgentName("CEO");
     setAdapterType("claude_local");
-    setCwd("");
     setModel("");
     setCommand("");
     setArgs("");
@@ -506,10 +475,6 @@ export function OnboardingWizard() {
     setAdapterEnvLoading(false);
     setForceUnsetAnthropicApiKey(false);
     setUnsetAnthropicLoading(false);
-    setSecretaryName(getTemplateAgentName(t, "balanced_startup", "secretary"));
-    setSecretaryAdapterType("claude_local");
-    setSecretaryModel("");
-    setSecretaryAdapterEnvResult(null);
     setTaskTitle(getTemplateFirstTaskTitle(t, "balanced_startup"));
     setTaskDescription(getTemplateFirstTaskDescription(t, "balanced_startup"));
     setCreatedCompanyId(null);
@@ -532,7 +497,7 @@ export function OnboardingWizard() {
     const config = adapter.buildAdapterConfig({
       ...defaultCreateValues,
       adapterType,
-      cwd,
+      cwd: companyWorkspacePath,
       model:
         adapterType === "codex_local"
           ? model || DEFAULT_CODEX_LOCAL_MODEL
@@ -561,44 +526,21 @@ export function OnboardingWizard() {
     return config;
   }
 
-  function buildSecretaryAdapterConfig(): Record<string, unknown> {
-    const adapter = getUIAdapter(secretaryAdapterType);
-    const config = adapter.buildAdapterConfig({
-      ...defaultCreateValues,
-      adapterType: secretaryAdapterType,
-      cwd: cwd ?? "",
-      model: secretaryModel ?? "",
-      command: command ?? "",
-      args: args ?? "",
-      url: url ?? "",
-      dangerouslySkipPermissions: secretaryAdapterType === "claude_local",
-      dangerouslyBypassSandbox:
-        secretaryAdapterType === "codex_local"
-          ? DEFAULT_CODEX_LOCAL_BYPASS_APPROVALS_AND_SANDBOX
-          : defaultCreateValues.dangerouslyBypassSandbox
-    });
-    return config;
-  }
-
   async function runAdapterEnvironmentTest(
     adapterConfigOverride?: Record<string, unknown>
   ): Promise<AdapterEnvironmentTestResult | null> {
-    if (!createdCompanyId) {
-      setAdapterEnvError(
-        "Create or select a company before testing adapter environment."
-      );
-      return null;
-    }
     setAdapterEnvLoading(true);
     setAdapterEnvError(null);
     try {
-      const result = await agentsApi.testEnvironment(
-        createdCompanyId,
-        adapterType,
-        {
-          adapterConfig: adapterConfigOverride ?? buildAdapterConfig()
-        }
-      );
+      let result: AdapterEnvironmentTestResult;
+      const payload = { adapterConfig: adapterConfigOverride ?? buildAdapterConfig() };
+      
+      if (createdCompanyId) {
+        result = await agentsApi.testEnvironment(createdCompanyId, adapterType, payload);
+      } else {
+        result = await agentsApi.globalTestEnvironment(adapterType, payload);
+      }
+      
       setAdapterEnvResult(result);
       return result;
     } catch (err) {
@@ -622,38 +564,8 @@ export function OnboardingWizard() {
       setError(t("wizard.workspace_path_required", "작업 공간 경로를 필수로 지정해야 합니다."));
       return;
     }
-
-    setLoading(true);
     setError(null);
-    try {
-      const company = await companiesApi.create({
-        name: companyName.trim(),
-        description: `Template: ${getTemplateLabel(t, companyTemplate)}`,
-        templateKey: companyTemplate,
-        workspacePath: companyWorkspacePath.trim() || null,
-      });
-      setCreatedCompanyId(company.company.id);
-      setCreatedCompanyPrefix(company.company.issuePrefix);
-      setSelectedCompanyId(company.company.id);
-      queryClient.invalidateQueries({ queryKey: queryKeys.companies.all });
-
-      if (companyGoal.trim()) {
-        await goalsApi.create(company.company.id, {
-          title: companyGoal.trim(),
-          level: "company",
-          status: "active"
-        });
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.goals.list(company.company.id)
-        });
-      }
-
-      setStep(1.5);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to create company");
-    } finally {
-      setLoading(false);
-    }
+    setStep(1.5);
   }
 
   async function handleStep1_5Next() {
@@ -662,135 +574,46 @@ export function OnboardingWizard() {
   }
 
   async function handleStep2Next() {
-    if (!createdCompanyId) return;
-    setLoading(true);
     setError(null);
-    try {
-      if (adapterType === "opencode_local") {
-        const selectedModelId = model.trim();
-        if (!selectedModelId) {
-          setError("OpenCode requires an explicit model in provider/model format.");
-          return;
-        }
-        if (adapterModelsError) {
-          setError(
-            adapterModelsError instanceof Error
-              ? adapterModelsError.message
-              : "Failed to load OpenCode models.",
-          );
-          return;
-        }
-        if (adapterModelsLoading || adapterModelsFetching) {
-          setError("OpenCode models are still loading. Please wait and try again.");
-          return;
-        }
-        const discoveredModels = adapterModels ?? [];
-        if (!discoveredModels.some((entry) => entry.id === selectedModelId)) {
-          setError(
-            discoveredModels.length === 0
-              ? "No OpenCode models discovered. Run `opencode models` and authenticate providers."
-              : `Configured OpenCode model is unavailable: ${selectedModelId}`,
-          );
-          return;
-        }
+    if (adapterType === "opencode_local") {
+      const selectedModelId = model.trim();
+      if (!selectedModelId) {
+        setError("OpenCode requires an explicit model in provider/model format.");
+        return;
       }
-
-      if (isLocalAdapter) {
-        const result = adapterEnvResult ?? (await runAdapterEnvironmentTest());
-        if (!result) return;
+      if (adapterModelsError) {
+        setError(
+          adapterModelsError instanceof Error
+            ? adapterModelsError.message
+            : "Failed to load OpenCode models.",
+        );
+        return;
       }
-
-      const agent = await agentsApi.create(createdCompanyId, {
-        name: agentName.trim(),
-        role: "ceo",
-        adapterType,
-        adapterConfig: buildAdapterConfig(),
-        runtimeConfig: {
-          heartbeat: {
-            enabled: true,
-            intervalSec: 3600,
-            wakeOnDemand: true,
-            cooldownSec: 10,
-            maxConcurrentRuns: 1
-          }
-        }
-      });
-      setCreatedAgentId(agent.id);
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.agents.list(createdCompanyId)
-      });
-      setStep(2.5);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to create agent");
-    } finally {
-      setLoading(false);
+      if (adapterModelsLoading || adapterModelsFetching) {
+        setError("OpenCode models are still loading. Please wait and try again.");
+        return;
+      }
+      const discoveredModels = adapterModels ?? [];
+      if (!discoveredModels.some((entry) => entry.id === selectedModelId)) {
+        setError(
+          discoveredModels.length === 0
+            ? "No OpenCode models discovered. Run `opencode models` and authenticate providers."
+            : `Configured OpenCode model is unavailable: ${selectedModelId}`,
+        );
+        return;
+      }
     }
-  }
 
-  async function handleStep2_5Next() {
-    if (!createdCompanyId) return;
-    setLoading(true);
-    setError(null);
-    try {
-      // 비서 에이전트 생성
-      const secretary = await agentsApi.create(createdCompanyId, {
-        name: secretaryName.trim() || "비서",
-        role: "secretary",
-        adapterType: secretaryAdapterType,
-        adapterConfig: buildSecretaryAdapterConfig(),
-        runtimeConfig: {
-          heartbeat: {
-            enabled: true,
-            intervalSec: 3600,
-            wakeOnDemand: true,
-            cooldownSec: 10,
-            maxConcurrentRuns: 1
-          }
-        }
-      });
-      setCreatedSecretaryId(secretary.id);
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.agents.list(createdCompanyId)
-      });
-
-      // Apply org template if selected (V2 templates)
-      if (orgTemplateKey) {
-        try {
-          const result = await agentsApi.applyTemplate(createdCompanyId, {
-            templateKey: orgTemplateKey,
-            adapterType,
-            model: model || undefined,
-            adapterConfig: buildAdapterConfig(),
-            dissolveExisting: false,
-          });
-
-          // Log any errors but don't fail the whole onboarding
-          if (result.errors.length > 0) {
-            console.warn("Some agents from org template failed to create:", result.errors);
-          }
-
-          queryClient.invalidateQueries({
-            queryKey: queryKeys.agents.list(createdCompanyId)
-          });
-          queryClient.invalidateQueries({
-            queryKey: queryKeys.org(createdCompanyId)
-          });
-        } catch (templateError) {
-          // Don't fail the whole onboarding if template application fails
-          console.error("Failed to apply org template:", templateError);
-        }
-      }
-
-      setStep(3);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to create secretary agent");
-    } finally {
-      setLoading(false);
+    if (isLocalAdapter) {
+      const result = adapterEnvResult ?? (await runAdapterEnvironmentTest());
+      if (!result) return;
     }
+
+    setStep(3);
   }
 
   async function handleUnsetAnthropicApiKey() {
-    if (!createdCompanyId || unsetAnthropicLoading) return;
+    if (unsetAnthropicLoading) return;
     setUnsetAnthropicLoading(true);
     setError(null);
     setAdapterEnvError(null);
@@ -810,7 +633,7 @@ export function OnboardingWizard() {
     })();
 
     try {
-      if (createdAgentId) {
+      if (createdAgentId && createdCompanyId) {
         await agentsApi.update(
           createdAgentId,
           { adapterConfig: configWithUnset },
@@ -839,28 +662,116 @@ export function OnboardingWizard() {
   }
 
   async function handleStep3Next() {
-    if (!createdCompanyId || !createdAgentId) return;
     setLoading(true);
     setError(null);
     try {
-      const issue = await issuesApi.create(createdCompanyId, {
+      // 1. Create Company
+      const companyResp = await companiesApi.create({
+        name: companyName.trim(),
+        description: `Template: ${getTemplateLabel(t, companyTemplate)}`,
+        templateKey: companyTemplate,
+        workspacePath: companyWorkspacePath.trim() || null,
+      });
+      const newCompanyId = companyResp.company.id;
+      const newCompanyPrefix = companyResp.company.issuePrefix;
+      setCreatedCompanyId(newCompanyId);
+      setCreatedCompanyPrefix(newCompanyPrefix);
+      setSelectedCompanyId(newCompanyId);
+      queryClient.invalidateQueries({ queryKey: queryKeys.companies.all });
+
+      // 2. Create Goals
+      if (companyGoal.trim()) {
+        await goalsApi.create(newCompanyId, {
+          title: companyGoal.trim(),
+          level: "company",
+          status: "active"
+        });
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.goals.list(newCompanyId)
+        });
+      }
+
+      // 3. Apply Org Template if selected, or use default 'solo_founder'
+      const targetTemplateKey = orgTemplateKey || "solo_founder";
+      const orgTemplate = ORG_TEMPLATES_V2.find((t) => t.key === targetTemplateKey);
+      
+      let createdCeoId: string | null = null;
+      let createdSecretaryId: string | null = null;
+
+      try {
+        const result = await agentsApi.applyTemplate(newCompanyId, {
+          templateKey: targetTemplateKey,
+          adapterType,
+          model: model || undefined,
+          adapterConfig: buildAdapterConfig(),
+          dissolveExisting: false,
+        });
+
+        if (result.errors.length > 0) {
+          console.warn("Some agents from org template failed to create:", result.errors);
+        }
+      } catch (templateError) {
+        console.error("Failed to apply org template:", templateError);
+      }
+
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.agents.list(newCompanyId)
+      });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.org(newCompanyId)
+      });
+
+      // Fetch the created agents to find CEO and Secretary
+      const createdAgents = await agentsApi.list(newCompanyId);
+      
+      const ceoAgent = createdAgents.find((a) => a.role === "ceo");
+      if (ceoAgent) createdCeoId = ceoAgent.id;
+
+      let secretaryAgent = createdAgents.find((a) => a.role === "secretary");
+      
+      // If template did not include a secretary, create one automatically
+      if (!secretaryAgent) {
+        secretaryAgent = await agentsApi.create(newCompanyId, {
+          name: t("wizard.secretary_name", "비서"),
+          role: "secretary",
+          adapterType,
+          adapterConfig: buildAdapterConfig(),
+          runtimeConfig: {
+            heartbeat: {
+              enabled: true,
+              intervalSec: 3600,
+              wakeOnDemand: true,
+              cooldownSec: 10,
+              maxConcurrentRuns: 1
+            }
+          }
+        });
+        queryClient.invalidateQueries({ queryKey: queryKeys.agents.list(newCompanyId) });
+      }
+      
+      if (secretaryAgent) createdSecretaryId = secretaryAgent.id;
+
+      setCreatedAgentId(createdCeoId);
+      setCreatedSecretaryId(createdSecretaryId);
+
+      // 4. Create initial task
+      const issue = await issuesApi.create(newCompanyId, {
         title: taskTitle.trim(),
         ...(taskDescription.trim()
           ? { description: taskDescription.trim() }
           : {}),
-        assigneeAgentId:
-          getCompanyTemplateConfigByKey(companyTemplate).firstTask.assigneeRole === "secretary" && createdSecretaryId
-            ? createdSecretaryId
-            : createdAgentId,
+        assigneeAgentId: createdSecretaryId || createdCeoId || null,
         status: "todo"
       });
       setCreatedIssueRef(issue.identifier ?? issue.id);
       queryClient.invalidateQueries({
-        queryKey: queryKeys.issues.list(createdCompanyId)
+        queryKey: queryKeys.issues.list(newCompanyId)
       });
+
+      // 7. Advance to Step 4
       setStep(4);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to create task");
+      setError(err instanceof Error ? err.message : "Failed to create setup");
     } finally {
       setLoading(false);
     }
@@ -885,7 +796,8 @@ export function OnboardingWizard() {
       e.preventDefault();
       if (step === 0 && selectedLanguage) handleStep0Next();
       else if (step === 1 && companyName.trim() && companyWorkspacePath.trim()) handleStep1Next();
-      else if (step === 2 && agentName.trim()) handleStep2Next();
+      else if (step === 1.5) handleStep1_5Next();
+      else if (step === 2) handleStep2Next();
       else if (step === 3 && taskTitle.trim()) handleStep3Next();
       else if (step === 4) handleLaunch();
     }
@@ -905,7 +817,10 @@ export function OnboardingWizard() {
         <div className="fixed inset-0 z-50 bg-background/95" />
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onKeyDown={handleKeyDown}>
           {/* Modal Container */}
-          <div className="relative w-full max-w-xl bg-card border border-border rounded-lg shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
+          <div className={cn(
+            "relative w-full bg-card border border-border rounded-lg shadow-xl overflow-hidden max-h-[90vh] flex flex-col transition-all duration-300",
+            step === 1.5 ? "max-w-4xl" : "max-w-xl"
+          )}>
             {/* Close button */}
             <button
               onClick={handleClose}
@@ -1054,9 +969,9 @@ export function OnboardingWizard() {
 
               {/* Step 1.5 - Org Template Selection */}
               {step === 1.5 && (
-                <div className="space-y-5">
-                  <div className="flex items-center gap-3 mb-1">
-                    <div className="bg-muted/50 p-2">
+                <div className="h-full flex flex-col">
+                  <div className="flex items-center gap-3 mb-4 shrink-0">
+                    <div className="bg-muted/50 p-2 rounded-md">
                       <Users className="h-5 w-5 text-muted-foreground" />
                     </div>
                     <div>
@@ -1064,35 +979,45 @@ export function OnboardingWizard() {
                       <p className="text-xs text-muted-foreground">
                         {t("wizard.org_template_desc")}
                       </p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {t("wizard.org_template_optional", "You can skip this step and start with a minimal team.")}
+                      </p>
                     </div>
                   </div>
 
-                  {/* Skip option */}
-                  <p className="text-xs text-muted-foreground">
-                    {t("wizard.org_template_optional")}
-                  </p>
-
-                  {/* Template grid */}
-                  <div className="grid grid-cols-1 gap-3 max-h-[400px] overflow-y-auto pr-2">
-                    {ORG_TEMPLATES_V2.map((template) => (
-                      <OrgTemplatePreviewCard
-                        key={template.key}
-                        template={template}
-                        selected={orgTemplateKey === template.key}
-                        recommendedFor={selectedGenre}
-                        onClick={() => {
-                          setOrgTemplateKey(orgTemplateKey === template.key ? null : template.key);
-                        }}
-                      />
-                    ))}
-                  </div>
-
-                  {/* Selected template info */}
-                  {orgTemplateKey && (
-                    <div className="text-xs text-muted-foreground bg-muted/30 rounded-md p-2">
-                      {t("wizard.org_template_selected_hint")}
+                  <div className="flex gap-6 min-h-[400px] flex-1 min-h-0">
+                    {/* Left: Template List */}
+                    <div className="w-1/2 flex flex-col min-h-0">
+                      <div className="grid grid-cols-1 gap-3 overflow-y-auto pr-2 pb-2">
+                        {ORG_TEMPLATES_V2.map((template) => (
+                          <OrgTemplatePreviewCard
+                            key={template.key}
+                            template={template}
+                            selected={orgTemplateKey === template.key}
+                            recommendedFor={selectedGenre}
+                            onClick={() => {
+                              setOrgTemplateKey(orgTemplateKey === template.key ? null : template.key);
+                            }}
+                            compact={true}
+                          />
+                        ))}
+                      </div>
                     </div>
-                  )}
+
+                    {/* Right: Selected Template Preview */}
+                    <div className="w-1/2 rounded-lg border border-border bg-muted/10 p-5 overflow-y-auto">
+                      {orgTemplateKey ? (
+                        <OrgTemplateFullPreview template={ORG_TEMPLATES_V2.find(t => t.key === orgTemplateKey)!} />
+                      ) : (
+                        <div className="h-full flex flex-col items-center justify-center text-muted-foreground">
+                          <Users className="h-12 w-12 mb-4 opacity-20" />
+                          <p className="text-sm text-center">
+                            {t("wizard.org_template_select_hint", "Select an organization template on the left\nto see its detailed structure.")}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
               )}
 
@@ -1108,18 +1033,6 @@ export function OnboardingWizard() {
                         {t("wizard.agent_desc")}
                       </p>
                     </div>
-                  </div>
-                  <div>
-                    <label className="text-xs text-muted-foreground mb-1 block">
-                      {t("wizard.agent_name")}
-                    </label>
-                    <input
-                      className="w-full rounded-md border border-border bg-transparent px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-ring placeholder:text-muted-foreground/50"
-                      placeholder="CEO"
-                      value={agentName}
-                      onChange={(e) => setAgentName(e.target.value)}
-                      autoFocus
-                    />
                   </div>
 
                   {/* Adapter type radio cards */}
@@ -1223,24 +1136,6 @@ export function OnboardingWizard() {
                     adapterType === "pi_local" ||
                     adapterType === "cursor") && (
                     <div className="space-y-3">
-                      <div>
-                        <div className="flex items-center gap-1.5 mb-1">
-                          <label className="text-xs text-muted-foreground">
-                            {t("wizard.working_directory")}
-                          </label>
-                          <HintIcon text={t("wizard.working_directory_hint")} />
-                        </div>
-                        <div className="flex items-center gap-2 rounded-md border border-border px-2.5 py-1.5">
-                          <FolderOpen className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                          <input
-                            className="w-full bg-transparent outline-none text-sm font-mono placeholder:text-muted-foreground/50"
-                            placeholder="/path/to/project"
-                            value={cwd}
-                            onChange={(e) => setCwd(e.target.value)}
-                          />
-                          <ChoosePathButton />
-                        </div>
-                      </div>
                       <div>
                         <AdapterModelSelector
                           label={t("wizard.model")}
@@ -1389,123 +1284,6 @@ export function OnboardingWizard() {
                 </div>
               )}
 
-              {step === 2.5 && (
-                <div className="space-y-5">
-                  <div className="flex items-center gap-3 mb-1">
-                    <div className="bg-muted/50 p-2">
-                      <MessageCircle className="h-5 w-5 text-muted-foreground" />
-                    </div>
-                    <div>
-                      <h3 className="font-medium">{t("wizard.secretary_title")}</h3>
-                      <p className="text-xs text-muted-foreground">
-                        {t("wizard.secretary_desc")}
-                      </p>
-                    </div>
-                  </div>
-                  <div>
-                    <label className="text-xs text-muted-foreground mb-1 block">
-                      {t("wizard.secretary_name")}
-                    </label>
-                    <input
-                      className="w-full rounded-md border border-border bg-transparent px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-ring placeholder:text-muted-foreground/50"
-                      placeholder={t("wizard.secretary_name_placeholder")}
-                      value={secretaryName}
-                      onChange={(e) => setSecretaryName(e.target.value)}
-                      autoFocus
-                    />
-                  </div>
-
-                  {/* Adapter type cards - same style as NewAgentDialog */}
-                  <div>
-                    <label className="text-xs text-muted-foreground mb-2 block">
-                      {t("wizard.adapter_type")}
-                    </label>
-                    <div className="grid grid-cols-2 gap-2">
-                      {[
-                        {
-                          value: "claude_local" as const,
-                          label: "Claude Code",
-                          icon: Sparkles,
-                          desc: t("wizard.adapter_claude_desc"),
-                          recommended: true,
-                        },
-                        {
-                          value: "codex_local" as const,
-                          label: "Codex",
-                          icon: Code,
-                          desc: t("wizard.adapter_codex_desc"),
-                          recommended: true,
-                        },
-                        {
-                          value: "opencode_local" as const,
-                          label: "OpenCode",
-                          icon: OpenCodeLogoIcon,
-                          desc: t("wizard.adapter_opencode_desc"),
-                        },
-                        {
-                          value: "pi_local" as const,
-                          label: "Pi",
-                          icon: Terminal,
-                          desc: t("wizard.adapter_pi_desc"),
-                        },
-                        {
-                          value: "cursor" as const,
-                          label: "Cursor",
-                          icon: MousePointer2,
-                          desc: t("wizard.adapter_cursor_desc"),
-                        },
-                        {
-                          value: "openclaw_gateway" as const,
-                          label: "OpenClaw",
-                          icon: Bot,
-                          desc: t("wizard.adapter_openclaw_desc"),
-                        },
-                      ].map((option) => (
-                        <button
-                          key={option.value}
-                          type="button"
-                          className={cn(
-                            "flex flex-col items-center gap-1.5 rounded-md border border-border p-3 text-xs transition-colors hover:bg-accent/50 relative",
-                            secretaryAdapterType === option.value && "border-primary bg-primary/5"
-                          )}
-                          onClick={() => setSecretaryAdapterType(option.value)}
-                        >
-                          {option.recommended && (
-                            <span className="absolute -top-1.5 right-1.5 bg-green-500 text-white text-[9px] font-semibold px-1.5 py-0.5 rounded-full leading-none">
-                              {t("wizard.recommended")}
-                            </span>
-                          )}
-                          <option.icon className="h-4 w-4" />
-                          <span className="font-medium">{option.label}</span>
-                          <span className="text-muted-foreground text-[10px]">
-                            {option.desc}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Model selection for local adapters */}
-                  {(secretaryAdapterType === "claude_local" ||
-                    secretaryAdapterType === "codex_local" ||
-                    secretaryAdapterType === "cursor" ||
-                    secretaryAdapterType === "opencode_local" ||
-                    secretaryAdapterType === "pi_local") && (
-                    <AdapterModelSelector
-                      label={t("wizard.model_optional")}
-                      adapterType={secretaryAdapterType}
-                      value={secretaryModel}
-                      onChange={setSecretaryModel}
-                      models={secretaryAdapterModels}
-                      isLoading={secretaryAdapterModelsLoading}
-                      isFetching={secretaryAdapterModelsFetching}
-                      hasError={Boolean(secretaryAdapterModelsError)}
-                      helperText={t("wizard.model_helper")}
-                    />
-                  )}
-                </div>
-              )}
-
               {step === 3 && (
                 <div className="space-y-5">
                   <div className="flex items-center gap-3 mb-1">
@@ -1574,19 +1352,11 @@ export function OnboardingWizard() {
                       <Bot className="h-4 w-4 text-muted-foreground shrink-0" />
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium truncate">
-                          {agentName}
+                          {t("wizard.agent_title")}
                         </p>
                         <p className="text-xs text-muted-foreground">
                           {getUIAdapter(adapterType).label}
                         </p>
-                      </div>
-                      <Check className="h-4 w-4 text-green-500 shrink-0" />
-                    </div>
-                    <div className="flex items-center gap-3 px-3 py-2.5">
-                      <MessageCircle className="h-4 w-4 text-muted-foreground shrink-0" />
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium truncate">{secretaryName}</p>
-                        <p className="text-xs text-muted-foreground">{t("wizard.summary_secretary")}</p>
                       </div>
                       <Check className="h-4 w-4 text-green-500 shrink-0" />
                     </div>
@@ -1624,7 +1394,7 @@ export function OnboardingWizard() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => setStep((step === 1 ? 0 : step === 1.5 ? 1 : step === 2.5 ? 2 : step - 1) as Step)}
+                    onClick={() => setStep((step === 1 ? 0 : step === 1.5 ? 1 : step === 2 ? 1.5 : step - 1) as Step)}
                     disabled={loading}
                   >
                     <ArrowLeft className="h-3.5 w-3.5 mr-1" />
@@ -1669,24 +1439,8 @@ export function OnboardingWizard() {
                 {step === 2 && (
                   <Button
                     size="sm"
-                    disabled={
-                      !agentName.trim() || loading || adapterEnvLoading
-                    }
+                    disabled={loading || adapterEnvLoading}
                     onClick={handleStep2Next}
-                  >
-                    {loading ? (
-                      <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
-                    ) : (
-                      <ArrowRight className="h-3.5 w-3.5 mr-1" />
-                    )}
-                    {loading ? t("wizard.creating") : t("wizard.continue")}
-                  </Button>
-                )}
-                {step === 2.5 && (
-                  <Button
-                    size="sm"
-                    disabled={!secretaryName.trim() || loading}
-                    onClick={handleStep2_5Next}
                   >
                     {loading ? (
                       <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
@@ -1705,9 +1459,9 @@ export function OnboardingWizard() {
                     {loading ? (
                       <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
                     ) : (
-                      <ArrowRight className="h-3.5 w-3.5 mr-1" />
+                      <Check className="h-3.5 w-3.5 mr-1" />
                     )}
-                    {loading ? t("wizard.creating") : t("wizard.continue")}
+                    {loading ? t("wizard.creating", "생성 중...") : t("wizard.create_all", "설정 완료 및 생성")}
                   </Button>
                 )}
                 {step === 4 && (

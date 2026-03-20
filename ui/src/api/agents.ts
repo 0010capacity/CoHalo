@@ -121,6 +121,8 @@ export const agentsApi = {
     api.get<AdapterModel[]>(
       `/companies/${encodeURIComponent(companyId)}/adapters/${encodeURIComponent(type)}/models`,
     ),
+  globalAdapterModels: (type: string) =>
+    api.get<AdapterModel[]>(`/adapters/${encodeURIComponent(type)}/models`),
   testEnvironment: (
     companyId: string,
     type: string,
@@ -128,6 +130,14 @@ export const agentsApi = {
   ) =>
     api.post<AdapterEnvironmentTestResult>(
       `/companies/${companyId}/adapters/${type}/test-environment`,
+      data,
+    ),
+  globalTestEnvironment: (
+    type: string,
+    data: { adapterConfig: Record<string, unknown> },
+  ) =>
+    api.post<AdapterEnvironmentTestResult>(
+      `/adapters/${type}/test-environment`,
       data,
     ),
   invoke: (id: string, companyId?: string) => api.post<HeartbeatRun>(agentPath(id, companyId, "/heartbeat/invoke"), {}),

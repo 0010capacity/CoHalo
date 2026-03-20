@@ -34,8 +34,6 @@ export type {
   UpdateSessionInput,
   InboxMessage,
 } from "./messenger";
-export { workflowPacksApi } from "./workflow-packs";
-export type { ClassifyTaskResult, ProjectDefaultPack, InitializeResult } from "./workflow-packs";
 export { skillCatalogApi } from "./skill-catalog";
 export type {
   SkillCatalogEntry,

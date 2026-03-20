@@ -14,7 +14,6 @@ const BOARD_ROUTE_ROOTS = new Set([
   "chat",
   "meetings",
   "skills",
-  "workflow-packs",
   "documents",
   "design-guide",
 ]);

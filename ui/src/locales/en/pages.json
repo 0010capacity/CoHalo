@@ -502,26 +502,6 @@
     "save": "Save",
     "saving": "Saving..."
   },
-  "workflow_packs": {
-    "title": "Workflow Packs",
-    "initialize": "Initialize Packs",
-    "search_placeholder": "Search workflow packs...",
-    "total_packs": "packs",
-    "custom_packs": "custom",
-    "no_packs_found": "No workflow packs found",
-    "cost_profile": "Cost Profile",
-    "input_schema": "Input Schema",
-    "output_sections": "Output Sections",
-    "routing_keywords": "Routing Keywords",
-    "qa_rules": "QA Rules",
-    "prompt_preset": "Prompt Preset",
-    "max_input_tokens": "Max Input Tokens",
-    "max_output_tokens": "Max Output Tokens",
-    "max_rounds": "Max Rounds",
-    "default_reasoning": "Default Reasoning",
-    "required": "Required",
-    "optional": "Optional"
-  },
   "skill_catalog": {
     "title": "Skill Catalog",
     "search_placeholder": "Search skills.sh...",

@@ -98,7 +98,6 @@ export function messengerRoutes(db: Db) {
         targetId: s.targetId,
         isEnabled: s.isEnabled,
         agentId: s.agentId,
-        workflowPackKey: s.workflowPackKey,
         hasToken: !!s.tokenEnc,
       })),
     });
@@ -184,7 +183,7 @@ export function messengerRoutes(db: Db) {
     const companyId = req.params.companyId as string;
     assertCompanyAccess(req, companyId);
 
-    const { channelId, targetId, name, agentId, workflowPackKey, token, isEnabled } = req.body;
+    const { channelId, targetId, name, agentId, token, isEnabled } = req.body;
 
     if (!channelId || !targetId) {
       res.status(400).json({ error: "channelId and targetId are required" });
@@ -222,7 +221,6 @@ export function messengerRoutes(db: Db) {
         targetId,
         name: name || null,
         agentId: agentId || null,
-        workflowPackKey: workflowPackKey || null,
         tokenEnc,
         isEnabled: isEnabled ?? true,
       })
@@ -245,7 +243,6 @@ export function messengerRoutes(db: Db) {
       targetId: session.targetId,
       isEnabled: session.isEnabled,
       agentId: session.agentId,
-      workflowPackKey: session.workflowPackKey,
       hasToken: !!session.tokenEnc,
     });
   });
@@ -270,7 +267,7 @@ export function messengerRoutes(db: Db) {
       return;
     }
 
-    const { targetId, name, agentId, workflowPackKey, token, isEnabled } = req.body;
+    const { targetId, name, agentId, token, isEnabled } = req.body;
 
     // Get channel for token encryption
     const channel = await db
@@ -298,7 +295,6 @@ export function messengerRoutes(db: Db) {
         ...(targetId !== undefined && { targetId }),
         ...(name !== undefined && { name: name || null }),
         ...(agentId !== undefined && { agentId: agentId || null }),
-        ...(workflowPackKey !== undefined && { workflowPackKey: workflowPackKey || null }),
         ...(tokenEnc !== undefined && { tokenEnc }),
         ...(isEnabled !== undefined && { isEnabled }),
         updatedAt: new Date(),
@@ -323,7 +319,6 @@ export function messengerRoutes(db: Db) {
       targetId: updated.targetId,
       isEnabled: updated.isEnabled,
       agentId: updated.agentId,
-      workflowPackKey: updated.workflowPackKey,
       hasToken: !!updated.tokenEnc,
     });
   });

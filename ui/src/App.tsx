@@ -25,7 +25,6 @@ import { Inbox } from "./pages/Inbox";
 import { Chat } from "./pages/Chat";
 import { Meetings } from "./pages/Meetings";
 import { Skills } from "./pages/Skills";
-import { WorkflowPacks } from "./pages/WorkflowPacks";
 import { CompanySettings } from "./pages/CompanySettings";
 import { DesignGuide } from "./pages/DesignGuide";
 import { OrgChart } from "./pages/OrgChart";
@@ -150,7 +149,6 @@ function boardRoutes() {
       <Route path="chat" element={<Chat />} />
       <Route path="meetings" element={<Meetings />} />
       <Route path="skills" element={<Skills />} />
-      <Route path="workflow-packs" element={<WorkflowPacks />} />
       <Route path="documents/*" element={<Documents />} />
       <Route path="design-guide" element={<DesignGuide />} />
     </>

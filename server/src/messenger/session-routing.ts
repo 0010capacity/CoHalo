@@ -23,7 +23,6 @@ export type SessionTargetRoute = {
   sessionName: string;
   targetId: string;
   agentId?: string;
-  workflowPackKey?: string;
 };
 
 export type AgentSessionRoute = {
@@ -174,7 +173,6 @@ export async function resolveSessionTargetRouteFromDb(params: {
       sessionName,
       targetId,
       ...(session.agentId ? { agentId: session.agentId } : {}),
-      ...(session.workflowPackKey ? { workflowPackKey: session.workflowPackKey } : {}),
     };
   }
 

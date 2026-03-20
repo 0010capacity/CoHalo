@@ -63,6 +63,9 @@ export function companyService(db: Db) {
   }
 
   function isIssuePrefixConflict(error: unknown) {
+    if (error instanceof Error && error.message.includes("companies_issue_prefix_idx")) {
+      return true;
+    }
     const constraint = typeof error === "object" && error !== null && "constraint" in error
       ? (error as { constraint?: string }).constraint
       : typeof error === "object" && error !== null && "constraint_name" in error

@@ -58,7 +58,6 @@ export const messengerSessions = pgTable(
     targetId: text("target_id").notNull(), // Chat ID, channel ID, etc.
     name: text("name"), // Friendly name for the session
     agentId: uuid("agent_id").references(() => agents.id, { onDelete: "set null" }),
-    workflowPackKey: text("workflow_pack_key"),
     tokenEnc: text("token_enc"), // Per-session token override
     isEnabled: boolean("is_enabled").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -135,7 +134,6 @@ export interface MessengerSessionConfig {
   enabled?: boolean;
   token?: string;
   agentId?: string;
-  workflowPackKey?: string;
 }
 
 /**
@@ -172,7 +170,6 @@ export interface DecryptedMessengerSession {
   targetId: string;
   enabled: boolean;
   agentId: string | null;
-  workflowPackKey: string | null;
   token: string | null;
 }
 
@@ -185,5 +182,4 @@ export interface ResolvedSessionRoute {
   sessionName: string | null;
   targetId: string;
   agentId: string | null;
-  workflowPackKey: string | null;
 }

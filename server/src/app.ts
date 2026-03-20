@@ -31,7 +31,6 @@ import { skillRoutes } from "./routes/skills.js";
 import { oauthRoutes } from "./routes/oauth.js";
 import { messengerRoutes } from "./routes/messenger.js";
 import { inboxRoutes } from "./routes/inbox.js";
-import { workflowPackRoutes } from "./routes/workflow-packs.js";
 import { skillCatalogRoutes } from "./routes/skill-catalog.js";
 import { skillLearningRoutes } from "./routes/skill-learning.js";
 import { documentRoutes } from "./routes/documents.js";
@@ -138,7 +137,6 @@ export async function createApp(
   api.use(oauthRoutes(db));
   api.use(messengerRoutes(db));
   api.use(inboxRoutes(db));
-  api.use(workflowPackRoutes(db));
   api.use(skillCatalogRoutes());
   api.use(skillLearningRoutes(db));
   api.use(documentRoutes(db));

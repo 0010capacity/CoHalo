@@ -19,7 +19,6 @@ export { skillRoutes } from "./skills.js";
 export { oauthRoutes } from "./oauth.js";
 export { messengerRoutes } from "./messenger.js";
 export { inboxRoutes } from "./inbox.js";
-export { workflowPackRoutes } from "./workflow-packs.js";
 export { skillCatalogRoutes } from "./skill-catalog.js";
 export { skillLearningRoutes } from "./skill-learning.js";
 export { documentRoutes } from "./documents.js";
