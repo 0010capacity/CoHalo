@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Circle, Plus } from "lucide-react";
+import { Circle, Plus, Moon, Sun } from "lucide-react";
 import { useQueries } from "@tanstack/react-query";
 import {
   DndContext,
@@ -18,6 +18,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { useCompany } from "../context/CompanyContext";
 import { useDialog } from "../context/DialogContext";
+import { useTheme } from "../context/ThemeContext";
 import { cn } from "../lib/utils";
 import { queryKeys } from "../lib/queryKeys";
 import { sidebarBadgesApi } from "../api/sidebarBadges";
@@ -154,6 +155,8 @@ function SortableCompanyItem({
 export function CompanyRail() {
   const { companies, selectedCompanyId, setSelectedCompanyId } = useCompany();
   const { openOnboarding } = useDialog();
+  const { theme, toggleTheme } = useTheme();
+  const nextTheme = theme === "dark" ? "light" : "dark";
   const sidebarCompanies = useMemo(
     () => companies.filter((company) => company.status !== "archived"),
     [companies],
@@ -267,7 +270,7 @@ export function CompanyRail() {
             <Circle className="h-5 w-5 text-foreground" />
       </div>
 
-      {/* Company list */}
+      {/* Company list with add button */}
       <div className="flex-1 flex flex-col items-center gap-2 py-3 w-full overflow-y-auto overflow-x-hidden scrollbar-none">
         <DndContext
           sensors={sensors}
@@ -290,13 +293,8 @@ export function CompanyRail() {
             ))}
           </SortableContext>
         </DndContext>
-      </div>
 
-      {/* Separator before add button */}
-      <div className="w-8 h-px bg-border mx-auto shrink-0" />
-
-      {/* Add company button */}
-      <div className="flex items-center justify-center py-2 shrink-0">
+        {/* Add company button - right after last company */}
         <Tooltip delayDuration={300}>
           <TooltipTrigger asChild>
             <button
@@ -309,6 +307,24 @@ export function CompanyRail() {
           </TooltipTrigger>
           <TooltipContent side="right" sideOffset={8}>
             <p>Add company</p>
+          </TooltipContent>
+        </Tooltip>
+      </div>
+
+      {/* Theme toggle at bottom */}
+      <div className="flex items-center justify-center py-2 shrink-0">
+        <Tooltip delayDuration={300}>
+          <TooltipTrigger asChild>
+            <button
+              onClick={toggleTheme}
+              className="flex items-center justify-center w-8 h-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent/50 transition-colors"
+              aria-label={`Switch to ${nextTheme} mode`}
+            >
+              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="right" sideOffset={8}>
+            <p>Switch to {nextTheme} mode</p>
           </TooltipContent>
         </Tooltip>
       </div>
