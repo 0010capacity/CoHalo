@@ -9,6 +9,15 @@ import type {
   SkillLearnStatus,
   SkillLearnJob,
 } from "@cohalo/db";
+import { skillService } from "./skills.js";
+
+// Types for installed skills
+export interface InstalledSkill {
+  name: string;
+  path: string;
+  scope: "project" | "global";
+  agents: string[];
+}
 
 // Constants
 export const SKILL_LEARN_PROVIDER_TO_AGENT: Record<SkillLearnProvider, string> = {
@@ -176,6 +185,7 @@ export function skillLearningService(db: Db) {
     repo: string,
     skillId: string,
     providers: SkillLearnProvider[],
+    options?: { assignToAgentIds?: string[] },
   ): SkillLearnJob {
     const id = randomUUID();
     const normalizedSkillId = normalizeSkillLearnSkillId(skillId, repo);
@@ -189,6 +199,7 @@ export function skillLearningService(db: Db) {
       skillId: normalizedSkillId,
       providers,
       agents,
+      assignToAgentIds: options?.assignToAgentIds,
       status: "queued",
       command: `npx ${args.join(" ")}`,
       createdAt: new Date(),
@@ -266,6 +277,37 @@ export function skillLearningService(db: Db) {
         job.updatedAt = job.completedAt;
         if (code === 0) {
           job.status = "succeeded";
+
+          // Register skill in database and optionally assign to agents
+          (async () => {
+            try {
+              const skills = skillService(db);
+              // Check if skill already exists
+              let skillRecord = await skills.getByName(job.skillId);
+              if (!skillRecord) {
+                // Create new skill record
+                skillRecord = await skills.create({
+                  name: job.skillId,
+                  displayName: job.skillId,
+                  description: `Skill from ${job.repo}`,
+                  category: "other",
+                  requiresBins: [],
+                  requiresEnv: [],
+                });
+              }
+
+              // Assign to specified agents if any
+              if (job.assignToAgentIds && job.assignToAgentIds.length > 0 && skillRecord) {
+                for (const agentId of job.assignToAgentIds) {
+                  await skills.assignToAgent(agentId, skillRecord.id);
+                }
+              }
+            } catch (err) {
+              console.warn(`[skills.learn] failed to register skill: ${String(err)}`);
+            }
+          })().catch(err => {
+            console.warn(`[skills.learn] failed to register/assign skill: ${String(err)}`);
+          });
         } else {
           job.status = "failed";
           job.error = signal ? `process terminated by ${signal}` : `process exited with code ${String(code)}`;
@@ -364,6 +406,92 @@ export function skillLearningService(db: Db) {
     return [...jobMap.values()];
   }
 
+  /**
+   * List installed skills from the skills CLI
+   */
+  async function listInstalledSkills(): Promise<InstalledSkill[]> {
+    return new Promise((resolve, reject) => {
+      const child = spawn(SKILLS_NPX_CMD, ["skills@latest", "list", "--json"], {
+        cwd: process.cwd(),
+        env: { ...process.env, FORCE_COLOR: "0" },
+        stdio: ["ignore", "pipe", "pipe"],
+        shell: process.platform === "win32",
+      });
+
+      let stdout = "";
+      let stderr = "";
+
+      child.stdout?.setEncoding("utf8");
+      child.stderr?.setEncoding("utf8");
+      child.stdout?.on("data", (chunk: string | Buffer) => {
+        stdout += String(chunk);
+      });
+      child.stderr?.on("data", (chunk: string | Buffer) => {
+        stderr += String(chunk);
+      });
+
+      child.on("close", (code: number | null) => {
+        if (code === 0) {
+          try {
+            // Parse JSON output, skipping npm warnings
+            const lines = stdout.split("\n");
+            const jsonLine = lines.find((line) => line.trim().startsWith("["));
+            if (jsonLine) {
+              const skills = JSON.parse(jsonLine) as InstalledSkill[];
+              resolve(skills);
+            } else {
+              resolve([]);
+            }
+          } catch (err) {
+            console.warn(`[skills.list] failed to parse output: ${String(err)}`);
+            resolve([]);
+          }
+        } else {
+          console.warn(`[skills.list] failed with code ${code}: ${stderr}`);
+          resolve([]);
+        }
+      });
+
+      child.on("error", (err: Error) => {
+        console.warn(`[skills.list] error: ${err.message}`);
+        resolve([]);
+      });
+    });
+  }
+
+  /**
+   * Sync installed skills to the database
+   * Returns the number of skills synced
+   */
+  async function syncInstalledSkills(): Promise<{ synced: number; skills: InstalledSkill[] }> {
+    const installed = await listInstalledSkills();
+    const skills = skillService(db);
+    let synced = 0;
+
+    for (const skill of installed) {
+      try {
+        // Check if skill already exists in DB
+        const existing = await skills.getByName(skill.name);
+        if (!existing) {
+          // Create new skill record
+          await skills.create({
+            name: skill.name,
+            displayName: skill.name,
+            description: `Installed skill from ${skill.scope} scope`,
+            category: "other",
+            requiresBins: [],
+            requiresEnv: [],
+          });
+          synced++;
+        }
+      } catch (err) {
+        console.warn(`[skills.sync] failed to sync skill ${skill.name}: ${String(err)}`);
+      }
+    }
+
+    return { synced, skills: installed };
+  }
+
   return {
     // Constants
     SKILL_LEARN_REPO_RE,
@@ -380,5 +508,8 @@ export function skillLearningService(db: Db) {
     getAllJobs,
     // History queries
     getHistory,
+    // Installed skills
+    listInstalledSkills,
+    syncInstalledSkills,
   };
 }

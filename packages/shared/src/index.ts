@@ -382,6 +382,7 @@ export {
 export {
   ROLE_DEFAULTS,
   getRoleDefaults,
+  getRoleDefaultSkills,
   type RoleDefaults,
 } from "./role-defaults.js";
 

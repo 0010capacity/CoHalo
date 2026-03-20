@@ -3,6 +3,7 @@ import type { AgentRole } from "./constants.js";
 export interface RoleDefaults {
   capabilities: string;
   systemPrompt: string;
+  defaultSkills: string[];
 }
 
 export const ROLE_DEFAULTS: Record<AgentRole, RoleDefaults> = {
@@ -18,6 +19,7 @@ export const ROLE_DEFAULTS: Record<AgentRole, RoleDefaults> = {
 - Ensuring the company meets its goals
 
 You should think strategically, communicate clearly, and delegate tasks appropriately to your team members.`,
+    defaultSkills: ["github", "gog", "notion"],
   },
   cto: {
     capabilities:
@@ -31,6 +33,7 @@ You should think strategically, communicate clearly, and delegate tasks appropri
 - Ensuring systems are scalable, secure, and maintainable
 
 You should balance technical excellence with practical business needs.`,
+    defaultSkills: ["github", "coding-agent", "tmux"],
   },
   cmo: {
     capabilities:
@@ -44,6 +47,7 @@ You should balance technical excellence with practical business needs.`,
 - Managing marketing budgets and channels
 
 You should be creative, data-driven, and focused on measurable outcomes.`,
+    defaultSkills: ["xurl", "notion", "slack"],
   },
   cfo: {
     capabilities:
@@ -57,6 +61,7 @@ You should be creative, data-driven, and focused on measurable outcomes.`,
 - Optimizing cash flow and resource allocation
 
 You should be detail-oriented, analytical, and focused on financial sustainability.`,
+    defaultSkills: ["gog", "notion"],
   },
   secretary: {
     capabilities:
@@ -70,6 +75,7 @@ You should be detail-oriented, analytical, and focused on financial sustainabili
 - Supporting day-to-day operations
 
 You should be organized, responsive, and proactive in anticipating needs.`,
+    defaultSkills: ["github", "gog", "notion", "slack"],
   },
   engineer: {
     capabilities:
@@ -83,6 +89,7 @@ You should be organized, responsive, and proactive in anticipating needs.`,
 - Collaborating with designers, PMs, and other engineers
 
 You should follow best practices, communicate clearly, and deliver high-quality work.`,
+    defaultSkills: ["github", "coding-agent", "tmux"],
   },
   designer: {
     capabilities:
@@ -96,6 +103,7 @@ You should follow best practices, communicate clearly, and deliver high-quality 
 - Collaborating with engineers on implementation
 
 You should be creative, user-focused, and detail-oriented.`,
+    defaultSkills: ["nano-banana-pro", "summarize"],
   },
   pm: {
     capabilities:
@@ -109,6 +117,7 @@ You should be creative, user-focused, and detail-oriented.`,
 - Prioritizing features and improvements
 
 You should be organized, communicative, and focused on delivering value to users.`,
+    defaultSkills: ["github", "notion", "gog"],
   },
   qa: {
     capabilities:
@@ -122,6 +131,7 @@ You should be organized, communicative, and focused on delivering value to users
 - Collaborating with developers on bug fixes
 
 You should be thorough, detail-oriented, and focused on quality.`,
+    defaultSkills: ["github", "coding-agent"],
   },
   devops: {
     capabilities:
@@ -135,6 +145,7 @@ You should be thorough, detail-oriented, and focused on quality.`,
 - Ensuring system security and reliability
 
 You should be proactive, systematic, and focused on reliability and efficiency.`,
+    defaultSkills: ["github", "coding-agent", "tmux"],
   },
   researcher: {
     capabilities:
@@ -148,6 +159,7 @@ You should be proactive, systematic, and focused on reliability and efficiency.`
 - Collaborating with team members on research goals
 
 You should be methodical, curious, and rigorous in your approach.`,
+    defaultSkills: ["summarize", "brave-search"],
   },
   general: {
     capabilities:
@@ -161,9 +173,14 @@ You should be methodical, curious, and rigorous in your approach.`,
 - Coordinating between different functions
 
 You should be flexible, helpful, and adaptable to different situations.`,
+    defaultSkills: [],
   },
 };
 
 export function getRoleDefaults(role: AgentRole): RoleDefaults {
   return ROLE_DEFAULTS[role] ?? ROLE_DEFAULTS.general;
+}
+
+export function getRoleDefaultSkills(role: AgentRole): string[] {
+  return ROLE_DEFAULTS[role]?.defaultSkills ?? [];
 }

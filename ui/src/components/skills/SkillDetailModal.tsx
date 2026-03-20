@@ -3,6 +3,8 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { skillCatalogApi, type SkillCatalogEntry, type SkillCatalogDetail } from "@/api/skill-catalog";
 import { skillLearningApi } from "@/api/skill-learning";
+import { agentsApi } from "@/api/agents";
+import { useCompany } from "@/context/CompanyContext";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -31,7 +33,9 @@ interface SkillDetailModalProps {
 
 export function SkillDetailModal({ skill, open, onOpenChange }: SkillDetailModalProps) {
   const { t } = useTranslation("pages");
+  const { selectedCompanyId } = useCompany();
   const [selectedProviders, setSelectedProviders] = useState<string[]>(["claude"]);
+  const [selectedAgentIds, setSelectedAgentIds] = useState<string[]>([]);
   const [learnStarted, setLearnStarted] = useState(false);
 
   // Fetch skill detail
@@ -41,6 +45,13 @@ export function SkillDetailModal({ skill, open, onOpenChange }: SkillDetailModal
     enabled: open,
   });
 
+  // Fetch company agents for selection
+  const { data: companyAgents } = useQuery({
+    queryKey: ["agents", "list", selectedCompanyId],
+    queryFn: () => agentsApi.list(selectedCompanyId!),
+    enabled: open && !!selectedCompanyId,
+  });
+
   // Learn skill mutation
   const learnMutation = useMutation({
     mutationFn: () =>
@@ -48,6 +59,7 @@ export function SkillDetailModal({ skill, open, onOpenChange }: SkillDetailModal
         repo: skill.repo,
         skillId: skill.skillId,
         providers: selectedProviders as any,
+        agentIds: selectedAgentIds.length > 0 ? selectedAgentIds : undefined,
       }),
     onSuccess: () => {
       setLearnStarted(true);
@@ -64,6 +76,14 @@ export function SkillDetailModal({ skill, open, onOpenChange }: SkillDetailModal
     );
   };
 
+  const toggleAgent = (agentId: string) => {
+    setSelectedAgentIds((prev) =>
+      prev.includes(agentId)
+        ? prev.filter((id) => id !== agentId)
+        : [...prev, agentId]
+    );
+  };
+
   const handleLearn = () => {
     if (selectedProviders.length === 0) return;
     learnMutation.mutate();
@@ -74,6 +94,7 @@ export function SkillDetailModal({ skill, open, onOpenChange }: SkillDetailModal
     if (open) {
       setLearnStarted(false);
       setSelectedProviders(["claude"]);
+      setSelectedAgentIds([]);
     }
   }, [open]);
 
@@ -227,26 +248,61 @@ export function SkillDetailModal({ skill, open, onOpenChange }: SkillDetailModal
                   {t("skills.detail.learning", "Skill learning job started. Check the skill learning page for progress.")}
                 </div>
               ) : (
-                <div className="space-y-3">
-                  <div className="flex flex-wrap gap-2">
-                    {availableProviders.map((provider) => (
-                      <button
-                        key={provider.id}
-                        type="button"
-                        onClick={() => toggleProvider(provider.id)}
-                        className={`
-                          flex items-center gap-2 px-3 py-1.5 text-xs rounded border transition-colors
-                          ${
-                            selectedProviders.includes(provider.id)
-                              ? "bg-primary/10 border-primary text-primary"
-                              : "bg-muted/50 border-border hover:bg-muted"
-                          }
-                        `}
-                      >
-                        <span>{provider.icon}</span>
-                        <span>{provider.label}</span>
-                      </button>
-                    ))}
+                <div className="space-y-4">
+                  {/* Agent selection */}
+                  {companyAgents && companyAgents.length > 0 && (
+                    <div>
+                      <label className="text-xs font-medium text-muted-foreground">
+                        {t("skills.detail.assign_to_agents", "Assign to agents (optional)")}
+                      </label>
+                      <div className="flex flex-wrap gap-2 mt-1.5">
+                        {companyAgents.map((agent) => (
+                          <button
+                            key={agent.id}
+                            type="button"
+                            onClick={() => toggleAgent(agent.id)}
+                            className={`
+                              flex items-center gap-1.5 px-2.5 py-1 text-xs rounded border transition-colors
+                              ${
+                                selectedAgentIds.includes(agent.id)
+                                  ? "bg-primary/10 border-primary text-primary"
+                                  : "bg-muted/50 border-border hover:bg-muted"
+                              }
+                            `}
+                          >
+                            {agent.icon && <span>{agent.icon}</span>}
+                            <span>{agent.name}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Provider selection */}
+                  <div>
+                    <label className="text-xs font-medium text-muted-foreground">
+                      {t("skills.detail.providers", "Install for")}
+                    </label>
+                    <div className="flex flex-wrap gap-2 mt-1.5">
+                      {availableProviders.map((provider) => (
+                        <button
+                          key={provider.id}
+                          type="button"
+                          onClick={() => toggleProvider(provider.id)}
+                          className={`
+                            flex items-center gap-2 px-3 py-1.5 text-xs rounded border transition-colors
+                            ${
+                              selectedProviders.includes(provider.id)
+                                ? "bg-primary/10 border-primary text-primary"
+                                : "bg-muted/50 border-border hover:bg-muted"
+                            }
+                          `}
+                        >
+                          <span>{provider.icon}</span>
+                          <span>{provider.label}</span>
+                        </button>
+                      ))}
+                    </div>
                   </div>
                   <Button
                     onClick={handleLearn}

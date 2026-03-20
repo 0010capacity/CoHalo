@@ -21,6 +21,8 @@ import {
   upgradeOrgTemplate,
   applyOrgTemplateSchema,
   getRoleDefaults,
+  getRoleDefaultSkills,
+  type AgentRole,
 } from "@cohalo/shared";
 import { deduplicateAgentName } from "../services/agents.js";
 import { validate } from "../middleware/validate.js";
@@ -34,6 +36,7 @@ import {
   issueService,
   logActivity,
   secretService,
+  skillService,
 } from "../services/index.js";
 import { conflict, forbidden, notFound, unprocessable } from "../errors.js";
 import { assertBoard, assertCompanyAccess, getActorInfo } from "./authz.js";
@@ -408,6 +411,33 @@ export function agentRoutes(db: Db) {
   });
 
   router.post(
+    "/adapters/:type/test-environment",
+    validate(testAdapterEnvironmentSchema),
+    async (req, res) => {
+      const type = req.params.type as string;
+
+      const adapter = findServerAdapter(type);
+      if (!adapter) {
+        res.status(404).json({ error: `Unknown adapter type: ${type}` });
+        return;
+      }
+
+      const inputAdapterConfig =
+        (req.body?.adapterConfig ?? {}) as Record<string, unknown>;
+
+      // For global test environment (before company is created), 
+      // we can just use the provided config directly.
+      const result = await adapter.testEnvironment({
+        companyId: "global",
+        adapterType: type,
+        config: inputAdapterConfig,
+      });
+
+      res.json(result);
+    },
+  );
+
+  router.post(
     "/companies/:companyId/adapters/:type/test-environment",
     validate(testAdapterEnvironmentSchema),
     async (req, res) => {
@@ -677,12 +707,38 @@ export function agentRoutes(db: Db) {
 
     const requiresApproval = company.requireBoardApprovalForNewAgents;
     const status = requiresApproval ? "pending_approval" : "idle";
-    const agent = await svc.create(companyId, {
+    let agent = await svc.create(companyId, {
       ...normalizedHireInput,
       status,
       spentMonthlyCents: 0,
       lastHeartbeatAt: null,
     });
+
+    if (company.workspacePath) {
+      const agentWorkspaceDir = path.join(company.workspacePath, "agents", agent.id);
+      const updatedConfig = {
+        ...(agent.adapterConfig as Record<string, unknown> || {}),
+        cwd: agentWorkspaceDir,
+      };
+      await svc.update(agent.id, { adapterConfig: updatedConfig });
+      agent.adapterConfig = updatedConfig;
+    }
+
+    // Auto-assign default skills based on role
+    const defaultSkillNames = getRoleDefaultSkills(agent.role as AgentRole);
+    if (defaultSkillNames.length > 0) {
+      try {
+        const allSkills = await skillService(db).listAll();
+        const skillIds = allSkills
+          .filter((s) => defaultSkillNames.includes(s.name))
+          .map((s) => s.id);
+        if (skillIds.length > 0) {
+          await skillService(db).batchAssignToAgent(agent.id, skillIds);
+        }
+      } catch (err) {
+        console.warn(`[agents] failed to auto-assign default skills: ${String(err)}`);
+      }
+    }
 
     let approval: Awaited<ReturnType<typeof approvalsSvc.getById>> | null = null;
     const actor = getActorInfo(req);
@@ -801,13 +857,42 @@ export function agentRoutes(db: Db) {
       normalizedAdapterConfig,
     );
 
-    const agent = await svc.create(companyId, {
+    let agent = await svc.create(companyId, {
       ...req.body,
       adapterConfig: normalizedAdapterConfig,
       status: "idle",
       spentMonthlyCents: 0,
       lastHeartbeatAt: null,
     });
+
+    const companySvc = companyService(db);
+    const company = await companySvc.getById(companyId);
+
+    if (company?.workspacePath) {
+      const agentWorkspaceDir = path.join(company.workspacePath, "agents", agent.id);
+      const updatedConfig = {
+        ...(agent.adapterConfig as Record<string, unknown> || {}),
+        cwd: agentWorkspaceDir,
+      };
+      await svc.update(agent.id, { adapterConfig: updatedConfig });
+      agent.adapterConfig = updatedConfig;
+    }
+
+    // Auto-assign default skills based on role
+    const defaultSkillNames = getRoleDefaultSkills(agent.role as AgentRole);
+    if (defaultSkillNames.length > 0) {
+      try {
+        const allSkills = await skillService(db).listAll();
+        const skillIds = allSkills
+          .filter((s) => defaultSkillNames.includes(s.name))
+          .map((s) => s.id);
+        if (skillIds.length > 0) {
+          await skillService(db).batchAssignToAgent(agent.id, skillIds);
+        }
+      } catch (err) {
+        console.warn(`[agents] failed to auto-assign default skills: ${String(err)}`);
+      }
+    }
 
     const actor = getActorInfo(req);
     await logActivity(db, {
@@ -914,6 +999,22 @@ export function agentRoutes(db: Db) {
             };
             await svc.update(createdAgent.id, { adapterConfig: updatedConfig });
             createdAgent.adapterConfig = updatedConfig;
+          }
+
+          // Auto-assign default skills based on role
+          const defaultSkillNames = getRoleDefaultSkills(createdAgent.role as AgentRole);
+          if (defaultSkillNames.length > 0) {
+            try {
+              const allSkills = await skillService(db).listAll();
+              const skillIds = allSkills
+                .filter((s) => defaultSkillNames.includes(s.name))
+                .map((s) => s.id);
+              if (skillIds.length > 0) {
+                await skillService(db).batchAssignToAgent(createdAgent.id, skillIds);
+              }
+            } catch (err) {
+              console.warn(`[agents] failed to auto-assign default skills: ${String(err)}`);
+            }
           }
 
           // V2: Use stable key for mapping

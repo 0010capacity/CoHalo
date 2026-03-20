@@ -26,6 +26,7 @@ export interface CreateSkillLearnInput {
   repo: string;
   skillId?: string;
   providers: SkillLearnProvider[];
+  agentIds?: string[];
 }
 
 export interface SkillLearningHistoryParams {
@@ -41,6 +42,22 @@ export interface SkillLearningHistoryParams {
 
 export interface SkillLearningHistoryResult {
   history: SkillLearnJob[];
+}
+
+export interface InstalledSkill {
+  name: string;
+  path: string;
+  scope: "project" | "global";
+  agents: string[];
+}
+
+export interface InstalledSkillsResult {
+  skills: InstalledSkill[];
+}
+
+export interface SyncResult {
+  synced: number;
+  skills: InstalledSkill[];
 }
 
 export const skillLearningApi = {
@@ -77,4 +94,12 @@ export const skillLearningApi = {
   // Prune old jobs
   pruneJobs: () =>
     api.post<{ ok: boolean }>("/skill-learning/prune", {}),
+
+  // List installed skills from the skills CLI
+  listInstalled: () =>
+    api.get<InstalledSkillsResult>("/skill-learning/installed"),
+
+  // Sync installed skills to database
+  syncInstalled: () =>
+    api.post<SyncResult>("/skill-learning/sync", {}),
 };

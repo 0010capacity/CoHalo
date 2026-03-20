@@ -2,6 +2,7 @@ import { Router } from "express";
 import type { Db } from "@cohalo/db";
 import { skillLearningService } from "../services/skill-learning.js";
 import type { SkillLearnStatus } from "@cohalo/db";
+import type { InstalledSkill } from "../services/skill-learning.js";
 
 export function skillLearningRoutes(db: Db) {
   const router = Router();
@@ -10,7 +11,7 @@ export function skillLearningRoutes(db: Db) {
   // Create a new skill learning job
   router.post("/skill-learning/learn", async (req, res) => {
     try {
-      const { repo, skillId, providers } = req.body;
+      const { repo, skillId, providers, agentIds } = req.body;
 
       if (!repo || typeof repo !== "string") {
         res.status(400).json({ error: "repo is required" });
@@ -28,7 +29,9 @@ export function skillLearningRoutes(db: Db) {
         return;
       }
 
-      const job = service.createSkillLearnJob(repo, skillId ?? "", normalizedProviders);
+      const job = service.createSkillLearnJob(repo, skillId ?? "", normalizedProviders, {
+        assignToAgentIds: agentIds ?? [],
+      });
       res.status(201).json(job);
     } catch (error) {
       console.error("[skill-learning] Error creating job:", error);
@@ -123,6 +126,28 @@ export function skillLearningRoutes(db: Db) {
     } catch (error) {
       console.error("[skill-learning] Error pruning jobs:", error);
       res.status(500).json({ error: "Failed to prune jobs" });
+    }
+  });
+
+  // List installed skills from the skills CLI
+  router.get("/skill-learning/installed", async (req, res) => {
+    try {
+      const skills = await service.listInstalledSkills();
+      res.json({ skills });
+    } catch (error) {
+      console.error("[skill-learning] Error listing installed skills:", error);
+      res.status(500).json({ error: "Failed to list installed skills" });
+    }
+  });
+
+  // Sync installed skills to database
+  router.post("/skill-learning/sync", async (req, res) => {
+    try {
+      const result = await service.syncInstalledSkills();
+      res.json(result);
+    } catch (error) {
+      console.error("[skill-learning] Error syncing installed skills:", error);
+      res.status(500).json({ error: "Failed to sync installed skills" });
     }
   });
 

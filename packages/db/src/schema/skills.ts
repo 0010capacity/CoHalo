@@ -175,6 +175,7 @@ export interface SkillLearnJob {
   skillId: string;
   providers: SkillLearnProvider[];
   agents: string[];
+  assignToAgentIds?: string[];
   status: SkillLearnStatus;
   command: string;
   createdAt: Date;
