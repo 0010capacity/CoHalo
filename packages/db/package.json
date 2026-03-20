@@ -28,7 +28,7 @@
     "build": "tsc && cp -r src/migrations dist/migrations",
     "clean": "rm -rf dist",
     "typecheck": "tsc --noEmit",
-    "generate": "tsc -p tsconfig.json && drizzle-kit generate",
+    "generate": "tsc -p tsconfig.json && drizzle-kit generate && cp -r src/migrations dist/migrations",
     "migrate": "tsx src/migrate.ts",
     "seed": "tsx src/seed.ts"
   },

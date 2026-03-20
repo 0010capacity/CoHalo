@@ -34,6 +34,8 @@ import { Button } from "@/components/ui/button";
 import { cn } from "../lib/utils";
 import { extractModelName, extractProviderIdWithFallback } from "../lib/model-utils";
 import { getUIAdapter } from "../adapters";
+import { CompanyGenreSelector } from "./CompanyGenreSelector";
+import { getGenreGoalTemplate, getSuggestedTemplates, type CompanyGenreKey } from "../lib/company-genres";
 import { defaultCreateValues } from "./agent-config-defaults";
 import {
   DEFAULT_CODEX_LOCAL_BYPASS_APPROVALS_AND_SANDBOX,
@@ -250,6 +252,8 @@ export function OnboardingWizard() {
   // Step 1
   const [companyName, setCompanyName] = useState("");
   const [companyGoal, setCompanyGoal] = useState("");
+  const [selectedGenre, setSelectedGenre] = useState<CompanyGenreKey | null>(null);
+  const [isGoalManuallyEdited, setIsGoalManuallyEdited] = useState(false);
   const [companyTemplate, setCompanyTemplate] = useState<CompanyTemplateKey>("balanced_startup");
   const [companyWorkspacePath, setCompanyWorkspacePath] = useState("");
 
@@ -396,6 +400,37 @@ export function OnboardingWizard() {
     taskDescription,
   ]);
 
+  const handleGenreChange = useCallback((genreKey: CompanyGenreKey | null) => {
+    setSelectedGenre(genreKey);
+    if (!genreKey) {
+      setCompanyGoal("");
+      setIsGoalManuallyEdited(false);
+      return;
+    }
+    
+    const goalTemplate = getGenreGoalTemplate(t, genreKey, {
+      companyName: companyName || "our company"
+    });
+    setCompanyGoal(goalTemplate);
+    setIsGoalManuallyEdited(false);
+    
+    const suggestedTemplates = getSuggestedTemplates(genreKey);
+    if (suggestedTemplates.length > 0 && companyTemplate === "balanced_startup") {
+      setCompanyTemplate(suggestedTemplates[0]);
+    }
+  }, [t, companyName, companyTemplate]);
+
+  const handleGoalChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setCompanyGoal(e.target.value);
+    setIsGoalManuallyEdited(true);
+  };
+
+  const handleResetToSuggestion = () => {
+    if (selectedGenre) {
+      handleGenreChange(selectedGenre);
+    }
+  };
+
   const {
     data: adapterModels,
     error: adapterModelsError,
@@ -456,6 +491,8 @@ export function OnboardingWizard() {
     setError(null);
     setCompanyName("");
     setCompanyGoal("");
+    setSelectedGenre(null);
+    setIsGoalManuallyEdited(false);
     setCompanyTemplate("balanced_startup");
     setAgentName("CEO");
     setAdapterType("claude_local");
@@ -581,6 +618,11 @@ export function OnboardingWizard() {
   }
 
   async function handleStep1Next() {
+    if (!companyWorkspacePath.trim()) {
+      setError(t("wizard.workspace_path_required", "작업 공간 경로를 필수로 지정해야 합니다."));
+      return;
+    }
+
     setLoading(true);
     setError(null);
     try {
@@ -842,7 +884,7 @@ export function OnboardingWizard() {
     if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
       e.preventDefault();
       if (step === 0 && selectedLanguage) handleStep0Next();
-      else if (step === 1 && companyName.trim()) handleStep1Next();
+      else if (step === 1 && companyName.trim() && companyWorkspacePath.trim()) handleStep1Next();
       else if (step === 2 && agentName.trim()) handleStep2Next();
       else if (step === 3 && taskTitle.trim()) handleStep3Next();
       else if (step === 4) handleLaunch();
@@ -875,7 +917,7 @@ export function OnboardingWizard() {
 
             {/* Header with progress */}
             {step !== 0 && (
-              <div className="px-6 py-4 border-b border-border shrink-0">
+              <div className="pl-6 pr-12 py-4 border-b border-border shrink-0">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Sparkles className="h-4 w-4 text-primary" />
@@ -951,47 +993,48 @@ export function OnboardingWizard() {
                       autoFocus
                     />
                   </div>
+
                   <div>
                     <label className="text-xs text-muted-foreground mb-2 block">
-                      {t("wizard.company_template")}
+                      회사 도메인 (선택)
                     </label>
-                    <div className="grid grid-cols-1 gap-2">
-                      {companyTemplateConfigs.map((config) => (
-                        <button
-                          key={config.key}
-                          type="button"
-                          className={cn(
-                            "rounded-md border border-border px-3 py-2 text-left text-xs transition-colors hover:bg-accent/50",
-                            companyTemplate === config.key && "border-primary bg-primary/5"
-                          )}
-                          onClick={() => setCompanyTemplate(config.key)}
-                        >
-                          <div className="font-medium text-sm">{getTemplateLabel(t, config.key)}</div>
-                          <div className="text-muted-foreground mt-0.5">{getTemplateDescription(t, config.key)}</div>
-                          <div className="mt-1 text-[11px] text-muted-foreground">
-                            {getHiringOrderPrefix(t)} {config.organization.hiringOrder.map((role) => role.toUpperCase()).join(" → ")}
-                          </div>
-                          <div className="mt-1 text-[11px] text-muted-foreground">
-                            {getSeedScopeNote(t)}
-                          </div>
-                        </button>
-                      ))}
-                    </div>
+                    <CompanyGenreSelector 
+                      value={selectedGenre} 
+                      onChange={handleGenreChange}
+                    />
                   </div>
+
                   <div>
-                    <label className="text-xs text-muted-foreground mb-1 block">
-                      {t("wizard.company_goal")}
-                    </label>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="text-xs text-muted-foreground">
+                        {t("wizard.company_goal")}
+                      </label>
+                      {isGoalManuallyEdited && selectedGenre && (
+                        <button
+                          type="button"
+                          onClick={handleResetToSuggestion}
+                          className="text-[10px] text-primary hover:underline"
+                        >
+                          추천 목표로 되돌리기
+                        </button>
+                      )}
+                    </div>
                     <textarea
                       className="w-full rounded-md border border-border bg-transparent px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-ring placeholder:text-muted-foreground/50 resize-none min-h-[60px]"
                       placeholder={t("wizard.company_goal_placeholder")}
                       value={companyGoal}
-                      onChange={(e) => setCompanyGoal(e.target.value)}
+                      onChange={handleGoalChange}
                     />
+                    {selectedGenre && !isGoalManuallyEdited && (
+                      <p className="text-[11px] text-muted-foreground mt-1">
+                        ✨ 장르에 맞춰 목표가 자동 생성되었습니다. 필요에 따라 수정하세요.
+                      </p>
+                    )}
                   </div>
+
                   <div>
                     <label className="text-xs text-muted-foreground mb-1 block">
-                      {t("wizard.workspace_path")}
+                      <span className="text-destructive mr-1">*</span>{t("wizard.workspace_path")}
                     </label>
                     <div className="flex gap-2">
                       <input
@@ -1036,6 +1079,7 @@ export function OnboardingWizard() {
                         key={template.key}
                         template={template}
                         selected={orgTemplateKey === template.key}
+                        recommendedFor={selectedGenre}
                         onClick={() => {
                           setOrgTemplateKey(orgTemplateKey === template.key ? null : template.key);
                         }}
