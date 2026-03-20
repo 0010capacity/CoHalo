@@ -109,3 +109,10 @@ export {
   DEFAULT_WORKFLOW_PACK_KEY,
   isWorkflowPackKey,
 } from "./workflow-pack.js";
+export type {
+  CompanyDocument,
+  DocumentVersion,
+  DocumentFilters,
+  CreateDocumentInput,
+  UpdateDocumentInput,
+} from "./document.js";

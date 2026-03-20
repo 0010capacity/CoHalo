@@ -30,6 +30,7 @@ import { CompanySettings } from "./pages/CompanySettings";
 import { DesignGuide } from "./pages/DesignGuide";
 import { OrgChart } from "./pages/OrgChart";
 import { NewAgent } from "./pages/NewAgent";
+import { Documents } from "./pages/Documents";
 import { AuthPage } from "./pages/Auth";
 import { BoardClaimPage } from "./pages/BoardClaim";
 import { InviteLandingPage } from "./pages/InviteLanding";
@@ -150,6 +151,7 @@ function boardRoutes() {
       <Route path="meetings" element={<Meetings />} />
       <Route path="skills" element={<Skills />} />
       <Route path="workflow-packs" element={<WorkflowPacks />} />
+      <Route path="documents/*" element={<Documents />} />
       <Route path="design-guide" element={<DesignGuide />} />
     </>
   );

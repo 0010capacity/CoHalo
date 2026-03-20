@@ -5,6 +5,7 @@ import { validate } from "../middleware/validate.js";
 import { meetingService } from "../services/meetings.js";
 import { heartbeatService } from "../services/heartbeat.js";
 import { agentService } from "../services/agents.js";
+import { documentService } from "../services/documents.js";
 import { resolveMentionedAgentIds } from "../services/meeting-mentions.js";
 import { publishLiveEvent } from "../services/live-events.js";
 import { assertCompanyAccess, getActorInfo } from "./authz.js";
@@ -201,6 +202,7 @@ export function meetingRoutes(db: Db) {
   const svc = meetingService(db);
   const heartbeatSvc = heartbeatService(db);
   const agentsSvc = agentService(db);
+  const docsSvc = documentService(db);
 
   /**
    * 비서 기반 스마트 라우팅:
@@ -506,6 +508,57 @@ export function meetingRoutes(db: Db) {
       clearContinuationTimers(meetingId);
 
       const updated = await svc.conclude(meetingId, req.body);
+
+      // 회의록 자동 생성 및 문서고 저장
+      try {
+        const agents = await agentsSvc.list(meeting.companyId);
+        const agentMap = new Map(agents.map((a) => [a.id, a]));
+        const messages = await svc.listMessages(meetingId);
+
+        const participants = await svc.getParticipants(meetingId);
+        const participantNames = participants.map((p) =>
+          p.agentId ? (agentMap.get(p.agentId)?.name ?? p.agentId) : "Board"
+        );
+        const messagesForSummary = messages.map((m) => ({
+          sender: m.senderAgentId ? (agentMap.get(m.senderAgentId)?.name ?? "Agent") : "Board",
+          content: m.content,
+          contentType: m.contentType,
+          actionStatus: m.actionStatus,
+        }));
+
+        const meetingMinutes = formatSecretarySummary({
+          title: meeting.title,
+          type: meeting.type,
+          createdAt: meeting.createdAt,
+          participants: participantNames,
+          messages: messagesForSummary,
+        });
+
+        // 문서 경로 생성: /meetings/YYYY-MM-DD/제목.md
+        const meetingDate = new Date(meeting.createdAt);
+        const dateStr = meetingDate.toISOString().split("T")[0]!; // YYYY-MM-DD
+        const sanitizedTitle = meeting.title
+          .replace(/[^a-zA-Z0-9가-힣\s-]/g, "")
+          .replace(/\s+/g, "-")
+          .slice(0, 50);
+        const docPath = `/meetings/${dateStr}-${sanitizedTitle}.md`;
+
+        await docsSvc.create(
+          meeting.companyId,
+          {
+            path: docPath,
+            title: `[회의록] ${meeting.title}`,
+            content: meetingMinutes,
+            tags: ["회의록", meeting.type === "sync" ? "실시간" : "비동기"],
+          },
+          null, // 비서가 생성한 것이므로 userId는 null
+        );
+
+        logger.info({ meetingId, docPath }, "Meeting minutes saved to documents");
+      } catch (err) {
+        // 회의록 저장 실패가 회의 종료를 막지 않음
+        logger.warn({ err, meetingId }, "Failed to save meeting minutes to documents");
+      }
 
       publishLiveEvent({
         companyId: meeting.companyId,

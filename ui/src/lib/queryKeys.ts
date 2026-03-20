@@ -94,3 +94,14 @@ export const advisoriesKeys = {
   list: (companyId: string) => ["advisories", companyId] as const,
   detail: (advisoryId: string) => ["advisories", "detail", advisoryId] as const,
 };
+
+export const documentsKeys = {
+  list: (companyId: string) => ["documents", companyId] as const,
+  detail: (companyId: string, id: string) => ["documents", companyId, id] as const,
+  folders: (companyId: string, parentPath?: string) =>
+    ["documents", companyId, "folders", parentPath ?? ""] as const,
+  search: (companyId: string, query: string) =>
+    ["documents", companyId, "search", query] as const,
+  versions: (companyId: string, id: string) =>
+    ["documents", companyId, id, "versions"] as const,
+};

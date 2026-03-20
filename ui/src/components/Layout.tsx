@@ -13,6 +13,7 @@ import { NewProjectDialog } from "./NewProjectDialog";
 import { NewGoalDialog } from "./NewGoalDialog";
 import { NewAgentDialog } from "./NewAgentDialog";
 import { OrgTemplateDialog } from "./OrgTemplateDialog";
+import { AssignDocTaskDialog } from "./AssignDocTaskDialog";
 import { ToastViewport } from "./ToastViewport";
 import { MobileBottomNav } from "./MobileBottomNav";
 import { FloatingChat } from "./FloatingChat";
@@ -296,6 +297,7 @@ export function Layout() {
       <NewGoalDialog />
       <NewAgentDialog />
       <OrgTemplateDialog />
+      <AssignDocTaskDialog />
       <ToastViewport />
       <FloatingChat />
     </div>

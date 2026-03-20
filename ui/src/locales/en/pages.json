@@ -589,5 +589,37 @@
         "description": "Complete startup organization with C-suite and departments"
       }
     }
+  },
+  "documents": {
+    "title": "Documents",
+    "select_company": "Select a company to view documents.",
+    "select_document": "Select a document to view",
+    "search": "Search documents...",
+    "new_document": "New Document",
+    "edit_document": "Edit Document",
+    "path": "Path",
+    "title": "Title",
+    "title_placeholder": "Document title",
+    "tags": "Tags",
+    "add_tag": "Add tag",
+    "content_placeholder": "Start writing your document...",
+    "empty_content": "This document has no content yet.",
+    "edit": "Edit",
+    "history": "History",
+    "version_history": "Version History",
+    "viewing_version": "Viewing version {{version}}",
+    "no_versions": "No version history",
+    "updated_at": "Updated {{date}}",
+    "confirm_delete": "Are you sure you want to delete this document?",
+    "assign_to_agent": "Assign Task to AI",
+    "assign_task_title": "Assign Document Writing Task",
+    "select_agent": "Select Agent",
+    "no_agents": "No active agents available",
+    "task_description": "Task Description",
+    "task_description_placeholder": "Describe the document you want to create...\n\nExamples:\n- Write an API usage guide\n- Create a product roadmap document\n- Summarize meeting notes",
+    "task_description_hint": "Please enter at least 10 characters.",
+    "target_path": "Target Path",
+    "assign_task": "Assign Task",
+    "assigning": "Assigning..."
   }
 }

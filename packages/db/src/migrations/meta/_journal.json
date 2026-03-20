@@ -239,6 +239,13 @@
       "when": 1773912351344,
       "tag": "0033_gigantic_millenium_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1773980095803,
+      "tag": "0034_careless_ares",
+      "breakpoints": true
     }
   ]
 }

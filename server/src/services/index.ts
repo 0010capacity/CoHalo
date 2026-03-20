@@ -26,3 +26,4 @@ export { skillRequirementsService, type SkillRequirementCheck, type AgentSkillsR
 export { workflowPackService } from "./workflow-packs.js";
 export { skillCatalogService, type SkillCatalogListResult, type SkillCatalogDetailResult } from "./skill-catalog.js";
 export { skillLearningService } from "./skill-learning.js";
+export { documentService } from "./documents.js";

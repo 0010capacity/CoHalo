@@ -45,3 +45,4 @@ export type {
 } from "./skill-catalog";
 export { skillLearningApi } from "./skill-learning";
 export type { CreateSkillLearnInput, SkillLearningHistoryParams, SkillLearningHistoryResult } from "./skill-learning";
+export { documentsApi } from "./documents";

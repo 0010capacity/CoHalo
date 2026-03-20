@@ -12,6 +12,7 @@ import {
   Users,
   Puzzle,
   Package,
+  FileText,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -104,6 +105,7 @@ export function Sidebar() {
 
         <SidebarSection label={t("sidebar.company")}>
           <SidebarNavItem to="/org" label={t("sidebar.org")} icon={Network} />
+          <SidebarNavItem to="/documents" label={t("sidebar.documents")} icon={FileText} />
           <SidebarNavItem to="/skills" label={t("sidebar.skills")} icon={Puzzle} />
           <SidebarNavItem to="/workflow-packs" label={t("sidebar.workflow_packs")} icon={Package} />
           <SidebarNavItem to="/costs" label={t("sidebar.costs")} icon={DollarSign} />

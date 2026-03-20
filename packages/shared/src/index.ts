@@ -344,6 +344,14 @@ export {
   isWorkflowPackKey,
 } from "./types/index.js";
 
+export type {
+  CompanyDocument,
+  DocumentVersion,
+  DocumentFilters,
+  CreateDocumentInput,
+  UpdateDocumentInput,
+} from "./types/index.js";
+
 export {
   createWorkflowPackSchema,
   updateWorkflowPackSchema,

@@ -18,6 +18,10 @@ interface OnboardingOptions {
   companyId?: string;
 }
 
+interface AssignDocTaskOptions {
+  documentPath?: string;
+}
+
 interface DialogContextValue {
   newIssueOpen: boolean;
   newIssueDefaults: NewIssueDefaults;
@@ -40,6 +44,10 @@ interface DialogContextValue {
   onboardingOptions: OnboardingOptions;
   openOnboarding: (options?: OnboardingOptions) => void;
   closeOnboarding: () => void;
+  assignDocTaskOpen: boolean;
+  assignDocTaskOptions: AssignDocTaskOptions;
+  openAssignDocTask: (options?: AssignDocTaskOptions) => void;
+  closeAssignDocTask: () => void;
 }
 
 const DialogContext = createContext<DialogContextValue | null>(null);
@@ -54,6 +62,8 @@ export function DialogProvider({ children }: { children: ReactNode }) {
   const [orgTemplateOpen, setOrgTemplateOpen] = useState(false);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [onboardingOptions, setOnboardingOptions] = useState<OnboardingOptions>({});
+  const [assignDocTaskOpen, setAssignDocTaskOpen] = useState(false);
+  const [assignDocTaskOptions, setAssignDocTaskOptions] = useState<AssignDocTaskOptions>({});
 
   const openNewIssue = useCallback((defaults: NewIssueDefaults = {}) => {
     setNewIssueDefaults(defaults);
@@ -109,6 +119,16 @@ export function DialogProvider({ children }: { children: ReactNode }) {
     setOnboardingOptions({});
   }, []);
 
+  const openAssignDocTask = useCallback((options: AssignDocTaskOptions = {}) => {
+    setAssignDocTaskOptions(options);
+    setAssignDocTaskOpen(true);
+  }, []);
+
+  const closeAssignDocTask = useCallback(() => {
+    setAssignDocTaskOpen(false);
+    setAssignDocTaskOptions({});
+  }, []);
+
   return (
     <DialogContext.Provider
       value={{
@@ -133,6 +153,10 @@ export function DialogProvider({ children }: { children: ReactNode }) {
         onboardingOptions,
         openOnboarding,
         closeOnboarding,
+        assignDocTaskOpen,
+        assignDocTaskOptions,
+        openAssignDocTask,
+        closeAssignDocTask,
       }}
     >
       {children}

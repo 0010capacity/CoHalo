@@ -589,5 +589,37 @@
         "description": "C임원진과 부서로 구성된 완전한 스타트업 조직"
       }
     }
+  },
+  "documents": {
+    "title": "문서고",
+    "select_company": "문서를 보려면 회사를 선택하세요.",
+    "select_document": "문서를 선택하세요",
+    "search": "문서 검색...",
+    "new_document": "새 문서",
+    "edit_document": "문서 편집",
+    "path": "경로",
+    "title": "제목",
+    "title_placeholder": "문서 제목",
+    "tags": "태그",
+    "add_tag": "태그 추가",
+    "content_placeholder": "문서 내용을 입력하세요...",
+    "empty_content": "아직 내용이 없습니다.",
+    "edit": "편집",
+    "history": "히스토리",
+    "version_history": "버전 히스토리",
+    "viewing_version": "버전 {{version}} 보기",
+    "no_versions": "버전 히스토리 없음",
+    "updated_at": "{{date}}에 업데이트됨",
+    "confirm_delete": "이 문서를 삭제하시겠습니까?",
+    "assign_to_agent": "AI에게 작업 할당",
+    "assign_task_title": "문서 작성 작업 할당",
+    "select_agent": "에이전트 선택",
+    "no_agents": "활성 에이전트가 없습니다",
+    "task_description": "작업 설명",
+    "task_description_placeholder": "작성할 문서에 대해 설명해주세요...\n\n예:\n- API 사용 가이드 문서 작성\n- 제품 로드맵 정리\n- 회의록 요약",
+    "task_description_hint": "최소 10자 이상 입력해주세요.",
+    "target_path": "대상 경로",
+    "assign_task": "작업 할당",
+    "assigning": "할당 중..."
   }
 }

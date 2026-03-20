@@ -85,3 +85,4 @@ export {
   type WorkflowOutputTemplate,
   type WorkflowCostProfile,
 } from "./workflow-packs.js";
+export { companyDocuments, documentVersions } from "./documents.js";
