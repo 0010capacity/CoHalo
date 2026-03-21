@@ -695,38 +695,18 @@ pub async fn get_adapter_models(adapter_type: String) -> Result<Vec<AdapterModel
 }
 
 /// Get Claude models
+/// Claude CLI doesn't have a models listing command, so we use static list
 async fn get_claude_models() -> Result<Vec<AdapterModel>> {
-    use std::process::Command;
-
-    // Try to run claude --help to see if it supports model listing
-    let output = Command::new("claude")
-        .arg("--help")
-        .output();
-
-    match output {
-        Ok(help_output) => {
-            let help_text = String::from_utf8_lossy(&help_output.stdout).to_string();
-
-            // Check if --list-models or similar is available
-            // For now, return default Claude models
-            Ok(vec![
-                AdapterModel { id: "claude-sonnet-4-20250514".to_string(), label: "Claude Sonnet 4".to_string() },
-                AdapterModel { id: "claude-opus-4-20250514".to_string(), label: "Claude Opus 4".to_string() },
-                AdapterModel { id: "claude-3-5-sonnet-20241022".to_string(), label: "Claude 3.5 Sonnet".to_string() },
-                AdapterModel { id: "claude-3-5-haiku-20241022".to_string(), label: "Claude 3.5 Haiku".to_string() },
-            ])
-        }
-        Err(_) => {
-            // Claude CLI not available, return defaults
-            Ok(vec![
-                AdapterModel { id: "claude-sonnet-4-20250514".to_string(), label: "Claude Sonnet 4".to_string() },
-                AdapterModel { id: "claude-opus-4-20250514".to_string(), label: "Claude Opus 4".to_string() },
-            ])
-        }
-    }
+    Ok(vec![
+        AdapterModel { id: "claude-opus-4-6".to_string(), label: "Claude Opus 4.6".to_string() },
+        AdapterModel { id: "claude-sonnet-4-6".to_string(), label: "Claude Sonnet 4.6".to_string() },
+        AdapterModel { id: "claude-haiku-4-6".to_string(), label: "Claude Haiku 4.6".to_string() },
+        AdapterModel { id: "claude-sonnet-4-5-20250929".to_string(), label: "Claude Sonnet 4.5".to_string() },
+        AdapterModel { id: "claude-haiku-4-5-20251001".to_string(), label: "Claude Haiku 4.5".to_string() },
+    ])
 }
 
-/// Get Codex models
+/// Get Codex models by running `codex models` CLI command
 async fn get_codex_models() -> Result<Vec<AdapterModel>> {
     use std::process::Command;
 
@@ -736,25 +716,29 @@ async fn get_codex_models() -> Result<Vec<AdapterModel>> {
 
     match output {
         Ok(cmd_output) => {
-            let stdout = String::from_utf8_lossy(&cmd_output.stdout).to_string();
-            // Parse codex models output if available
-            // For now, return default OpenAI models
-            Ok(vec![
-                AdapterModel { id: "o4-mini".to_string(), label: "o4-mini".to_string() },
-                AdapterModel { id: "o3".to_string(), label: "o3".to_string() },
-                AdapterModel { id: "gpt-4.1".to_string(), label: "GPT-4.1".to_string() },
-                AdapterModel { id: "gpt-4o".to_string(), label: "GPT-4o".to_string() },
-            ])
+            if cmd_output.status.success() {
+                let stdout = String::from_utf8_lossy(&cmd_output.stdout);
+                let models: Vec<AdapterModel> = stdout
+                    .lines()
+                    .filter_map(|line| {
+                        let id = line.trim();
+                        if id.is_empty() || id.starts_with('#') { return None; }
+                        Some(AdapterModel { id: id.to_string(), label: id.to_string() })
+                    })
+                    .collect();
+
+                if !models.is_empty() {
+                    return Ok(models);
+                }
+            }
+            // Fallback if CLI fails or returns empty
+            Ok(vec![])
         }
-        Err(_) => {
-            Ok(vec![
-                AdapterModel { id: "o4-mini".to_string(), label: "o4-mini".to_string() },
-            ])
-        }
+        Err(_) => Ok(vec![])
     }
 }
 
-/// Get OpenCode models by running `opencode models`
+/// Get OpenCode models by running `opencode models` CLI command
 async fn get_opencode_models() -> Result<Vec<AdapterModel>> {
     use std::process::Command;
 
@@ -764,54 +748,135 @@ async fn get_opencode_models() -> Result<Vec<AdapterModel>> {
 
     match output {
         Ok(cmd_output) => {
-            let stdout = String::from_utf8_lossy(&cmd_output.stdout).to_string();
-            // Parse opencode models output
-            // Expected format: one model per line, e.g., "anthropic/claude-sonnet-4-20250514"
-            let models: Vec<AdapterModel> = stdout
-                .lines()
-                .filter(|line| !line.is_empty() && !line.starts_with('#'))
-                .map(|line| {
-                    let id = line.trim().to_string();
-                    // Extract model name from provider/model format
-                    let label = id.split('/')
-                        .last()
-                        .unwrap_or(&id)
-                        .to_string();
-                    AdapterModel { id, label }
-                })
-                .collect();
+            if cmd_output.status.success() {
+                let stdout = String::from_utf8_lossy(&cmd_output.stdout);
+                let models: Vec<AdapterModel> = stdout
+                    .lines()
+                    .filter_map(|line| {
+                        let id = line.trim();
+                        if id.is_empty() || id.starts_with('#') { return None; }
+                        // Extract label from provider/model format
+                        let label = id.split('/').last().unwrap_or(id).to_string();
+                        Some(AdapterModel { id: id.to_string(), label })
+                    })
+                    .collect();
 
-            if models.is_empty() {
-                // Return some defaults if parsing failed
-                Ok(vec![
-                    AdapterModel { id: "anthropic/claude-sonnet-4-20250514".to_string(), label: "claude-sonnet-4-20250514".to_string() },
-                    AdapterModel { id: "anthropic/claude-opus-4-20250514".to_string(), label: "claude-opus-4-20250514".to_string() },
-                ])
-            } else {
-                Ok(models)
+                if !models.is_empty() {
+                    return Ok(models);
+                }
             }
+            Ok(vec![])
         }
-        Err(_) => {
-            // OpenCode not available
-            Ok(vec![
-                AdapterModel { id: "anthropic/claude-sonnet-4-20250514".to_string(), label: "claude-sonnet-4-20250514".to_string() },
-            ])
-        }
+        Err(_) => Ok(vec![])
     }
 }
 
-/// Get Cursor models
+/// Get Cursor models by running `cursor agent models` or `agent models` CLI command
 async fn get_cursor_models() -> Result<Vec<AdapterModel>> {
-    // Cursor uses similar models to Claude
-    Ok(vec![
-        AdapterModel { id: "claude-sonnet-4-20250514".to_string(), label: "Claude Sonnet 4".to_string() },
-        AdapterModel { id: "claude-opus-4-20250514".to_string(), label: "Claude Opus 4".to_string() },
-    ])
+    use std::process::Command;
+
+    // Try `agent models` first (Cursor's agent CLI)
+    let output = Command::new("agent")
+        .args(["models", "--json"])
+        .output();
+
+    match output {
+        Ok(cmd_output) => {
+            if cmd_output.status.success() {
+                let stdout = String::from_utf8_lossy(&cmd_output.stdout);
+                // Try to parse JSON output
+                if let Ok(parsed) = serde_json::from_str::<serde_json::Value>(&stdout) {
+                    let models = parse_cursor_models_json(&parsed);
+                    if !models.is_empty() {
+                        return Ok(models);
+                    }
+                }
+                // Fallback to line parsing
+                let models: Vec<AdapterModel> = stdout
+                    .lines()
+                    .filter_map(|line| {
+                        let id = line.trim();
+                        if id.is_empty() || id.starts_with('#') || id.starts_with('{') { return None; }
+                        Some(AdapterModel { id: id.to_string(), label: id.to_string() })
+                    })
+                    .collect();
+
+                if !models.is_empty() {
+                    return Ok(models);
+                }
+            }
+            Ok(vec![])
+        }
+        Err(_) => Ok(vec![])
+    }
 }
 
-/// Get Pi models
+/// Parse Cursor models JSON output
+fn parse_cursor_models_json(value: &serde_json::Value) -> Vec<AdapterModel> {
+    let mut models = Vec::new();
+
+    fn extract_models(v: &serde_json::Value, target: &mut Vec<AdapterModel>) {
+        match v {
+            serde_json::Value::Array(arr) => {
+                for item in arr {
+                    if let serde_json::Value::String(s) = item {
+                        let id = s.trim();
+                        if !id.is_empty() {
+                            target.push(AdapterModel { id: id.to_string(), label: id.to_string() });
+                        }
+                    } else if let serde_json::Value::Object(obj) = item {
+                        if let Some(serde_json::Value::String(id)) = obj.get("id") {
+                            let id = id.trim();
+                            if !id.is_empty() {
+                                target.push(AdapterModel { id: id.to_string(), label: id.to_string() });
+                            }
+                        }
+                    }
+                }
+            }
+            serde_json::Value::Object(obj) => {
+                if let Some(models_arr) = obj.get("models") {
+                    extract_models(models_arr, target);
+                }
+                if let Some(data_arr) = obj.get("data") {
+                    extract_models(data_arr, target);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    extract_models(value, &mut models);
+    models
+}
+
+/// Get Pi models by running `pi models` CLI command
 async fn get_pi_models() -> Result<Vec<AdapterModel>> {
-    Ok(vec![
-        AdapterModel { id: "default".to_string(), label: "Default".to_string() },
-    ])
+    use std::process::Command;
+
+    let output = Command::new("pi")
+        .arg("models")
+        .output();
+
+    match output {
+        Ok(cmd_output) => {
+            if cmd_output.status.success() {
+                let stdout = String::from_utf8_lossy(&cmd_output.stdout);
+                let models: Vec<AdapterModel> = stdout
+                    .lines()
+                    .filter_map(|line| {
+                        let id = line.trim();
+                        if id.is_empty() || id.starts_with('#') { return None; }
+                        Some(AdapterModel { id: id.to_string(), label: id.to_string() })
+                    })
+                    .collect();
+
+                if !models.is_empty() {
+                    return Ok(models);
+                }
+            }
+            Ok(vec![])
+        }
+        Err(_) => Ok(vec![])
+    }
 }
