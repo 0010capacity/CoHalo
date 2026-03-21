@@ -8,7 +8,7 @@ pub mod adapters;
 
 use tauri::Manager;
 use db::Database;
-use runtime::ProcessRegistry;
+use runtime::{ProcessRegistry, EventEmitter};
 use adapters::AdapterRegistry;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -30,13 +30,17 @@ pub fn run() {
             let db = Database::new(&app.handle())?;
             app.manage(db);
 
-            // Initialize process registry
+            // Initialize process registry (wrapped in Arc for background thread access)
             let registry = ProcessRegistry::new(app.handle().clone());
-            app.manage(registry);
+            app.manage(std::sync::Arc::new(registry));
 
             // Initialize adapter registry
             let adapters = AdapterRegistry::new();
             app.manage(std::sync::Arc::new(adapters));
+
+            // Initialize event emitter for frontend notifications
+            let emitter = EventEmitter::new(app.handle().clone());
+            app.manage(emitter);
 
             Ok(())
         })
@@ -70,6 +74,21 @@ pub fn run() {
             commands::create_issue,
             commands::update_issue,
             commands::delete_issue,
+            // Issue comments
+            commands::list_issue_comments,
+            commands::create_issue_comment,
+            commands::update_issue_comment,
+            commands::delete_issue_comment,
+            // Labels
+            commands::list_labels,
+            commands::create_label,
+            commands::delete_label,
+            commands::set_issue_labels,
+            commands::get_issue_labels,
+            // Issue read states
+            commands::mark_issue_read,
+            commands::mark_all_issues_read,
+            commands::get_unread_issue_count,
             // Skills
             commands::get_skills,
             commands::get_skill,
@@ -139,12 +158,64 @@ pub fn run() {
             commands::process_wakeup_queue,
             // Adapter models
             commands::get_adapter_models,
+            commands::test_adapter_environment,
+            // Agent config revisions
+            commands::list_agent_config_revisions,
+            commands::get_agent_config_revision,
+            commands::create_agent_config_revision,
+            commands::restore_agent_config_revision,
+            // Agent API keys
+            commands::create_agent_api_key,
+            commands::list_agent_api_keys,
+            commands::revoke_agent_api_key,
             // Activity
             commands::list_activities,
             // Dashboard
             commands::get_dashboard_summary,
             // Sidebar badges
             commands::get_sidebar_badges,
+            // Costs
+            commands::list_cost_events,
+            commands::get_cost_summary,
+            commands::get_cost_by_agent,
+            commands::get_cost_by_provider_model,
+            commands::get_cost_by_project,
+            commands::get_window_spend,
+            commands::create_cost_event,
+            // Approvals
+            commands::list_approvals,
+            commands::get_approval,
+            commands::create_approval,
+            commands::review_approval,
+            commands::delete_approval,
+            commands::list_approval_comments,
+            commands::create_approval_comment,
+            commands::update_approval_comment,
+            commands::delete_approval_comment,
+            // Issue attachments
+            commands::list_issue_attachments,
+            commands::create_issue_attachment,
+            commands::delete_issue_attachment,
+            // Messenger
+            commands::list_messenger_channels,
+            commands::get_messenger_channel,
+            commands::upsert_messenger_channel,
+            commands::delete_messenger_channel,
+            commands::list_messenger_sessions,
+            commands::create_messenger_session,
+            commands::update_messenger_session,
+            commands::delete_messenger_session,
+            commands::get_inbox_messages,
+            commands::mark_inbox_processed,
+            // Secrets
+            commands::list_secrets,
+            commands::get_secret,
+            commands::get_secret_value,
+            commands::create_secret,
+            commands::update_secret,
+            commands::rotate_secret,
+            commands::delete_secret,
+            commands::list_secret_versions,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

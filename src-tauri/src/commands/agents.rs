@@ -4,9 +4,9 @@ use uuid::Uuid;
 use chrono::Utc;
 use crate::db::Database;
 use crate::error::{AppError, Result};
-use crate::models::{Agent, CreateAgent, UpdateAgent};
+use crate::models::{Agent, CreateAgent, UpdateAgent, AgentApiKey, AgentConfigRevision};
 use crate::runtime::ProcessRegistry;
-use crate::adapters::{AdapterRegistry, AdapterConfig, AdapterExecutionContext};
+use crate::adapters::{AdapterRegistry, AdapterConfig, AdapterExecutionContext, AdapterEnvironmentTest};
 use serde::{Deserialize, Serialize};
 
 /// Adapter model information
@@ -308,7 +308,7 @@ pub async fn delete_agent(db: State<'_, Database>, id: String) -> Result<()> {
 #[tauri::command]
 pub async fn invoke_agent(
     db: State<'_, Database>,
-    registry: State<'_, ProcessRegistry>,
+    registry: State<'_, Arc<ProcessRegistry>>,
     adapters: State<'_, Arc<AdapterRegistry>>,
     agent_id: String,
     input: Option<String>,
@@ -455,7 +455,7 @@ pub async fn invoke_agent(
 #[tauri::command]
 pub async fn start_agent_invocation(
     db: State<'_, Database>,
-    registry: State<'_, ProcessRegistry>,
+    registry: State<'_, Arc<ProcessRegistry>>,
     adapters: State<'_, Arc<AdapterRegistry>>,
     agent_id: String,
     input: Option<String>,
@@ -518,6 +518,120 @@ pub async fn start_agent_invocation(
         process_config,
     )?;
 
+    // Phase 5: Spawn background thread to wait for completion and update DB
+    // This is needed because the process stdout/stderr pipes will deadlock if not drained
+    let registry_clone = Arc::clone(&registry);
+    let adapters_clone = Arc::clone(&adapters);
+    let db_path = registry.db_path().clone();
+    let run_id = prepared.run_id.clone();
+    let agent_id = prepared.agent.id.clone();
+    let company_id = prepared.agent.company_id.clone();
+    let adapter_type = prepared.agent.adapter_type.clone();
+    let timeout = prepared.adapter_config.timeout_sec.unwrap_or(300);
+    let max_output_bytes = prepared.adapter_config.max_output_bytes;
+    let task_key_clone = task_key.clone();
+
+    std::thread::spawn(move || {
+        // Wait for process completion
+        let result = registry_clone.wait_with_output(&run_id, timeout, max_output_bytes);
+
+        // Get adapter for parsing
+        let adapter = adapters_clone.get_adapter(&adapter_type);
+
+        if let (Ok(result), Some(adapter)) = (result, adapter) {
+            // Parse output
+            let adapter_result = adapter.parse_output(
+                &result.stdout,
+                &result.stderr,
+                result.exit_code,
+                result.timed_out,
+            );
+
+            let finished_at = chrono::Utc::now().to_rfc3339();
+
+            // Open a new DB connection for updates (rusqlite::Connection is not Send)
+            if let Ok(conn) = rusqlite::Connection::open(&db_path) {
+                // Update heartbeat_runs with completion info
+                let _ = conn.execute(
+                    "UPDATE heartbeat_runs SET status = ?, exit_code = ?, session_id_after = ?, usage_json = ?, cost_cents = ?, completed_at = ?, error = ? WHERE id = ?",
+                    rusqlite::params![
+                        if adapter_result.success { "completed" } else { "failed" },
+                        adapter_result.exit_code,
+                        adapter_result.session_id,
+                        adapter_result.usage.as_ref().map(|u| serde_json::to_string(u).unwrap_or_default()),
+                        adapter_result.cost_cents.unwrap_or(0),
+                        finished_at,
+                        adapter_result.error.clone(),
+                        run_id,
+                    ],
+                );
+
+                // Update agent_runtime_state
+                let (consecutive_failures, total_runs, total_cost): (i32, i32, i32) = {
+                    let stmt = conn.prepare(
+                        "SELECT consecutive_failures, total_runs, total_cost_cents FROM agent_runtime_state WHERE agent_id = ?"
+                    ).and_then(|mut s| s.query_row([&agent_id], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?))));
+                    stmt.unwrap_or((0, 0, 0))
+                };
+
+                let new_failures = if adapter_result.success { 0 } else { consecutive_failures + 1 };
+                let new_total_runs = total_runs + 1;
+                let new_total_cost = total_cost + adapter_result.cost_cents.unwrap_or(0);
+
+                let _ = conn.execute(
+                    "UPDATE agent_runtime_state SET status = ?, current_run_id = NULL, last_run_at = ?, last_run_status = ?, consecutive_failures = ?, total_runs = ?, total_cost_cents = ?, updated_at = ? WHERE agent_id = ?",
+                    rusqlite::params![
+                        if adapter_result.success { "idle" } else { "error" },
+                        finished_at,
+                        if adapter_result.success { "completed" } else { "failed" },
+                        new_failures,
+                        new_total_runs,
+                        new_total_cost,
+                        finished_at,
+                        agent_id,
+                    ],
+                );
+
+                // Update agent's last_heartbeat_at
+                let _ = conn.execute(
+                    "UPDATE agents SET last_heartbeat_at = ?, updated_at = ? WHERE id = ?",
+                    rusqlite::params![finished_at.clone(), finished_at, agent_id],
+                );
+
+                // Save session to task sessions if we got a new session_id and have a task_key
+                if let (Some(ref tk), Some(ref session_id)) = (&task_key_clone, &adapter_result.session_id) {
+                    let mut session_map = std::collections::HashMap::new();
+                    session_map.insert("session_id".to_string(), serde_json::json!(session_id));
+                    let session_json = serde_json::to_string(&session_map).unwrap_or_default();
+                    let session_id_for_db = uuid::Uuid::new_v4().to_string();
+
+                    let _ = conn.execute(
+                        "INSERT INTO agent_task_sessions (id, agent_id, task_key, session_params, display_id, last_used_at, created_at)
+                         VALUES (?, ?, ?, ?, ?, ?, ?)
+                         ON CONFLICT(agent_id, task_key) DO UPDATE SET session_params = ?, last_used_at = ?",
+                        rusqlite::params![
+                            session_id_for_db,
+                            agent_id,
+                            tk,
+                            session_json,
+                            session_id.get(..12.min(session_id.len())).map(|s| format!("{}...", s)),
+                            finished_at,
+                            finished_at,
+                            session_json,
+                            finished_at,
+                        ],
+                    );
+                }
+            }
+
+            // Emit completion event
+            let emitter = crate::runtime::EventEmitter::new(registry_clone.app_handle().clone());
+            let final_status = if adapter_result.success { "completed" } else { "failed" };
+            let _ = emitter.emit_run_status(&company_id, &run_id, final_status, Some(finished_at));
+            let _ = emitter.emit_agent_status(&company_id, &agent_id, "idle");
+        }
+    });
+
     Ok(InvocationHandle {
         run_id: prepared.run_id,
         agent_id: prepared.agent.id,
@@ -531,7 +645,7 @@ pub async fn start_agent_invocation(
 #[tauri::command]
 pub async fn get_invocation_status(
     db: State<'_, Database>,
-    registry: State<'_, ProcessRegistry>,
+    registry: State<'_, Arc<ProcessRegistry>>,
     adapters: State<'_, Arc<AdapterRegistry>>,
     run_id: String,
 ) -> Result<InvocationStatus> {
@@ -938,4 +1052,192 @@ async fn get_pi_models() -> Result<Vec<AdapterModel>> {
             Ok(vec![])
         }
     }
+}
+
+/// Test if an adapter's environment is properly configured
+#[tauri::command]
+pub async fn test_adapter_environment(
+    adapters: State<'_, Arc<AdapterRegistry>>,
+    adapter_type: String,
+    config: AdapterConfig,
+) -> Result<AdapterEnvironmentTest> {
+    log::info!("[adapter-env] Testing environment for adapter_type={}", adapter_type);
+
+    match adapters.test_environment(&adapter_type, &config) {
+        Some(result) => {
+            log::info!(
+                "[adapter-env] Result for {}: valid={}, cli_found={}, api_key_found={}",
+                adapter_type, result.valid, result.cli_found, result.api_key_found
+            );
+            Ok(result)
+        }
+        None => {
+            log::warn!("[adapter-env] Unknown adapter type: {}", adapter_type);
+            Err(AppError::NotFound(format!("Unknown adapter type: {}", adapter_type)))
+        }
+    }
+}
+
+// ============== Agent Config Revisions ==============
+
+#[derive(Debug, Deserialize)]
+pub struct CreateConfigRevisionInput {
+    pub agent_id: String,
+    pub config_json: String,
+    pub revision_note: Option<String>,
+    pub created_by: Option<String>,
+}
+
+#[tauri::command]
+pub async fn list_agent_config_revisions(
+    db: State<'_, Database>,
+    agent_id: String,
+) -> Result<Vec<AgentConfigRevision>> {
+    let conn = db.get_connection()?;
+    let mut stmt = conn.prepare(
+        "SELECT * FROM agent_config_revisions WHERE agent_id = ? ORDER BY created_at DESC"
+    )?;
+
+    let revisions = stmt.query_map([&agent_id], |row| AgentConfigRevision::from_row(row))?
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+
+    Ok(revisions)
+}
+
+#[tauri::command]
+pub async fn get_agent_config_revision(
+    db: State<'_, Database>,
+    id: String,
+) -> Result<AgentConfigRevision> {
+    let conn = db.get_connection()?;
+    let revision = conn.query_row(
+        "SELECT * FROM agent_config_revisions WHERE id = ?",
+        [&id],
+        |row| AgentConfigRevision::from_row(row),
+    ).map_err(|_| AppError::NotFound(format!("Config revision not found: {}", id)))?;
+
+    Ok(revision)
+}
+
+#[tauri::command]
+pub async fn create_agent_config_revision(
+    db: State<'_, Database>,
+    input: CreateConfigRevisionInput,
+) -> Result<AgentConfigRevision> {
+    let conn = db.get_connection()?;
+    let id = Uuid::new_v4().to_string();
+    let now = chrono::Utc::now().to_rfc3339();
+
+    conn.execute(
+        "INSERT INTO agent_config_revisions (id, agent_id, config_json, revision_note, created_by, created_at)
+         VALUES (?, ?, ?, ?, ?, ?)",
+        rusqlite::params![
+            id,
+            input.agent_id,
+            input.config_json,
+            input.revision_note,
+            input.created_by,
+            now,
+        ],
+    )?;
+
+    conn.query_row(
+        "SELECT * FROM agent_config_revisions WHERE id = ?",
+        [&id],
+        |row| AgentConfigRevision::from_row(row),
+    ).map_err(|_| AppError::NotFound(format!("Config revision not found: {}", id)))
+}
+
+#[tauri::command]
+pub async fn restore_agent_config_revision(
+    db: State<'_, Database>,
+    id: String,
+) -> Result<Agent> {
+    let conn = db.get_connection()?;
+
+    // Get the revision
+    let revision: AgentConfigRevision = conn.query_row(
+        "SELECT * FROM agent_config_revisions WHERE id = ?",
+        [&id],
+        |row| AgentConfigRevision::from_row(row),
+    ).map_err(|_| AppError::NotFound(format!("Config revision not found: {}", id)))?;
+
+    // Update the agent's adapter_config with the revision's config_json
+    let now = chrono::Utc::now().to_rfc3339();
+    conn.execute(
+        "UPDATE agents SET adapter_config = ?, updated_at = ? WHERE id = ?",
+        rusqlite::params![revision.config_json, now, revision.agent_id],
+    )?;
+
+    // Return the updated agent
+    fetch_agent(&conn, &revision.agent_id)
+}
+
+// ============== Agent API Keys ==============
+
+#[derive(Debug, Deserialize)]
+pub struct CreateAgentApiKeyInput {
+    pub agent_id: String,
+    pub key_hash: String,
+    pub label: Option<String>,
+}
+
+#[tauri::command]
+pub async fn create_agent_api_key(
+    db: State<'_, Database>,
+    input: CreateAgentApiKeyInput,
+) -> Result<AgentApiKey> {
+    let conn = db.get_connection()?;
+    let id = Uuid::new_v4().to_string();
+    let now = chrono::Utc::now().to_rfc3339();
+
+    conn.execute(
+        "INSERT INTO agent_api_keys (id, agent_id, key_hash, label, created_at)
+         VALUES (?, ?, ?, ?, ?)",
+        rusqlite::params![
+            id,
+            input.agent_id,
+            input.key_hash,
+            input.label,
+            now,
+        ],
+    )?;
+
+    conn.query_row(
+        "SELECT * FROM agent_api_keys WHERE id = ?",
+        [&id],
+        |row| AgentApiKey::from_row(row),
+    ).map_err(|_| AppError::NotFound(format!("API key not found: {}", id)))
+}
+
+#[tauri::command]
+pub async fn list_agent_api_keys(
+    db: State<'_, Database>,
+    agent_id: String,
+) -> Result<Vec<AgentApiKey>> {
+    let conn = db.get_connection()?;
+    let mut stmt = conn.prepare(
+        "SELECT * FROM agent_api_keys WHERE agent_id = ? ORDER BY created_at DESC"
+    )?;
+
+    let keys = stmt.query_map([&agent_id], |row| AgentApiKey::from_row(row))?
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+
+    Ok(keys)
+}
+
+#[tauri::command]
+pub async fn revoke_agent_api_key(
+    db: State<'_, Database>,
+    id: String,
+) -> Result<()> {
+    let conn = db.get_connection()?;
+    let now = chrono::Utc::now().to_rfc3339();
+
+    conn.execute(
+        "UPDATE agent_api_keys SET revoked_at = ? WHERE id = ?",
+        rusqlite::params![now, id],
+    )?;
+
+    Ok(())
 }

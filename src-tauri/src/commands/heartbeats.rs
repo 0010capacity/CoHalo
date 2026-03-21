@@ -1,3 +1,4 @@
+use std::sync::Arc;
 use tauri::State;
 use uuid::Uuid;
 use chrono::Utc;
@@ -7,6 +8,7 @@ use crate::models::{
     HeartbeatRun, HeartbeatRunEvent, AgentRuntimeState, AgentTaskSession,
     CreateHeartbeatRunEvent,
 };
+use crate::runtime::ProcessRegistry;
 
 /// Get heartbeat runs for a company or agent
 #[tauri::command]
@@ -76,7 +78,7 @@ pub async fn get_heartbeat_run_events(
 #[tauri::command]
 pub async fn cancel_heartbeat_run(
     db: State<'_, Database>,
-    registry: State<'_, crate::runtime::ProcessRegistry>,
+    registry: State<'_, Arc<ProcessRegistry>>,
     id: String,
 ) -> Result<()> {
     let conn = db.get_connection()?;

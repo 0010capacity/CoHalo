@@ -349,4 +349,14 @@ impl ProcessRegistry {
             .map(|e| e.info.clone())
             .collect()
     }
+
+    /// Get the database path (for background thread access)
+    pub fn db_path(&self) -> &PathBuf {
+        &self.db_path
+    }
+
+    /// Get the app handle (for background thread event emission)
+    pub fn app_handle(&self) -> &AppHandle {
+        &self.app
+    }
 }

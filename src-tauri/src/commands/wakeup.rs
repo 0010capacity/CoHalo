@@ -1,9 +1,11 @@
+use std::sync::Arc;
 use tauri::State;
 use uuid::Uuid;
 use chrono::Utc;
 use crate::db::Database;
 use crate::error::{AppError, Result};
 use crate::models::{AgentWakeupRequest, CreateWakeupRequest, WakeupRequestResult};
+use crate::runtime::ProcessRegistry;
 
 /// Request an agent wakeup
 #[tauri::command]
@@ -210,7 +212,7 @@ pub struct WakeupProcessResult {
 #[tauri::command]
 pub async fn process_wakeup_queue(
     db: State<'_, Database>,
-    registry: State<'_, crate::runtime::ProcessRegistry>,
+    registry: State<'_, Arc<ProcessRegistry>>,
     adapters: State<'_, std::sync::Arc<crate::adapters::AdapterRegistry>>,
     company_id: String,
     limit: Option<i32>,

@@ -1,3 +1,4 @@
+use std::sync::Arc;
 use tauri::State;
 use uuid::Uuid;
 use crate::db::Database;
@@ -7,7 +8,7 @@ use crate::runtime::{ProcessConfig, ProcessInfo, ProcessRegistry, ProcessResult}
 /// Test command to spawn a simple process and get output
 #[tauri::command]
 pub async fn test_spawn_process(
-    registry: State<'_, ProcessRegistry>,
+    registry: State<'_, Arc<ProcessRegistry>>,
     command: String,
     args: Vec<String>,
     cwd: Option<String>,
@@ -35,7 +36,7 @@ pub async fn test_spawn_process(
 /// Spawn a process for an agent execution
 #[tauri::command]
 pub async fn spawn_agent_process(
-    registry: State<'_, ProcessRegistry>,
+    registry: State<'_, Arc<ProcessRegistry>>,
     db: State<'_, Database>,
     agent_id: String,
     config: ProcessConfig,
@@ -55,7 +56,7 @@ pub async fn spawn_agent_process(
 /// Wait for a process to complete and get the result
 #[tauri::command]
 pub async fn wait_for_process(
-    registry: State<'_, ProcessRegistry>,
+    registry: State<'_, Arc<ProcessRegistry>>,
     process_id: String,
     timeout_sec: Option<u64>,
 ) -> Result<ProcessResult> {
@@ -65,7 +66,7 @@ pub async fn wait_for_process(
 /// Cancel a running process
 #[tauri::command]
 pub async fn cancel_process(
-    registry: State<'_, ProcessRegistry>,
+    registry: State<'_, Arc<ProcessRegistry>>,
     process_id: String,
 ) -> Result<()> {
     registry.cancel(&process_id)
@@ -74,7 +75,7 @@ pub async fn cancel_process(
 /// Get info about a process
 #[tauri::command]
 pub async fn get_process_info(
-    registry: State<'_, ProcessRegistry>,
+    registry: State<'_, Arc<ProcessRegistry>>,
     process_id: String,
 ) -> Result<Option<ProcessInfo>> {
     Ok(registry.get_info(&process_id))
@@ -83,7 +84,7 @@ pub async fn get_process_info(
 /// List active processes for a company
 #[tauri::command]
 pub async fn list_company_processes(
-    registry: State<'_, ProcessRegistry>,
+    registry: State<'_, Arc<ProcessRegistry>>,
     company_id: String,
 ) -> Result<Vec<ProcessInfo>> {
     Ok(registry.list_by_company(&company_id))
@@ -92,7 +93,7 @@ pub async fn list_company_processes(
 /// List active processes for an agent
 #[tauri::command]
 pub async fn list_agent_processes(
-    registry: State<'_, ProcessRegistry>,
+    registry: State<'_, Arc<ProcessRegistry>>,
     agent_id: String,
 ) -> Result<Vec<ProcessInfo>> {
     Ok(registry.list_by_agent(&agent_id))
