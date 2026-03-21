@@ -14,13 +14,15 @@ pub struct CreateChatMessage {
 }
 
 #[tauri::command]
-pub async fn get_chat_messages(db: State<'_, Database>, company_id: String) -> Result<Vec<ChatMessage>> {
+pub async fn get_chat_messages(db: State<'_, Database>, company_id: String, limit: Option<i32>) -> Result<Vec<ChatMessage>> {
     let conn = db.get_connection()?;
+    let limit = limit.unwrap_or(50);
+
     let mut stmt = conn.prepare(
-        "SELECT * FROM chat_messages WHERE company_id = ? ORDER BY created_at ASC"
+        "SELECT * FROM chat_messages WHERE company_id = ? ORDER BY created_at DESC LIMIT ?"
     )?;
 
-    let messages = stmt.query_map([&company_id], |row| ChatMessage::from_row(row))?
+    let messages = stmt.query_map(rusqlite::params![company_id, limit], |row| ChatMessage::from_row(row))?
         .collect::<std::result::Result<Vec<_>, _>>()?;
 
     Ok(messages)
@@ -45,4 +47,54 @@ pub async fn create_chat_message(db: State<'_, Database>, input: CreateChatMessa
     )?;
 
     Ok(message)
+}
+
+#[tauri::command]
+pub async fn resolve_chat_action(db: State<'_, Database>, message_id: String, decision: String) -> Result<ChatMessage> {
+    let conn = db.get_connection()?;
+    let now = chrono::Utc::now().to_rfc3339();
+
+    // Update the message (mark as resolved)
+    conn.execute(
+        "UPDATE chat_messages SET updated_at = ? WHERE id = ?",
+        rusqlite::params![now, message_id],
+    )?;
+
+    // Create a system message recording the resolution
+    let id = Uuid::new_v4().to_string();
+    let company_id: String = conn.query_row(
+        "SELECT company_id FROM chat_messages WHERE id = ?",
+        [&message_id],
+        |row| row.get(0),
+    )?;
+
+    let resolution_content = format!("Action {} by user", decision);
+
+    conn.execute(
+        "INSERT INTO chat_messages (id, company_id, role, content, created_at) VALUES (?, ?, 'system', ?, ?)",
+        rusqlite::params![id, company_id, resolution_content, now],
+    )?;
+
+    let message = conn.query_row(
+        "SELECT * FROM chat_messages WHERE id = ?",
+        [&message_id],
+        |row| ChatMessage::from_row(row)
+    )?;
+
+    Ok(message)
+}
+
+#[tauri::command]
+pub async fn clear_chat_messages(db: State<'_, Database>, company_id: String) -> Result<serde_json::Value> {
+    let conn = db.get_connection()?;
+
+    let count: i32 = conn.query_row(
+        "SELECT COUNT(*) FROM chat_messages WHERE company_id = ?",
+        [&company_id],
+        |row| row.get(0),
+    )?;
+
+    conn.execute("DELETE FROM chat_messages WHERE company_id = ?", [&company_id])?;
+
+    Ok(serde_json::json!({ "ok": true, "deletedCount": count }))
 }

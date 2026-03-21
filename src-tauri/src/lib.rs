@@ -73,6 +73,13 @@ pub fn run() {
             // Skills
             commands::get_skills,
             commands::get_skill,
+            commands::create_skill,
+            commands::update_skill,
+            commands::delete_skill,
+            commands::list_agent_skills,
+            commands::assign_skill,
+            commands::unassign_skill,
+            commands::update_agent_skill_config,
             // Goals
             commands::get_goals,
             commands::get_goal,
@@ -81,13 +88,27 @@ pub fn run() {
             commands::delete_goal,
             // Meetings
             commands::get_meetings,
+            commands::get_meeting,
             commands::create_meeting,
+            commands::conclude_meeting,
+            commands::cancel_meeting,
+            commands::delete_meeting,
+            commands::get_meeting_messages,
+            commands::create_meeting_message,
             // Chat
             commands::get_chat_messages,
             commands::create_chat_message,
+            commands::resolve_chat_action,
+            commands::clear_chat_messages,
             // Documents
             commands::get_documents,
+            commands::get_document,
             commands::create_document,
+            commands::update_document,
+            commands::delete_document,
+            commands::get_document_versions,
+            commands::get_document_version,
+            commands::restore_document_version,
             // Personas
             commands::write_persona_file,
             // Runtime
@@ -118,6 +139,12 @@ pub fn run() {
             commands::process_wakeup_queue,
             // Adapter models
             commands::get_adapter_models,
+            // Activity
+            commands::list_activities,
+            // Dashboard
+            commands::get_dashboard_summary,
+            // Sidebar badges
+            commands::get_sidebar_badges,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

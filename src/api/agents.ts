@@ -138,12 +138,24 @@ export const agentsApi = {
     api.post<AgentKeyCreated>(agentPath(id, companyId, "/keys"), { name }),
   revokeKey: (agentId: string, keyId: string, companyId?: string) =>
     api.delete<{ ok: true }>(agentPath(agentId, companyId, `/keys/${encodeURIComponent(keyId)}`)),
-  runtimeState: (id: string, companyId?: string) =>
-    api.get<AgentRuntimeState>(agentPath(id, companyId, "/runtime-state")),
-  taskSessions: (id: string, companyId?: string) =>
-    api.get<AgentTaskSession[]>(agentPath(id, companyId, "/task-sessions")),
-  resetSession: (id: string, taskKey?: string | null, companyId?: string) =>
-    api.post<void>(agentPath(id, companyId, "/runtime-state/reset-session"), { taskKey: taskKey ?? null }),
+  runtimeState: (id: string, companyId?: string) => {
+    if (isTauri()) {
+      return invoke<AgentRuntimeState | null>("get_agent_runtime_state", { agentId: id });
+    }
+    return api.get<AgentRuntimeState>(agentPath(id, companyId, "/runtime-state"));
+  },
+  taskSessions: (id: string, companyId?: string) => {
+    if (isTauri()) {
+      return invoke<AgentTaskSession[]>("get_agent_task_sessions", { agentId: id });
+    }
+    return api.get<AgentTaskSession[]>(agentPath(id, companyId, "/task-sessions"));
+  },
+  resetSession: (id: string, taskKey?: string | null, companyId?: string) => {
+    if (isTauri()) {
+      return invoke<void>("reset_agent_session", { agentId: id, taskKey: taskKey ?? null });
+    }
+    return api.post<void>(agentPath(id, companyId, "/runtime-state/reset-session"), { taskKey: taskKey ?? null });
+  },
   adapterModels: async (companyId: string, type: string): Promise<AdapterModel[]> => {
     if (isTauri()) {
       return invoke<AdapterModel[]>("get_adapter_models", { adapterType: type });
@@ -175,7 +187,30 @@ export const agentsApi = {
       `/adapters/${type}/test-environment`,
       data,
     ),
-  invoke: (id: string, companyId?: string) => api.post<HeartbeatRun>(agentPath(id, companyId, "/heartbeat/invoke"), {}),
+  invoke: (id: string, companyId?: string) => {
+    if (isTauri()) {
+      return invoke<HeartbeatRun>("invoke_agent", { agentId: id });
+    }
+    return api.post<HeartbeatRun>(agentPath(id, companyId, "/heartbeat/invoke"), {});
+  },
+
+  startInvocation: (id: string, input?: string, taskKey?: string) => {
+    if (isTauri()) {
+      return invoke<{ runId: string; agentId: string; companyId: string }>("start_agent_invocation", {
+        agentId: id,
+        input: input ?? null,
+        taskKey: taskKey ?? null,
+      });
+    }
+    return api.post<{ runId: string; agentId: string; companyId: string }>(`/agents/${id}/invocation/start`, { input, taskKey });
+  },
+
+  getInvocationStatus: (runId: string) => {
+    if (isTauri()) {
+      return invoke<{ runId: string; agentId: string; status: string; result: unknown }>("get_invocation_status", { runId });
+    }
+    return api.get<{ runId: string; agentId: string; status: string; result: unknown }>(`/heartbeat-runs/${runId}/invocation-status`);
+  },
   wakeup: (
     id: string,
     data: {
@@ -186,7 +221,22 @@ export const agentsApi = {
       idempotencyKey?: string | null;
     },
     companyId?: string,
-  ) => api.post<HeartbeatRun | { status: "skipped" }>(agentPath(id, companyId, "/wakeup"), data),
+  ) => {
+    if (isTauri() && companyId) {
+      return invoke<HeartbeatRun | { status: "skipped" }>("request_agent_wakeup", {
+        input: {
+          companyId,
+          agentId: id,
+          source: data.source ?? "on_demand",
+          triggerDetail: data.triggerDetail ?? null,
+          reason: data.reason ?? null,
+          payload: data.payload ?? null,
+          idempotencyKey: data.idempotencyKey ?? null,
+        },
+      });
+    }
+    return api.post<HeartbeatRun | { status: "skipped" }>(agentPath(id, companyId, "/wakeup"), data);
+  },
   loginWithClaude: (id: string, companyId?: string) =>
     api.post<ClaudeLoginResult>(agentPath(id, companyId, "/claude-login"), {}),
   applyTemplate: (
