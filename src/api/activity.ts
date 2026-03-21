@@ -29,6 +29,7 @@ export const activityApi = {
         companyId,
         limit: options?.limit ?? null,
         entityType: options?.entityType ?? null,
+        entityId: null,
       });
     }
     const params = new URLSearchParams();
@@ -40,9 +41,30 @@ export const activityApi = {
     );
   },
 
-  forIssue: (issueId: string) => api.get<ActivityEvent[]>(`/issues/${issueId}/activity`),
+  forIssue: (issueId: string) => {
+    if (isTauri()) {
+      return invoke<ActivityEvent[]>("list_activities", {
+        companyId: "", // Not used when filtering by entity
+        limit: null,
+        entityType: "issue",
+        entityId: issueId,
+      });
+    }
+    return api.get<ActivityEvent[]>(`/issues/${issueId}/activity`);
+  },
 
-  runsForIssue: (issueId: string) => api.get<RunForIssue[]>(`/issues/${issueId}/runs`),
+  runsForIssue: (issueId: string) => {
+    if (isTauri()) {
+      // Use list_heartbeat_runs if available, otherwise fallback
+      return invoke<RunForIssue[]>("get_heartbeat_runs_for_issue", { issueId });
+    }
+    return api.get<RunForIssue[]>(`/issues/${issueId}/runs`);
+  },
 
-  issuesForRun: (runId: string) => api.get<IssueForRun[]>(`/heartbeat-runs/${runId}/issues`),
+  issuesForRun: (runId: string) => {
+    if (isTauri()) {
+      return invoke<IssueForRun[]>("get_issues_for_run", { runId });
+    }
+    return api.get<IssueForRun[]>(`/heartbeat-runs/${runId}/issues`);
+  },
 };

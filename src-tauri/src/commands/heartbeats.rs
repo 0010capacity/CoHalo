@@ -10,6 +10,30 @@ use crate::models::{
 };
 use crate::runtime::ProcessRegistry;
 
+/// Run info for an issue (returned by get_heartbeat_runs_for_issue)
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct RunForIssue {
+    pub run_id: String,
+    pub status: String,
+    pub agent_id: String,
+    pub started_at: Option<String>,
+    pub finished_at: Option<String>,
+    pub created_at: String,
+    pub invocation_source: Option<String>,
+    pub usage_json: Option<String>,
+    pub result_json: Option<String>,
+}
+
+/// Issue info for a run (returned by get_issues_for_run)
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct IssueForRun {
+    pub issue_id: String,
+    pub identifier: Option<String>,
+    pub title: String,
+    pub status: String,
+    pub priority: String,
+}
+
 /// Get heartbeat runs for a company or agent
 #[tauri::command]
 pub async fn get_heartbeat_runs(
@@ -242,4 +266,96 @@ pub async fn create_heartbeat_run_event(
         payload: input.payload,
         created_at: Utc::now(),
     })
+}
+
+/// Get heartbeat runs for an issue via its checkout_run_id and execution_run_id
+#[tauri::command]
+pub async fn get_heartbeat_runs_for_issue(
+    db: State<'_, Database>,
+    issue_id: String,
+) -> Result<Vec<RunForIssue>> {
+    let conn = db.get_connection()?;
+
+    // First get the issue to find its run IDs
+    let issue: Option<(Option<String>, Option<String>)> = conn.query_row(
+        "SELECT checkout_run_id, execution_run_id FROM issues WHERE id = ?",
+        [&issue_id],
+        |row| Ok((row.get(0)?, row.get(1)?)),
+    ).ok();
+
+    let mut runs: Vec<RunForIssue> = Vec::new();
+
+    if let Some((Some(checkout_rid), execution_rid)) = issue {
+        // Get checkout run if exists
+        if let Ok(run) = get_run_for_id(&conn, &checkout_rid) {
+            runs.push(run);
+        }
+        // Get execution run if exists and different from checkout
+        if let Some(ref exec_rid) = execution_rid {
+            if exec_rid != &checkout_rid {
+                if let Ok(run) = get_run_for_id(&conn, exec_rid) {
+                    runs.push(run);
+                }
+            }
+        }
+    } else if let Some((None, execution_rid)) = issue {
+        // Only execution run exists
+        if let Some(ref exec_rid) = execution_rid {
+            if let Ok(run) = get_run_for_id(&conn, exec_rid) {
+                runs.push(run);
+            }
+        }
+    }
+
+    Ok(runs)
+}
+
+fn get_run_for_id(conn: &rusqlite::Connection, run_id: &str) -> Result<RunForIssue> {
+    let mut stmt = conn.prepare(
+        "SELECT id, status, agent_id, started_at, finished_at, created_at,
+                invocation_source, usage_json, result_json
+         FROM heartbeat_runs WHERE id = ?"
+    )?;
+
+    stmt.query_row([run_id], |row| {
+        Ok(RunForIssue {
+            run_id: row.get(0)?,
+            status: row.get(1)?,
+            agent_id: row.get(2)?,
+            started_at: row.get(3)?,
+            finished_at: row.get(4)?,
+            created_at: row.get(5)?,
+            invocation_source: row.get(6)?,
+            usage_json: row.get(7)?,
+            result_json: row.get(8)?,
+        })
+    }).map_err(AppError::from)
+}
+
+/// Get issues associated with a heartbeat run (via checkout_run_id or execution_run_id)
+#[tauri::command]
+pub async fn get_issues_for_run(
+    db: State<'_, Database>,
+    run_id: String,
+) -> Result<Vec<IssueForRun>> {
+    let conn = db.get_connection()?;
+
+    let mut stmt = conn.prepare(
+        "SELECT id, identifier, title, status, priority
+         FROM issues
+         WHERE checkout_run_id = ? OR execution_run_id = ?
+         ORDER BY created_at DESC"
+    )?;
+
+    let issues = stmt.query_map(rusqlite::params![&run_id, &run_id], |row| {
+        Ok(IssueForRun {
+            issue_id: row.get(0)?,
+            identifier: row.get(1)?,
+            title: row.get(2)?,
+            status: row.get(3)?,
+            priority: row.get(4)?,
+        })
+    })?.collect::<std::result::Result<Vec<_>, _>>()?;
+
+    Ok(issues)
 }

@@ -150,6 +150,8 @@ pub fn run() {
             commands::get_heartbeat_runs,
             commands::get_heartbeat_run,
             commands::get_heartbeat_run_events,
+            commands::get_heartbeat_runs_for_issue,
+            commands::get_issues_for_run,
             commands::cancel_heartbeat_run,
             commands::get_agent_runtime_state,
             commands::reset_agent_session,

@@ -33,26 +33,45 @@ pub async fn list_activities(
     company_id: String,
     limit: Option<i32>,
     entity_type: Option<String>,
+    entity_id: Option<String>,
 ) -> Result<Vec<ActivityEvent>> {
     let conn = db.get_connection()?;
     let limit = limit.unwrap_or(100);
 
-    let sql = if entity_type.is_some() {
-        "SELECT id, company_id, agent_id, action, entity_type, entity_id, metadata, created_at
-         FROM activity_log WHERE company_id = ? AND entity_type = ?
-         ORDER BY created_at DESC LIMIT ?"
-    } else {
-        "SELECT id, company_id, agent_id, action, entity_type, entity_id, metadata, created_at
-         FROM activity_log WHERE company_id = ?
-         ORDER BY created_at DESC LIMIT ?"
-    };
-
-    let mut stmt = conn.prepare(sql)?;
-
-    let events = if let Some(ref et) = entity_type {
+    let events = if let (Some(et), Some(eid)) = (entity_type.clone(), entity_id.clone()) {
+        // Query with both entity_type and entity_id
+        let mut stmt = conn.prepare(
+            "SELECT id, company_id, agent_id, action, entity_type, entity_id, metadata, created_at
+             FROM activity_log WHERE company_id = ? AND entity_type = ? AND entity_id = ?
+             ORDER BY created_at DESC LIMIT ?"
+        )?;
+        let rows = stmt.query_map(rusqlite::params![company_id, et, eid, limit], map_activity_row)?;
+        rows.collect::<std::result::Result<Vec<_>, _>>()?
+    } else if let Some(et) = entity_type.clone() {
+        // Query with entity_type only
+        let mut stmt = conn.prepare(
+            "SELECT id, company_id, agent_id, action, entity_type, entity_id, metadata, created_at
+             FROM activity_log WHERE company_id = ? AND entity_type = ?
+             ORDER BY created_at DESC LIMIT ?"
+        )?;
         let rows = stmt.query_map(rusqlite::params![company_id, et, limit], map_activity_row)?;
         rows.collect::<std::result::Result<Vec<_>, _>>()?
+    } else if let Some(eid) = entity_id.clone() {
+        // Query with entity_id only
+        let mut stmt = conn.prepare(
+            "SELECT id, company_id, agent_id, action, entity_type, entity_id, metadata, created_at
+             FROM activity_log WHERE company_id = ? AND entity_id = ?
+             ORDER BY created_at DESC LIMIT ?"
+        )?;
+        let rows = stmt.query_map(rusqlite::params![company_id, eid, limit], map_activity_row)?;
+        rows.collect::<std::result::Result<Vec<_>, _>>()?
     } else {
+        // Query with no filter
+        let mut stmt = conn.prepare(
+            "SELECT id, company_id, agent_id, action, entity_type, entity_id, metadata, created_at
+             FROM activity_log WHERE company_id = ?
+             ORDER BY created_at DESC LIMIT ?"
+        )?;
         let rows = stmt.query_map(rusqlite::params![company_id, limit], map_activity_row)?;
         rows.collect::<std::result::Result<Vec<_>, _>>()?
     };
