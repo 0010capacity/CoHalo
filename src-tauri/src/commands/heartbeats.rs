@@ -359,3 +359,141 @@ pub async fn get_issues_for_run(
 
     Ok(issues)
 }
+
+/// Live run info for an issue (returned by get_live_runs_for_issue)
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct LiveRunForIssue {
+    pub id: String,
+    pub status: String,
+    #[serde(rename = "invocationSource")]
+    pub invocation_source: Option<String>,
+    #[serde(rename = "triggerDetail")]
+    pub trigger_detail: Option<String>,
+    #[serde(rename = "startedAt")]
+    pub started_at: Option<String>,
+    #[serde(rename = "finishedAt")]
+    pub finished_at: Option<String>,
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+    #[serde(rename = "agentId")]
+    pub agent_id: String,
+    #[serde(rename = "agentName")]
+    pub agent_name: String,
+    #[serde(rename = "adapterType")]
+    pub adapter_type: String,
+    #[serde(rename = "issueId")]
+    pub issue_id: Option<String>,
+}
+
+/// Get live (non-terminal) runs for an issue
+#[tauri::command]
+pub async fn get_live_runs_for_issue(
+    db: State<'_, Database>,
+    issue_id: String,
+) -> Result<Vec<LiveRunForIssue>> {
+    let conn = db.get_connection()?;
+
+    let mut stmt = conn.prepare(
+        "SELECT hr.id, hr.status, hr.invocation_source, hr.started_at, hr.finished_at, hr.created_at,
+                hr.agent_id, a.name, a.adapter_type
+         FROM heartbeat_runs hr
+         INNER JOIN agents a ON hr.agent_id = a.id
+         INNER JOIN issues i ON i.checkout_run_id = hr.id OR i.execution_run_id = hr.id
+         WHERE i.id = ? AND hr.status IN ('running', 'pending')
+         ORDER BY hr.created_at DESC"
+    )?;
+
+    let runs = stmt.query_map([&issue_id], |row| {
+        Ok(LiveRunForIssue {
+            id: row.get(0)?,
+            status: row.get(1)?,
+            invocation_source: row.get(2)?,
+            trigger_detail: None,
+            started_at: row.get(3)?,
+            finished_at: row.get(4)?,
+            created_at: row.get(5)?,
+            agent_id: row.get(6)?,
+            agent_name: row.get(7)?,
+            adapter_type: row.get(8)?,
+            issue_id: Some(issue_id.clone()),
+        })
+    })?.collect::<std::result::Result<Vec<_>, _>>()?;
+
+    Ok(runs)
+}
+
+/// Active run for an issue (single running run)
+#[tauri::command]
+pub async fn get_active_run_for_issue(
+    db: State<'_, Database>,
+    issue_id: String,
+) -> Result<Option<LiveRunForIssue>> {
+    let conn = db.get_connection()?;
+
+    let mut stmt = conn.prepare(
+        "SELECT hr.id, hr.status, hr.invocation_source, hr.started_at, hr.finished_at, hr.created_at,
+                hr.agent_id, a.name, a.adapter_type
+         FROM heartbeat_runs hr
+         INNER JOIN agents a ON hr.agent_id = a.id
+         INNER JOIN issues i ON i.checkout_run_id = hr.id OR i.execution_run_id = hr.id
+         WHERE i.id = ? AND hr.status = 'running'
+         ORDER BY hr.created_at DESC
+         LIMIT 1"
+    )?;
+
+    let run = stmt.query_row([&issue_id], |row| {
+        Ok(LiveRunForIssue {
+            id: row.get(0)?,
+            status: row.get(1)?,
+            invocation_source: row.get(2)?,
+            trigger_detail: None,
+            started_at: row.get(3)?,
+            finished_at: row.get(4)?,
+            created_at: row.get(5)?,
+            agent_id: row.get(6)?,
+            agent_name: row.get(7)?,
+            adapter_type: row.get(8)?,
+            issue_id: Some(issue_id.clone()),
+        })
+    }).ok();
+
+    Ok(run)
+}
+
+/// Get live runs for a company
+#[tauri::command]
+pub async fn get_live_runs_for_company(
+    db: State<'_, Database>,
+    company_id: String,
+    _min_count: Option<i32>,
+) -> Result<Vec<LiveRunForIssue>> {
+    let conn = db.get_connection()?;
+
+    let mut stmt = conn.prepare(
+        "SELECT hr.id, hr.status, hr.invocation_source, hr.started_at, hr.finished_at, hr.created_at,
+                hr.agent_id, a.name, a.adapter_type
+         FROM heartbeat_runs hr
+         INNER JOIN agents a ON hr.agent_id = a.id
+         WHERE hr.company_id = ? AND hr.status IN ('running', 'pending')
+         ORDER BY hr.created_at DESC
+         LIMIT 50"
+    )?;
+
+    let runs = stmt.query_map([&company_id], |row| {
+        Ok(LiveRunForIssue {
+            id: row.get(0)?,
+            status: row.get(1)?,
+            invocation_source: row.get(2)?,
+            trigger_detail: None,
+            started_at: row.get(3)?,
+            finished_at: row.get(4)?,
+            created_at: row.get(5)?,
+            agent_id: row.get(6)?,
+            agent_name: row.get(7)?,
+            adapter_type: row.get(8)?,
+            issue_id: None,
+        })
+    })?.collect::<std::result::Result<Vec<_>, _>>()?;
+
+    Ok(runs)
+}

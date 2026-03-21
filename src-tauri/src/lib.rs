@@ -158,6 +158,9 @@ pub fn run() {
             commands::get_agent_task_sessions,
             commands::set_agent_task_session,
             commands::create_heartbeat_run_event,
+            commands::get_live_runs_for_issue,
+            commands::get_active_run_for_issue,
+            commands::get_live_runs_for_company,
             // Wakeup
             commands::request_agent_wakeup,
             commands::get_wakeup_requests,

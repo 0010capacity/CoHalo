@@ -119,10 +119,22 @@ export const heartbeatsApi = {
     api.get<{ runId: string; store: string; logRef: string; content: string; nextOffset?: number }>(
       `/heartbeat-runs/${runId}/log?offset=${encodeURIComponent(String(offset))}&limitBytes=${encodeURIComponent(String(limitBytes))}`,
     ),
-  liveRunsForIssue: (issueId: string) =>
-    api.get<LiveRunForIssue[]>(`/issues/${issueId}/live-runs`),
-  activeRunForIssue: (issueId: string) =>
-    api.get<ActiveRunForIssue | null>(`/issues/${issueId}/active-run`),
-  liveRunsForCompany: (companyId: string, minCount?: number) =>
-    api.get<LiveRunForIssue[]>(`/companies/${companyId}/live-runs${minCount ? `?minCount=${minCount}` : ""}`),
+  liveRunsForIssue: (issueId: string) => {
+    if (isTauri()) {
+      return invoke<LiveRunForIssue[]>("get_live_runs_for_issue", { issueId });
+    }
+    return api.get<LiveRunForIssue[]>(`/issues/${issueId}/live-runs`);
+  },
+  activeRunForIssue: (issueId: string) => {
+    if (isTauri()) {
+      return invoke<LiveRunForIssue | null>("get_active_run_for_issue", { issueId });
+    }
+    return api.get<LiveRunForIssue | null>(`/issues/${issueId}/active-run`);
+  },
+  liveRunsForCompany: (companyId: string, minCount?: number) => {
+    if (isTauri()) {
+      return invoke<LiveRunForIssue[]>("get_live_runs_for_company", { companyId, minCount: minCount ?? null });
+    }
+    return api.get<LiveRunForIssue[]>(`/companies/${companyId}/live-runs${minCount ? `?minCount=${minCount}` : ""}`);
+  },
 };
