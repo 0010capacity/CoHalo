@@ -388,7 +388,7 @@ export function OnboardingWizard() {
         ? queryKeys.agents.adapterModels(createdCompanyId, adapterType)
         : ["agents", "global", "adapter-models", adapterType],
     queryFn: () => createdCompanyId ? agentsApi.adapterModels(createdCompanyId, adapterType) : agentsApi.globalAdapterModels(adapterType),
-    enabled: onboardingOpen && step === 2 && !isTauri()
+    enabled: onboardingOpen && step === 2
   });
 
   const isLocalAdapter =
@@ -425,6 +425,8 @@ export function OnboardingWizard() {
     setError(null);
     setCompanyName("");
     setCompanyTemplate("balanced_startup");
+    setCompanyWorkspacePath("");
+    setOrgTemplateKey(null);
     setAdapterType("claude_local");
     setModel("");
     setCommand("");
@@ -515,6 +517,7 @@ export function OnboardingWizard() {
 
   async function handleStep0Next() {
     if (!selectedLanguage) return;
+    localStorage.setItem("cohalo.language", selectedLanguage);
     await i18n.changeLanguage(selectedLanguage);
     setStep(1);
   }
@@ -931,7 +934,7 @@ export function OnboardingWizard() {
                         value={companyWorkspacePath}
                         onChange={(e) => setCompanyWorkspacePath(e.target.value)}
                       />
-                      <ChoosePathButton />
+                      <ChoosePathButton onSelect={(path) => setCompanyWorkspacePath(path)} />
                     </div>
                     <p className="text-[11px] text-muted-foreground mt-1">
                       {t("wizard.workspace_path_desc")}
@@ -983,8 +986,8 @@ export function OnboardingWizard() {
                       ) : (
                         <div className="h-full flex flex-col items-center justify-center text-muted-foreground">
                           <Users className="h-12 w-12 mb-4 opacity-20" />
-                          <p className="text-sm text-center">
-                            {t("wizard.org_template_select_hint", "Select an organization template on the left\nto see its detailed structure.")}
+                          <p className="text-sm text-center whitespace-pre-line">
+                            {t("wizard.org_template_select_hint")}
                           </p>
                         </div>
                       )}
@@ -1399,7 +1402,7 @@ export function OnboardingWizard() {
                 {step === 1 && (
                   <Button
                     size="sm"
-                    disabled={!companyName.trim() || loading}
+                    disabled={!companyName.trim() || !companyWorkspacePath.trim() || loading}
                     onClick={handleStep1Next}
                   >
                     {loading ? (
