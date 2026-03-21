@@ -13,6 +13,7 @@ mod cost;
 mod workflow;
 mod messenger;
 mod secret;
+mod quota;
 
 pub use company::*;
 pub use agent::*;
@@ -29,3 +30,4 @@ pub use cost::*;
 pub use workflow::*;
 pub use messenger::*;
 pub use secret::*;
+pub use quota::*;

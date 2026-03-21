@@ -19,6 +19,8 @@ mod approvals;
 mod attachments;
 mod messenger;
 mod secrets;
+mod adapters;
+mod quota;
 
 pub use companies::*;
 pub use agents::*;
@@ -41,3 +43,5 @@ pub use approvals::*;
 pub use attachments::*;
 pub use messenger::*;
 pub use secrets::*;
+pub use adapters::*;
+pub use quota::*;

@@ -224,6 +224,18 @@ pub fn run() {
             commands::rotate_secret,
             commands::delete_secret,
             commands::list_secret_versions,
+            // Adapter management
+            commands::list_adapter_skills,
+            commands::sync_adapter_skills,
+            commands::list_adapter_sessions,
+            commands::get_adapter_session,
+            commands::delete_adapter_session,
+            // Quota management
+            commands::get_quota_windows,
+            commands::create_quota_window,
+            commands::update_quota_window,
+            commands::delete_quota_window,
+            commands::check_quota_limit,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -77,6 +77,12 @@ pub fn run_migrations(conn: &Connection) -> Result<()> {
         set_schema_version(conn, 9)?;
     }
 
+    // Version 10: Add quota windows
+    if current_version < 10 {
+        migration_010_quota_windows(conn)?;
+        set_schema_version(conn, 10)?;
+    }
+
     Ok(())
 }
 
@@ -979,6 +985,40 @@ fn migration_009_secrets(conn: &Connection) -> Result<()> {
     )?;
     conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_company_secret_versions_secret ON company_secret_versions(company_secret_id)",
+        [],
+    )?;
+
+    Ok(())
+}
+
+/// Migration 010: Add quota windows for usage tracking
+fn migration_010_quota_windows(conn: &Connection) -> Result<()> {
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS quota_windows (
+            id TEXT PRIMARY KEY,
+            company_id TEXT NOT NULL,
+            agent_id TEXT,
+            provider TEXT,
+            model TEXT,
+            window_type TEXT NOT NULL DEFAULT 'daily',
+            window_days INTEGER,
+            window_start TEXT NOT NULL,
+            window_end TEXT NOT NULL,
+            limit_cents INTEGER NOT NULL DEFAULT 0,
+            limit_tokens INTEGER,
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+            FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE,
+            FOREIGN KEY (agent_id) REFERENCES agents(id) ON DELETE CASCADE
+        )",
+        [],
+    )?;
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_quota_windows_company ON quota_windows(company_id)",
+        [],
+    )?;
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_quota_windows_agent ON quota_windows(agent_id)",
         [],
     )?;
 
