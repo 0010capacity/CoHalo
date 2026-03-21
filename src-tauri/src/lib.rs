@@ -1,4 +1,5 @@
 mod error;
+pub mod validation;
 pub mod db;
 pub mod models;
 pub mod commands;
@@ -74,7 +75,10 @@ pub fn run() {
             commands::get_skill,
             // Goals
             commands::get_goals,
+            commands::get_goal,
             commands::create_goal,
+            commands::update_goal,
+            commands::delete_goal,
             // Meetings
             commands::get_meetings,
             commands::create_meeting,

@@ -16,16 +16,16 @@ pub struct WritePersonaFileOutput {
 /// Validates that a path component is safe (no path traversal)
 fn validate_path_component(component: &str, name: &str) -> Result<()> {
     if component.is_empty() {
-        return Err(AppError::Validation(format!("{} cannot be empty", name)));
+        return Err(AppError::validation(format!("{} cannot be empty", name)));
     }
     if component.contains("..") {
-        return Err(AppError::Validation(format!("{} contains invalid path sequence", name)));
+        return Err(AppError::validation(format!("{} contains invalid path sequence", name)));
     }
     if component.contains('/') || component.contains('\\') {
-        return Err(AppError::Validation(format!("{} contains invalid path separators", name)));
+        return Err(AppError::validation(format!("{} contains invalid path separators", name)));
     }
     if Path::new(component).is_absolute() {
-        return Err(AppError::Validation(format!("{} cannot be an absolute path", name)));
+        return Err(AppError::validation(format!("{} cannot be an absolute path", name)));
     }
     Ok(())
 }
@@ -39,7 +39,7 @@ fn validate_path_within_workspace(workspace: &Path, final_path: &Path) -> Result
         .map_err(|e| AppError::Internal(format!("Failed to canonicalize final path: {}", e)))?;
 
     if !canonical_final.starts_with(&canonical_workspace) {
-        return Err(AppError::Validation("Final path is outside workspace".to_string()));
+        return Err(AppError::validation("Final path is outside workspace"));
     }
     Ok(())
 }
@@ -53,7 +53,7 @@ pub async fn write_persona_file(input: WritePersonaFileInput) -> Result<WritePer
 
     // Ensure workspace exists and is a directory
     if !workspace.exists() || !workspace.is_dir() {
-        return Err(AppError::Validation("Workspace path does not exist or is not a directory".to_string()));
+        return Err(AppError::validation("Workspace path does not exist or is not a directory"));
     }
 
     let dir = workspace.join("agents").join(&input.role);

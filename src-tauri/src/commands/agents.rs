@@ -684,25 +684,36 @@ pub async fn complete_invocation(
 /// Get available models for an adapter type
 #[tauri::command]
 pub async fn get_adapter_models(adapter_type: String) -> Result<Vec<AdapterModel>> {
-    match adapter_type.as_str() {
+    log::info!("[adapter-models] Fetching models for adapter_type={}", adapter_type);
+
+    let models = match adapter_type.as_str() {
         "claude_local" => get_claude_models().await,
         "codex_local" => get_codex_models().await,
         "opencode_local" => get_opencode_models().await,
         "cursor" => get_cursor_models().await,
         "pi_local" => get_pi_models().await,
-        _ => Ok(vec![]),
+        _ => {
+            log::warn!("[adapter-models] Unknown adapter type: {}", adapter_type);
+            Ok(vec![])
+        }
+    };
+
+    match &models {
+        Ok(m) => log::info!("[adapter-models] Returning {} models for {}", m.len(), adapter_type),
+        Err(e) => log::error!("[adapter-models] Error fetching models: {:?}", e),
     }
+
+    models
 }
 
 /// Get Claude models
 /// Claude CLI doesn't have a models listing command, so we use static list
 async fn get_claude_models() -> Result<Vec<AdapterModel>> {
+    log::info!("[claude-models] Using STATIC model list (Claude CLI has no models command)");
     Ok(vec![
-        AdapterModel { id: "claude-opus-4-6".to_string(), label: "Claude Opus 4.6".to_string() },
-        AdapterModel { id: "claude-sonnet-4-6".to_string(), label: "Claude Sonnet 4.6".to_string() },
-        AdapterModel { id: "claude-haiku-4-6".to_string(), label: "Claude Haiku 4.6".to_string() },
-        AdapterModel { id: "claude-sonnet-4-5-20250929".to_string(), label: "Claude Sonnet 4.5".to_string() },
-        AdapterModel { id: "claude-haiku-4-5-20251001".to_string(), label: "Claude Haiku 4.5".to_string() },
+        AdapterModel { id: "opus".to_string(), label: "Claude Opus".to_string() },
+        AdapterModel { id: "sonnet".to_string(), label: "Claude Sonnet".to_string() },
+        AdapterModel { id: "haiku".to_string(), label: "Claude Haiku".to_string() },
     ])
 }
 
@@ -710,14 +721,18 @@ async fn get_claude_models() -> Result<Vec<AdapterModel>> {
 async fn get_codex_models() -> Result<Vec<AdapterModel>> {
     use std::process::Command;
 
+    log::info!("[codex-models] Running CLI command: codex models");
+
     let output = Command::new("codex")
         .arg("models")
         .output();
 
     match output {
         Ok(cmd_output) => {
+            log::info!("[codex-models] CLI exit status: {:?}", cmd_output.status.code());
             if cmd_output.status.success() {
                 let stdout = String::from_utf8_lossy(&cmd_output.stdout);
+                log::debug!("[codex-models] stdout: {}", stdout.lines().take(5).collect::<Vec<_>>().join("\n"));
                 let models: Vec<AdapterModel> = stdout
                     .lines()
                     .filter_map(|line| {
@@ -728,13 +743,20 @@ async fn get_codex_models() -> Result<Vec<AdapterModel>> {
                     .collect();
 
                 if !models.is_empty() {
+                    log::info!("[codex-models] Found {} models from CLI", models.len());
                     return Ok(models);
                 }
+                log::warn!("[codex-models] CLI succeeded but returned empty model list");
+            } else {
+                let stderr = String::from_utf8_lossy(&cmd_output.stderr);
+                log::warn!("[codex-models] CLI failed: {}", stderr.lines().next().unwrap_or(""));
             }
-            // Fallback if CLI fails or returns empty
             Ok(vec![])
         }
-        Err(_) => Ok(vec![])
+        Err(e) => {
+            log::warn!("[codex-models] CLI not available: {}", e);
+            Ok(vec![])
+        }
     }
 }
 
@@ -742,14 +764,18 @@ async fn get_codex_models() -> Result<Vec<AdapterModel>> {
 async fn get_opencode_models() -> Result<Vec<AdapterModel>> {
     use std::process::Command;
 
+    log::info!("[opencode-models] Running CLI command: opencode models");
+
     let output = Command::new("opencode")
         .arg("models")
         .output();
 
     match output {
         Ok(cmd_output) => {
+            log::info!("[opencode-models] CLI exit status: {:?}", cmd_output.status.code());
             if cmd_output.status.success() {
                 let stdout = String::from_utf8_lossy(&cmd_output.stdout);
+                log::debug!("[opencode-models] stdout: {}", stdout.lines().take(5).collect::<Vec<_>>().join("\n"));
                 let models: Vec<AdapterModel> = stdout
                     .lines()
                     .filter_map(|line| {
@@ -762,18 +788,28 @@ async fn get_opencode_models() -> Result<Vec<AdapterModel>> {
                     .collect();
 
                 if !models.is_empty() {
+                    log::info!("[opencode-models] Found {} models from CLI", models.len());
                     return Ok(models);
                 }
+                log::warn!("[opencode-models] CLI succeeded but returned empty model list");
+            } else {
+                let stderr = String::from_utf8_lossy(&cmd_output.stderr);
+                log::warn!("[opencode-models] CLI failed: {}", stderr.lines().next().unwrap_or(""));
             }
             Ok(vec![])
         }
-        Err(_) => Ok(vec![])
+        Err(e) => {
+            log::warn!("[opencode-models] CLI not available: {}", e);
+            Ok(vec![])
+        }
     }
 }
 
 /// Get Cursor models by running `cursor agent models` or `agent models` CLI command
 async fn get_cursor_models() -> Result<Vec<AdapterModel>> {
     use std::process::Command;
+
+    log::info!("[cursor-models] Running CLI command: agent models --json");
 
     // Try `agent models` first (Cursor's agent CLI)
     let output = Command::new("agent")
@@ -782,12 +818,15 @@ async fn get_cursor_models() -> Result<Vec<AdapterModel>> {
 
     match output {
         Ok(cmd_output) => {
+            log::info!("[cursor-models] CLI exit status: {:?}", cmd_output.status.code());
             if cmd_output.status.success() {
                 let stdout = String::from_utf8_lossy(&cmd_output.stdout);
+                log::debug!("[cursor-models] stdout: {}", stdout.chars().take(200).collect::<String>());
                 // Try to parse JSON output
                 if let Ok(parsed) = serde_json::from_str::<serde_json::Value>(&stdout) {
                     let models = parse_cursor_models_json(&parsed);
                     if !models.is_empty() {
+                        log::info!("[cursor-models] Found {} models from CLI (JSON parsed)", models.len());
                         return Ok(models);
                     }
                 }
@@ -802,12 +841,20 @@ async fn get_cursor_models() -> Result<Vec<AdapterModel>> {
                     .collect();
 
                 if !models.is_empty() {
+                    log::info!("[cursor-models] Found {} models from CLI (line parsed)", models.len());
                     return Ok(models);
                 }
+                log::warn!("[cursor-models] CLI succeeded but returned empty model list");
+            } else {
+                let stderr = String::from_utf8_lossy(&cmd_output.stderr);
+                log::warn!("[cursor-models] CLI failed: {}", stderr.lines().next().unwrap_or(""));
             }
             Ok(vec![])
         }
-        Err(_) => Ok(vec![])
+        Err(e) => {
+            log::warn!("[cursor-models] CLI not available: {}", e);
+            Ok(vec![])
+        }
     }
 }
 
@@ -854,14 +901,18 @@ fn parse_cursor_models_json(value: &serde_json::Value) -> Vec<AdapterModel> {
 async fn get_pi_models() -> Result<Vec<AdapterModel>> {
     use std::process::Command;
 
+    log::info!("[pi-models] Running CLI command: pi models");
+
     let output = Command::new("pi")
         .arg("models")
         .output();
 
     match output {
         Ok(cmd_output) => {
+            log::info!("[pi-models] CLI exit status: {:?}", cmd_output.status.code());
             if cmd_output.status.success() {
                 let stdout = String::from_utf8_lossy(&cmd_output.stdout);
+                log::debug!("[pi-models] stdout: {}", stdout.lines().take(5).collect::<Vec<_>>().join("\n"));
                 let models: Vec<AdapterModel> = stdout
                     .lines()
                     .filter_map(|line| {
@@ -872,11 +923,19 @@ async fn get_pi_models() -> Result<Vec<AdapterModel>> {
                     .collect();
 
                 if !models.is_empty() {
+                    log::info!("[pi-models] Found {} models from CLI", models.len());
                     return Ok(models);
                 }
+                log::warn!("[pi-models] CLI succeeded but returned empty model list");
+            } else {
+                let stderr = String::from_utf8_lossy(&cmd_output.stderr);
+                log::warn!("[pi-models] CLI failed: {}", stderr.lines().next().unwrap_or(""));
             }
             Ok(vec![])
         }
-        Err(_) => Ok(vec![])
+        Err(e) => {
+            log::warn!("[pi-models] CLI not available: {}", e);
+            Ok(vec![])
+        }
     }
 }

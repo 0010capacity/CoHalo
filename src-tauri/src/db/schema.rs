@@ -29,11 +29,17 @@ pub fn run_migrations(conn: &Connection) -> Result<()> {
         set_schema_version(conn, 1)?;
     }
 
-    // Future migrations would go here:
-    // if current_version < 2 {
-    //     migration_002_add_new_table(conn)?;
-    //     set_schema_version(conn, 2)?;
-    // }
+    // Version 2: Fix heartbeat_run_events missing seq column
+    if current_version < 2 {
+        migration_002_fix_heartbeat_run_events_seq(conn)?;
+        set_schema_version(conn, 2)?;
+    }
+
+    // Version 3: Add goals columns for hierarchy and progress tracking
+    if current_version < 3 {
+        migration_003_goals_enhancements(conn)?;
+        set_schema_version(conn, 3)?;
+    }
 
     Ok(())
 }
@@ -404,10 +410,18 @@ fn create_heartbeat_runs_table(conn: &Connection) -> Result<()> {
         )",
         [],
     )?;
-    conn.execute(
-        "CREATE INDEX IF NOT EXISTS idx_heartbeat_run_events_run ON heartbeat_run_events(run_id, seq)",
+    // Only create index if seq column exists (handles migration from old schema)
+    let seq_exists: bool = conn.query_row(
+        "SELECT COUNT(*) FROM pragma_table_info('heartbeat_run_events') WHERE name='seq'",
         [],
-    )?;
+        |row| row.get::<_, i32>(0),
+    ).unwrap_or(0) > 0;
+    if seq_exists {
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_heartbeat_run_events_run ON heartbeat_run_events(run_id, seq)",
+            [],
+        )?;
+    }
 
     // Agent runtime state table
     conn.execute(
@@ -522,5 +536,77 @@ fn create_approvals_table(conn: &Connection) -> Result<()> {
         )",
         [],
     )?;
+    Ok(())
+}
+
+/// Migration 002: Fix heartbeat_run_events missing seq column
+/// This handles databases created before the seq column was added
+fn migration_002_fix_heartbeat_run_events_seq(conn: &Connection) -> Result<()> {
+    // Check if the seq column exists
+    let seq_exists: bool = conn.query_row(
+        "SELECT COUNT(*) FROM pragma_table_info('heartbeat_run_events') WHERE name='seq'",
+        [],
+        |row| row.get::<_, i32>(0),
+    ).unwrap_or(0) > 0;
+
+    if !seq_exists {
+        // Add the seq column
+        conn.execute(
+            "ALTER TABLE heartbeat_run_events ADD COLUMN seq INTEGER NOT NULL DEFAULT 0",
+            [],
+        )?;
+    }
+
+    // Create the index (safe now that seq column exists)
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_heartbeat_run_events_run ON heartbeat_run_events(run_id, seq)",
+        [],
+    )?;
+
+    Ok(())
+}
+
+/// Migration 003: Add goals columns for hierarchy and progress tracking
+fn migration_003_goals_enhancements(conn: &Connection) -> Result<()> {
+    // Check which columns already exist (idempotent ALTER TABLE)
+    let columns: Vec<String> = {
+        let mut stmt = conn.prepare("SELECT name FROM pragma_table_info('goals')")?;
+        let rows: Vec<String> = stmt.query_map([], |row| row.get(0))?
+            .filter_map(|r| r.ok())
+            .collect();
+        rows
+    };
+
+    if !columns.contains(&"parent_id".to_string()) {
+        conn.execute(
+            "ALTER TABLE goals ADD COLUMN parent_id TEXT",
+            [],
+        )?;
+    }
+    if !columns.contains(&"progress_percent".to_string()) {
+        conn.execute(
+            "ALTER TABLE goals ADD COLUMN progress_percent INTEGER NOT NULL DEFAULT 0",
+            [],
+        )?;
+    }
+    if !columns.contains(&"progress_note".to_string()) {
+        conn.execute(
+            "ALTER TABLE goals ADD COLUMN progress_note TEXT",
+            [],
+        )?;
+    }
+    if !columns.contains(&"status_reason".to_string()) {
+        conn.execute(
+            "ALTER TABLE goals ADD COLUMN status_reason TEXT",
+            [],
+        )?;
+    }
+
+    // Create index for parent_id lookups
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_goals_parent ON goals(parent_id)",
+        [],
+    )?;
+
     Ok(())
 }

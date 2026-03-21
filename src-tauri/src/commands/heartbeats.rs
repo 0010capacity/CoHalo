@@ -87,7 +87,7 @@ pub async fn cancel_heartbeat_run(
         .map_err(|_| AppError::NotFound(format!("Heartbeat run not found: {}", id)))?;
 
     if status != "running" && status != "pending" {
-        return Err(AppError::Validation(format!("Cannot cancel run with status: {}", status)));
+        return Err(AppError::validation(format!("Cannot cancel run with status: {}", status)));
     }
 
     // Try to cancel the process if it's running
