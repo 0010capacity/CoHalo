@@ -87,10 +87,10 @@ function OrgChartPreview({ nodes, depth = 0 }: OrgChartPreviewProps) {
 // Size Badge Component
 // ============================================================================
 
-const sizeConfig: Record<OrgTemplateSize, { label: string; className: string }> = {
-  small: { label: "Small", className: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400" },
-  medium: { label: "Medium", className: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400" },
-  large: { label: "Large", className: "bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400" },
+const sizeConfig: Record<OrgTemplateSize, { labelKey: string; className: string }> = {
+  small: { labelKey: "org_templates.size_small", className: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400" },
+  medium: { labelKey: "org_templates.size_medium", className: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400" },
+  large: { labelKey: "org_templates.size_large", className: "bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400" },
 };
 
 interface SizeBadgeProps {
@@ -98,10 +98,11 @@ interface SizeBadgeProps {
 }
 
 function SizeBadge({ size }: SizeBadgeProps) {
+  const { t } = useTranslation("components");
   const config = sizeConfig[size];
   return (
     <span className={cn("px-2 py-0.5 text-xs rounded-full font-medium", config.className)}>
-      {config.label}
+      {t(config.labelKey, size)}
     </span>
   );
 }
@@ -181,7 +182,7 @@ export function OrgTemplatePreviewCard({ template, selected, onClick, compact }:
           <div className="flex items-center gap-2 mt-1">
             <SizeBadge size={template.size} />
             <span className="text-xs text-muted-foreground">
-              {template.agents.length} agents
+              {t("org_templates.agents_count", { count: template.agents.length, defaultValue: `${template.agents.length} agents` })}
             </span>
           </div>
         </div>
@@ -214,7 +215,7 @@ export function OrgTemplatePreviewCard({ template, selected, onClick, compact }:
       {/* Mini org chart preview */}
       {!compact && (
         <div className="w-full pt-2 border-t border-border/50">
-          <div className="text-xs text-muted-foreground mb-2">Preview</div>
+          <div className="text-xs text-muted-foreground mb-2">{t("org_templates.preview_label", "Preview")}</div>
           <div className="max-h-40 overflow-y-auto">
             <OrgChartPreview nodes={previewTree} />
           </div>
@@ -248,7 +249,7 @@ export function OrgTemplateFullPreview({ template }: OrgTemplateFullPreviewProps
           <div className="flex items-center gap-2 mt-1">
             <SizeBadge size={template.size} />
             <span className="text-sm text-muted-foreground">
-              {template.agents.length} agents
+              {t("org_templates.agents_count", { count: template.agents.length, defaultValue: `${template.agents.length} agents` })}
             </span>
           </div>
         </div>
@@ -263,7 +264,7 @@ export function OrgTemplateFullPreview({ template }: OrgTemplateFullPreviewProps
       {template.bestForTags.length > 0 && (
         <div>
           <div className="text-xs font-medium text-muted-foreground mb-2">
-            Best for
+            {t("org_templates.best_for", "Best for")}
           </div>
           <div className="flex flex-wrap gap-1.5">
             {template.bestForTags.map((tag) => (

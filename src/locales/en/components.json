@@ -409,5 +409,165 @@
     "model_no_models": "No models discovered.",
     "model_loading": "Loading model catalog...",
     "model_error": "Failed to load model catalog. You can continue with default model."
+  },
+  "org_templates": {
+    "preview": "Org Chart Preview",
+    "agent_count_note": "This template will create {{count}} agent(s). CEO and Secretary will use the adapter configuration from the previous step.",
+    "size_small": "Small",
+    "size_medium": "Medium",
+    "size_large": "Large",
+    "agents_count": "{{count}} agents",
+    "preview_label": "Preview",
+    "best_for": "Best for",
+    "solo_founder": {
+      "label": "Solo Founder",
+      "description": "Minimal setup with CEO and Secretary. Perfect for MVP development and solo founders who need basic coordination support."
+    },
+    "lean_product_team": {
+      "label": "Lean Product Team",
+      "description": "Small product-focused team with CEO, PM, Engineer, and Designer. Ideal for early-stage product development with UX focus."
+    },
+    "engineering_core": {
+      "label": "Engineering Core",
+      "description": "Engineering-focused team with clear reporting structure. Designed for feature delivery with quality and reliability focus."
+    },
+    "research_lab": {
+      "label": "Research Lab",
+      "description": "Research-focused hierarchy with Director, Senior Researcher, Researcher, and Assistant. Ideal for R&D, experiments, and papers."
+    },
+    "full_startup": {
+      "label": "Full Startup",
+      "description": "Complete C-suite with CEO, CTO, CMO, CFO and their direct reports. Designed for balanced growth across all functions."
+    },
+    "indie_studio": {
+      "label": "Indie Studio",
+      "description": "Small team for indie developers building software. Includes CEO, CTO, Engineer, Designer, and Marketing."
+    },
+    "content_studio": {
+      "label": "Content Studio",
+      "description": "Small team for content creators. Includes CEO, Writer, Editor, and Social Media manager."
+    },
+    "ops_automation": {
+      "label": "Ops + Automation",
+      "description": "Operations-focused team with Secretary coordination. Ideal for operational excellence and automation workflows."
+    },
+    "tags": {
+      "MVP": "MVP",
+      "solo founder": "Solo Founder",
+      "fast iteration": "Fast Iteration",
+      "minimal overhead": "Minimal Overhead",
+      "product development": "Product Development",
+      "early stage": "Early Stage",
+      "UX focus": "UX Focus",
+      "agile": "Agile",
+      "engineering": "Engineering",
+      "feature delivery": "Feature Delivery",
+      "quality": "Quality",
+      "reliability": "Reliability",
+      "R&D": "R&D",
+      "research": "Research",
+      "experiments": "Experiments",
+      "papers": "Papers",
+      "knowledge generation": "Knowledge Generation",
+      "growth": "Growth",
+      "scaling": "Scaling",
+      "balanced": "Balanced",
+      "multi-function": "Multi-function",
+      "operations": "Operations",
+      "automation": "Automation",
+      "efficiency": "Efficiency",
+      "indie developer": "Indie Developer",
+      "software studio": "Software Studio",
+      "app development": "App Development",
+      "game development": "Game Development",
+      "small team": "Small Team",
+      "content creation": "Content Creation",
+      "blogging": "Blogging",
+      "newsletter": "Newsletter",
+      "social media": "Social Media",
+      "creator": "Creator"
+    },
+    "agents": {
+      "ceo": {
+        "name": "CEO",
+        "title": "Chief Executive Officer"
+      },
+      "secretary": {
+        "name": "Secretary",
+        "title": "Executive Secretary"
+      },
+      "pm": {
+        "name": "PM",
+        "title": "Product Manager"
+      },
+      "engineer": {
+        "name": "Engineer",
+        "title": "Software Engineer"
+      },
+      "designer": {
+        "name": "Designer",
+        "title": "Product Designer"
+      },
+      "cto": {
+        "name": "CTO",
+        "title": "Chief Technology Officer"
+      },
+      "senior_engineer": {
+        "name": "Senior Engineer",
+        "title": "Senior Software Engineer"
+      },
+      "qa": {
+        "name": "QA",
+        "title": "QA Engineer"
+      },
+      "devops": {
+        "name": "DevOps",
+        "title": "DevOps Engineer"
+      },
+      "director": {
+        "name": "Director",
+        "title": "Research Director"
+      },
+      "senior_researcher": {
+        "name": "Senior Researcher",
+        "title": "Senior Researcher"
+      },
+      "researcher": {
+        "name": "Researcher",
+        "title": "Researcher"
+      },
+      "assistant": {
+        "name": "Assistant",
+        "title": "Research Assistant"
+      },
+      "cmo": {
+        "name": "CMO",
+        "title": "Chief Marketing Officer"
+      },
+      "cfo": {
+        "name": "CFO",
+        "title": "Chief Financial Officer"
+      },
+      "general": {
+        "name": "General Agent",
+        "title": "Operations Agent"
+      },
+      "writer": {
+        "name": "Writer",
+        "title": "Content Writer"
+      },
+      "editor": {
+        "name": "Editor",
+        "title": "Editor"
+      },
+      "social": {
+        "name": "Social",
+        "title": "Social Media Manager"
+      },
+      "marketing": {
+        "name": "Marketing",
+        "title": "Marketing Lead"
+      }
+    }
   }
 }
