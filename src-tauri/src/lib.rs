@@ -5,6 +5,7 @@ pub mod models;
 pub mod commands;
 pub mod runtime;
 pub mod adapters;
+pub mod messenger;
 
 use tauri::Manager;
 use db::Database;
@@ -41,6 +42,13 @@ pub fn run() {
             // Initialize event emitter for frontend notifications
             let emitter = EventEmitter::new(app.handle().clone());
             app.manage(emitter);
+
+            // Initialize messenger polling (Telegram/Discord)
+            let app_for_messenger = app.handle().clone();
+            let db_path = app_for_messenger.path().app_data_dir()
+                .expect("Failed to get app data dir");
+            let db_path_copy = db_path.join("cohalo.db");
+            messenger::start_messenger_polling(app_for_messenger.clone(), db_path_copy);
 
             Ok(())
         })
