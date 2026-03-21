@@ -41,6 +41,42 @@ pub fn run_migrations(conn: &Connection) -> Result<()> {
         set_schema_version(conn, 3)?;
     }
 
+    // Version 4: Add issue sub-features (comments, labels, read states)
+    if current_version < 4 {
+        migration_004_issue_subfeatures(conn)?;
+        set_schema_version(conn, 4)?;
+    }
+
+    // Version 5: Add cost tracking
+    if current_version < 5 {
+        migration_005_cost_events(conn)?;
+        set_schema_version(conn, 5)?;
+    }
+
+    // Version 6: Add approvals comments, agent API keys, agent config revisions
+    if current_version < 6 {
+        migration_006_workflow_tables(conn)?;
+        set_schema_version(conn, 6)?;
+    }
+
+    // Version 7: Add issue attachments
+    if current_version < 7 {
+        migration_007_issue_attachments(conn)?;
+        set_schema_version(conn, 7)?;
+    }
+
+    // Version 8: Add messenger (Discord/Telegram)
+    if current_version < 8 {
+        migration_008_messenger(conn)?;
+        set_schema_version(conn, 8)?;
+    }
+
+    // Version 9: Add secret management
+    if current_version < 9 {
+        migration_009_secrets(conn)?;
+        set_schema_version(conn, 9)?;
+    }
+
     Ok(())
 }
 
@@ -539,6 +575,170 @@ fn create_approvals_table(conn: &Connection) -> Result<()> {
     Ok(())
 }
 
+/// Migration 004: Add issue sub-features (comments, labels, read states)
+fn migration_004_issue_subfeatures(conn: &Connection) -> Result<()> {
+    // Issue comments
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS issue_comments (
+            id TEXT PRIMARY KEY,
+            issue_id TEXT NOT NULL REFERENCES issues(id) ON DELETE CASCADE,
+            author_type TEXT NOT NULL DEFAULT 'user',
+            author_id TEXT NOT NULL,
+            body TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        )",
+        [],
+    )?;
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_issue_comments_issue ON issue_comments(issue_id)",
+        [],
+    )?;
+
+    // Labels
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS labels (
+            id TEXT PRIMARY KEY,
+            company_id TEXT NOT NULL REFERENCES companies(id),
+            name TEXT NOT NULL,
+            color TEXT NOT NULL DEFAULT '#6366f1',
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+            UNIQUE(company_id, name)
+        )",
+        [],
+    )?;
+
+    // Issue-Label junction
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS issue_labels (
+            issue_id TEXT NOT NULL REFERENCES issues(id) ON DELETE CASCADE,
+            label_id TEXT NOT NULL REFERENCES labels(id) ON DELETE CASCADE,
+            PRIMARY KEY (issue_id, label_id)
+        )",
+        [],
+    )?;
+
+    // Issue read states
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS issue_read_states (
+            issue_id TEXT PRIMARY KEY REFERENCES issues(id) ON DELETE CASCADE,
+            read_at TEXT NOT NULL DEFAULT (datetime('now'))
+        )",
+        [],
+    )?;
+
+    Ok(())
+}
+
+/// Migration 005: Add cost tracking
+fn migration_005_cost_events(conn: &Connection) -> Result<()> {
+    // Cost events table
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS cost_events (
+            id TEXT PRIMARY KEY,
+            company_id TEXT NOT NULL,
+            agent_id TEXT,
+            heartbeat_run_id TEXT,
+            provider TEXT NOT NULL,
+            model TEXT NOT NULL,
+            billing_type TEXT NOT NULL DEFAULT 'api',
+            input_tokens INTEGER NOT NULL DEFAULT 0,
+            output_tokens INTEGER NOT NULL DEFAULT 0,
+            cache_read_tokens INTEGER NOT NULL DEFAULT 0,
+            cache_creation_tokens INTEGER NOT NULL DEFAULT 0,
+            cost_cents INTEGER NOT NULL DEFAULT 0,
+            currency TEXT NOT NULL DEFAULT 'usd',
+            context_window INTEGER,
+            max_output_tokens INTEGER,
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            FOREIGN KEY (company_id) REFERENCES companies(id),
+            FOREIGN KEY (agent_id) REFERENCES agents(id),
+            FOREIGN KEY (heartbeat_run_id) REFERENCES heartbeat_runs(id)
+        )",
+        [],
+    )?;
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_cost_events_company ON cost_events(company_id)",
+        [],
+    )?;
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_cost_events_agent ON cost_events(agent_id)",
+        [],
+    )?;
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_cost_events_run ON cost_events(heartbeat_run_id)",
+        [],
+    )?;
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_cost_events_created ON cost_events(created_at)",
+        [],
+    )?;
+
+    Ok(())
+}
+
+/// Migration 006: Add workflow tables (approval_comments, agent_api_keys, agent_config_revisions)
+fn migration_006_workflow_tables(conn: &Connection) -> Result<()> {
+    // Approval comments
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS approval_comments (
+            id TEXT PRIMARY KEY,
+            approval_id TEXT NOT NULL,
+            author_type TEXT NOT NULL DEFAULT 'user',
+            author_id TEXT NOT NULL,
+            body TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+            FOREIGN KEY (approval_id) REFERENCES approvals(id) ON DELETE CASCADE
+        )",
+        [],
+    )?;
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_approval_comments_approval ON approval_comments(approval_id)",
+        [],
+    )?;
+
+    // Agent API keys
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS agent_api_keys (
+            id TEXT PRIMARY KEY,
+            agent_id TEXT NOT NULL,
+            key_hash TEXT NOT NULL,
+            label TEXT,
+            last_used_at TEXT,
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            revoked_at TEXT,
+            FOREIGN KEY (agent_id) REFERENCES agents(id) ON DELETE CASCADE
+        )",
+        [],
+    )?;
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_agent_api_keys_agent ON agent_api_keys(agent_id)",
+        [],
+    )?;
+
+    // Agent config revisions
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS agent_config_revisions (
+            id TEXT PRIMARY KEY,
+            agent_id TEXT NOT NULL,
+            config_json TEXT NOT NULL,
+            revision_note TEXT,
+            created_by TEXT,
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            FOREIGN KEY (agent_id) REFERENCES agents(id) ON DELETE CASCADE
+        )",
+        [],
+    )?;
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_agent_config_revisions_agent ON agent_config_revisions(agent_id)",
+        [],
+    )?;
+
+    Ok(())
+}
+
 /// Migration 002: Fix heartbeat_run_events missing seq column
 /// This handles databases created before the seq column was added
 fn migration_002_fix_heartbeat_run_events_seq(conn: &Connection) -> Result<()> {
@@ -605,6 +805,180 @@ fn migration_003_goals_enhancements(conn: &Connection) -> Result<()> {
     // Create index for parent_id lookups
     conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_goals_parent ON goals(parent_id)",
+        [],
+    )?;
+
+    Ok(())
+}
+
+/// Migration 007: Add issue attachments
+fn migration_007_issue_attachments(conn: &Connection) -> Result<()> {
+    // Issue attachments table
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS issue_attachments (
+            id TEXT PRIMARY KEY,
+            company_id TEXT NOT NULL,
+            issue_id TEXT NOT NULL,
+            asset_id TEXT NOT NULL,
+            issue_comment_id TEXT,
+            provider TEXT NOT NULL DEFAULT 'local',
+            object_key TEXT NOT NULL,
+            content_type TEXT NOT NULL DEFAULT 'application/octet-stream',
+            byte_size INTEGER NOT NULL DEFAULT 0,
+            sha256 TEXT,
+            original_filename TEXT,
+            created_by_agent_id TEXT,
+            created_by_user_id TEXT,
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+            FOREIGN KEY (company_id) REFERENCES companies(id),
+            FOREIGN KEY (issue_id) REFERENCES issues(id) ON DELETE CASCADE,
+            FOREIGN KEY (issue_comment_id) REFERENCES issue_comments(id) ON DELETE SET NULL
+        )",
+        [],
+    )?;
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_issue_attachments_issue ON issue_attachments(issue_id)",
+        [],
+    )?;
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_issue_attachments_asset ON issue_attachments(asset_id)",
+        [],
+    )?;
+
+    Ok(())
+}
+
+/// Migration 008: Add messenger (Discord/Telegram) tables
+fn migration_008_messenger(conn: &Connection) -> Result<()> {
+    // Messenger channels table
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS messenger_channels (
+            id TEXT PRIMARY KEY,
+            company_id TEXT NOT NULL,
+            channel_type TEXT NOT NULL,
+            bot_token TEXT NOT NULL,
+            webhook_secret TEXT,
+            is_enabled INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+            FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE
+        )",
+        [],
+    )?;
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_messenger_channels_company ON messenger_channels(company_id)",
+        [],
+    )?;
+
+    // Messenger sessions table
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS messenger_sessions (
+            id TEXT PRIMARY KEY,
+            channel_id TEXT NOT NULL,
+            chat_id TEXT NOT NULL,
+            session_type TEXT NOT NULL,
+            session_key TEXT NOT NULL,
+            agent_id TEXT,
+            title TEXT,
+            is_active INTEGER NOT NULL DEFAULT 1,
+            last_message_at TEXT,
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+            FOREIGN KEY (channel_id) REFERENCES messenger_channels(id) ON DELETE CASCADE,
+            FOREIGN KEY (agent_id) REFERENCES agents(id) ON DELETE SET NULL
+        )",
+        [],
+    )?;
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_messenger_sessions_channel ON messenger_sessions(channel_id)",
+        [],
+    )?;
+    conn.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_messenger_sessions_key ON messenger_sessions(channel_id, session_key)",
+        [],
+    )?;
+
+    // Inbox messages table
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS inbox_messages (
+            id TEXT PRIMARY KEY,
+            company_id TEXT NOT NULL,
+            channel_id TEXT NOT NULL,
+            session_id TEXT,
+            message_id TEXT NOT NULL,
+            sender_id TEXT NOT NULL,
+            sender_name TEXT,
+            content TEXT NOT NULL,
+            raw_payload TEXT,
+            is_processed INTEGER NOT NULL DEFAULT 0,
+            processed_at TEXT,
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE,
+            FOREIGN KEY (channel_id) REFERENCES messenger_channels(id) ON DELETE CASCADE,
+            FOREIGN KEY (session_id) REFERENCES messenger_sessions(id) ON DELETE SET NULL
+        )",
+        [],
+    )?;
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_inbox_messages_company ON inbox_messages(company_id)",
+        [],
+    )?;
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_inbox_messages_session ON inbox_messages(session_id)",
+        [],
+    )?;
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_inbox_messages_unprocessed ON inbox_messages(is_processed, created_at)",
+        [],
+    )?;
+
+    Ok(())
+}
+
+/// Migration 009: Add secret management tables
+fn migration_009_secrets(conn: &Connection) -> Result<()> {
+    // Company secrets table
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS company_secrets (
+            id TEXT PRIMARY KEY,
+            company_id TEXT NOT NULL,
+            key TEXT NOT NULL,
+            provider TEXT NOT NULL DEFAULT 'local_encrypted',
+            external_ref TEXT,
+            latest_version INTEGER NOT NULL DEFAULT 1,
+            description TEXT,
+            rotated_at TEXT,
+            created_by_agent_id TEXT,
+            created_by_user_id TEXT,
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+            FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE,
+            UNIQUE(company_id, key)
+        )",
+        [],
+    )?;
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_company_secrets_company ON company_secrets(company_id)",
+        [],
+    )?;
+
+    // Company secret versions table
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS company_secret_versions (
+            id TEXT PRIMARY KEY,
+            company_secret_id TEXT NOT NULL,
+            version INTEGER NOT NULL,
+            value_encrypted BLOB NOT NULL,
+            value_iv BLOB NOT NULL,
+            value_tag BLOB NOT NULL,
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            FOREIGN KEY (company_secret_id) REFERENCES company_secrets(id) ON DELETE CASCADE
+        )",
+        [],
+    )?;
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_company_secret_versions_secret ON company_secret_versions(company_secret_id)",
         [],
     )?;
 
