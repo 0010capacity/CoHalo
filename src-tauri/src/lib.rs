@@ -1,10 +1,14 @@
 mod error;
-mod db;
-mod models;
-mod commands;
+pub mod db;
+pub mod models;
+pub mod commands;
+pub mod runtime;
+pub mod adapters;
 
 use tauri::Manager;
 use db::Database;
+use runtime::ProcessRegistry;
+use adapters::AdapterRegistry;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -25,6 +29,14 @@ pub fn run() {
             let db = Database::new(&app.handle())?;
             app.manage(db);
 
+            // Initialize process registry
+            let registry = ProcessRegistry::new(app.handle().clone());
+            app.manage(registry);
+
+            // Initialize adapter registry
+            let adapters = AdapterRegistry::new();
+            app.manage(std::sync::Arc::new(adapters));
+
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -40,6 +52,10 @@ pub fn run() {
             commands::create_agent,
             commands::update_agent,
             commands::delete_agent,
+            commands::invoke_agent,
+            commands::start_agent_invocation,
+            commands::get_invocation_status,
+            commands::complete_invocation,
             // Projects
             commands::get_projects,
             commands::get_project,
@@ -70,6 +86,34 @@ pub fn run() {
             commands::create_document,
             // Personas
             commands::write_persona_file,
+            // Runtime
+            commands::test_spawn_process,
+            commands::spawn_agent_process,
+            commands::wait_for_process,
+            commands::cancel_process,
+            commands::get_process_info,
+            commands::list_company_processes,
+            commands::list_agent_processes,
+            // Heartbeats
+            commands::get_heartbeat_runs,
+            commands::get_heartbeat_run,
+            commands::get_heartbeat_run_events,
+            commands::cancel_heartbeat_run,
+            commands::get_agent_runtime_state,
+            commands::reset_agent_session,
+            commands::get_agent_task_sessions,
+            commands::set_agent_task_session,
+            commands::create_heartbeat_run_event,
+            // Wakeup
+            commands::request_agent_wakeup,
+            commands::get_wakeup_requests,
+            commands::get_pending_wakeup_requests,
+            commands::claim_wakeup_request,
+            commands::complete_wakeup_request,
+            commands::cancel_wakeup_request,
+            commands::process_wakeup_queue,
+            // Adapter models
+            commands::get_adapter_models,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

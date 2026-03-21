@@ -9,6 +9,13 @@ use crate::runtime::ProcessRegistry;
 use crate::adapters::{AdapterRegistry, AdapterConfig, AdapterExecutionContext};
 use serde::{Deserialize, Serialize};
 
+/// Adapter model information
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AdapterModel {
+    pub id: String,
+    pub label: String,
+}
+
 /// Result from invoking an agent
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct InvokeAgentResult {
@@ -672,4 +679,139 @@ pub async fn complete_invocation(
     )?;
 
     Ok(())
+}
+
+/// Get available models for an adapter type
+#[tauri::command]
+pub async fn get_adapter_models(adapter_type: String) -> Result<Vec<AdapterModel>> {
+    match adapter_type.as_str() {
+        "claude_local" => get_claude_models().await,
+        "codex_local" => get_codex_models().await,
+        "opencode_local" => get_opencode_models().await,
+        "cursor" => get_cursor_models().await,
+        "pi_local" => get_pi_models().await,
+        _ => Ok(vec![]),
+    }
+}
+
+/// Get Claude models
+async fn get_claude_models() -> Result<Vec<AdapterModel>> {
+    use std::process::Command;
+
+    // Try to run claude --help to see if it supports model listing
+    let output = Command::new("claude")
+        .arg("--help")
+        .output();
+
+    match output {
+        Ok(help_output) => {
+            let help_text = String::from_utf8_lossy(&help_output.stdout).to_string();
+
+            // Check if --list-models or similar is available
+            // For now, return default Claude models
+            Ok(vec![
+                AdapterModel { id: "claude-sonnet-4-20250514".to_string(), label: "Claude Sonnet 4".to_string() },
+                AdapterModel { id: "claude-opus-4-20250514".to_string(), label: "Claude Opus 4".to_string() },
+                AdapterModel { id: "claude-3-5-sonnet-20241022".to_string(), label: "Claude 3.5 Sonnet".to_string() },
+                AdapterModel { id: "claude-3-5-haiku-20241022".to_string(), label: "Claude 3.5 Haiku".to_string() },
+            ])
+        }
+        Err(_) => {
+            // Claude CLI not available, return defaults
+            Ok(vec![
+                AdapterModel { id: "claude-sonnet-4-20250514".to_string(), label: "Claude Sonnet 4".to_string() },
+                AdapterModel { id: "claude-opus-4-20250514".to_string(), label: "Claude Opus 4".to_string() },
+            ])
+        }
+    }
+}
+
+/// Get Codex models
+async fn get_codex_models() -> Result<Vec<AdapterModel>> {
+    use std::process::Command;
+
+    let output = Command::new("codex")
+        .arg("models")
+        .output();
+
+    match output {
+        Ok(cmd_output) => {
+            let stdout = String::from_utf8_lossy(&cmd_output.stdout).to_string();
+            // Parse codex models output if available
+            // For now, return default OpenAI models
+            Ok(vec![
+                AdapterModel { id: "o4-mini".to_string(), label: "o4-mini".to_string() },
+                AdapterModel { id: "o3".to_string(), label: "o3".to_string() },
+                AdapterModel { id: "gpt-4.1".to_string(), label: "GPT-4.1".to_string() },
+                AdapterModel { id: "gpt-4o".to_string(), label: "GPT-4o".to_string() },
+            ])
+        }
+        Err(_) => {
+            Ok(vec![
+                AdapterModel { id: "o4-mini".to_string(), label: "o4-mini".to_string() },
+            ])
+        }
+    }
+}
+
+/// Get OpenCode models by running `opencode models`
+async fn get_opencode_models() -> Result<Vec<AdapterModel>> {
+    use std::process::Command;
+
+    let output = Command::new("opencode")
+        .arg("models")
+        .output();
+
+    match output {
+        Ok(cmd_output) => {
+            let stdout = String::from_utf8_lossy(&cmd_output.stdout).to_string();
+            // Parse opencode models output
+            // Expected format: one model per line, e.g., "anthropic/claude-sonnet-4-20250514"
+            let models: Vec<AdapterModel> = stdout
+                .lines()
+                .filter(|line| !line.is_empty() && !line.starts_with('#'))
+                .map(|line| {
+                    let id = line.trim().to_string();
+                    // Extract model name from provider/model format
+                    let label = id.split('/')
+                        .last()
+                        .unwrap_or(&id)
+                        .to_string();
+                    AdapterModel { id, label }
+                })
+                .collect();
+
+            if models.is_empty() {
+                // Return some defaults if parsing failed
+                Ok(vec![
+                    AdapterModel { id: "anthropic/claude-sonnet-4-20250514".to_string(), label: "claude-sonnet-4-20250514".to_string() },
+                    AdapterModel { id: "anthropic/claude-opus-4-20250514".to_string(), label: "claude-opus-4-20250514".to_string() },
+                ])
+            } else {
+                Ok(models)
+            }
+        }
+        Err(_) => {
+            // OpenCode not available
+            Ok(vec![
+                AdapterModel { id: "anthropic/claude-sonnet-4-20250514".to_string(), label: "claude-sonnet-4-20250514".to_string() },
+            ])
+        }
+    }
+}
+
+/// Get Cursor models
+async fn get_cursor_models() -> Result<Vec<AdapterModel>> {
+    // Cursor uses similar models to Claude
+    Ok(vec![
+        AdapterModel { id: "claude-sonnet-4-20250514".to_string(), label: "Claude Sonnet 4".to_string() },
+        AdapterModel { id: "claude-opus-4-20250514".to_string(), label: "Claude Opus 4".to_string() },
+    ])
+}
+
+/// Get Pi models
+async fn get_pi_models() -> Result<Vec<AdapterModel>> {
+    Ok(vec![
+        AdapterModel { id: "default".to_string(), label: "Default".to_string() },
+    ])
 }
