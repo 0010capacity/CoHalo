@@ -6,6 +6,7 @@ pub mod commands;
 pub mod runtime;
 pub mod adapters;
 pub mod messenger;
+pub mod scheduler;
 
 use tauri::Manager;
 use db::Database;
@@ -48,7 +49,11 @@ pub fn run() {
             let db_path = app_for_messenger.path().app_data_dir()
                 .expect("Failed to get app data dir");
             let db_path_copy = db_path.join("cohalo.db");
-            messenger::start_messenger_polling(app_for_messenger.clone(), db_path_copy);
+            messenger::start_messenger_polling(app_for_messenger.clone(), db_path_copy.clone());
+
+            // Initialize scheduled tasks scheduler
+            let app_for_scheduler = app.handle().clone();
+            scheduler::start_scheduler(app_for_scheduler, db_path_copy);
 
             Ok(())
         })
@@ -241,6 +246,13 @@ pub fn run() {
             commands::update_quota_window,
             commands::delete_quota_window,
             commands::check_quota_limit,
+            // Scheduled tasks
+            commands::list_scheduled_tasks,
+            commands::get_scheduled_task,
+            commands::create_scheduled_task,
+            commands::update_scheduled_task,
+            commands::delete_scheduled_task,
+            commands::toggle_scheduled_task,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
