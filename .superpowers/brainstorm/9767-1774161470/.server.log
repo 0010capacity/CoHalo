@@ -1,0 +1,6 @@
+{"type":"server-started","port":60401,"host":"127.0.0.1","url_host":"localhost","url":"http://localhost:60401","screen_dir":"/Volumes/SATECHI DISK/Code/repos/paperclip/.superpowers/brainstorm/9767-1774161470"}
+{"type":"screen-added","file":"/Volumes/SATECHI DISK/Code/repos/paperclip/.superpowers/brainstorm/9767-1774161470/timeline-options.html"}
+{"type":"screen-added","file":"/Volumes/SATECHI DISK/Code/repos/paperclip/.superpowers/brainstorm/9767-1774161470/timeline-v2.html"}
+{"source":"user-event","type":"click","text":"B\n    \n      카드 + 미니 타임라인\n      현재 카드 리스트 형식 유지하면서, 각 카드에 다음 실행 예정과 미니 타임라인 표시","choice":"cards","id":null,"timestamp":1774162108510}
+{"type":"screen-added","file":"/Volumes/SATECHI DISK/Code/repos/paperclip/.superpowers/brainstorm/9767-1774161470/waiting.html"}
+{"type":"server-stopped","reason":"idle timeout"}

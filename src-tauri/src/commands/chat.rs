@@ -6,10 +6,13 @@ use crate::models::ChatMessage;
 
 #[derive(serde::Deserialize)]
 pub struct CreateChatMessage {
+    #[serde(rename = "companyId")]
     pub company_id: String,
+    #[serde(rename = "agentId")]
     pub agent_id: Option<String>,
     pub role: String,
     pub content: String,
+    #[serde(rename = "parentId")]
     pub parent_id: Option<String>,
 }
 

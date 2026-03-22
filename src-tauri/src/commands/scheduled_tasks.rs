@@ -7,19 +7,31 @@ use crate::validation::{validate_id_format, validate_required_string};
 use crate::scheduler::compute_next_run;
 
 #[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct CreateScheduledTask {
     pub company_id: String,
+    pub project_id: Option<String>,
     pub name: String,
     pub cron_expression: String,
     pub prompt: String,
+    pub agent_id: Option<String>,
+    pub task_type: Option<String>,
+    pub workflow_id: Option<String>,
+    pub notifications_json: Option<String>,
 }
 
 #[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct UpdateScheduledTask {
     pub name: Option<String>,
     pub cron_expression: Option<String>,
     pub prompt: Option<String>,
     pub enabled: Option<bool>,
+    pub project_id: Option<String>,
+    pub agent_id: Option<String>,
+    pub task_type: Option<String>,
+    pub workflow_id: Option<String>,
+    pub notifications_json: Option<String>,
 }
 
 #[tauri::command]
@@ -61,14 +73,17 @@ pub async fn create_scheduled_task(db: State<'_, Database>, input: CreateSchedul
         .map_err(|e| AppError::validation(e))?;
     let next_run_at = next_run.to_rfc3339();
 
+    let task_type = input.task_type.unwrap_or_else(|| "simple".to_string());
+    let notifications_json = input.notifications_json.unwrap_or_else(|| "{}".to_string());
+
     let conn = db.get_connection()?;
     let id = Uuid::new_v4().to_string();
     let now = chrono::Utc::now().to_rfc3339();
 
     conn.execute(
-        "INSERT INTO scheduled_tasks (id, company_id, name, cron_expression, prompt, enabled, next_run_at, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?)",
-        rusqlite::params![id, input.company_id, input.name, input.cron_expression, input.prompt, next_run_at, now, now],
+        "INSERT INTO scheduled_tasks (id, company_id, project_id, name, cron_expression, prompt, agent_id, task_type, workflow_id, notifications_json, enabled, next_run_at, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)",
+        rusqlite::params![id, input.company_id, input.project_id, input.name, input.cron_expression, input.prompt, input.agent_id, task_type, input.workflow_id, notifications_json, next_run_at, now, now],
     )?;
 
     let task = conn.query_row(
@@ -145,6 +160,26 @@ pub async fn update_scheduled_task(
             set_clauses.push("next_run_at = ?".to_string());
             params.push(Box::new(next_run_at));
         }
+    }
+    if let Some(ref agent_id) = input.agent_id {
+        set_clauses.push("agent_id = ?".to_string());
+        params.push(Box::new(agent_id.clone()));
+    }
+    if let Some(ref project_id) = input.project_id {
+        set_clauses.push("project_id = ?".to_string());
+        params.push(Box::new(project_id.clone()));
+    }
+    if let Some(ref task_type) = input.task_type {
+        set_clauses.push("task_type = ?".to_string());
+        params.push(Box::new(task_type.clone()));
+    }
+    if let Some(ref workflow_id) = input.workflow_id {
+        set_clauses.push("workflow_id = ?".to_string());
+        params.push(Box::new(workflow_id.clone()));
+    }
+    if let Some(ref notifications_json) = input.notifications_json {
+        set_clauses.push("notifications_json = ?".to_string());
+        params.push(Box::new(notifications_json.clone()));
     }
 
     if set_clauses.is_empty() {

@@ -31,7 +31,7 @@ export const projectsApi = {
         `/companies/${companyId}/projects`,
         data,
         "create_project",
-        { input: { companyId, ...data } },
+        { input: { company_id: companyId, ...data } },
       );
     }
     return api.post<Project>(`/companies/${companyId}/projects`, data);

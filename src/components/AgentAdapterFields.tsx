@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { agentsApi, type AdapterModel } from "@/api/agents";
 import { queryKeys } from "@/lib/queryKeys";
@@ -17,7 +18,6 @@ import {
   DraftInput,
   Field,
   help,
-  adapterLabels,
 } from "./agent-config-primitives";
 import { ChoosePathButton } from "./PathInstructionsModal";
 import { AGENT_ADAPTER_TYPES, type Agent, type EnvBinding, type AdapterEnvironmentTestResult } from "@/lib/shared";
@@ -37,10 +37,10 @@ const inputClass = "w-full rounded-md border border-border px-2.5 py-1.5 bg-tran
 const ENABLED_ADAPTER_TYPES = new Set(["claude_local", "codex_local", "opencode_local", "cursor"]);
 
 const ADAPTER_DISPLAY_LIST: { value: string; label: string; comingSoon: boolean }[] = [
-  ...AGENT_ADAPTER_TYPES.map((t) => ({
-    value: t,
-    label: adapterLabels[t] ?? t,
-    comingSoon: !ENABLED_ADAPTER_TYPES.has(t),
+  ...AGENT_ADAPTER_TYPES.map((adapterType) => ({
+    value: adapterType,
+    label: adapterType,
+    comingSoon: !ENABLED_ADAPTER_TYPES.has(adapterType),
   })),
 ];
 
@@ -75,6 +75,7 @@ const claudeThinkingEffortOptions = [
 ] as const;
 
 export function AgentAdapterFields({ agent, companyId }: AgentAdapterFieldsProps) {
+  const { t } = useTranslation("pages");
   const queryClient = useQueryClient();
   const { selectedCompanyId } = useCompany();
   const effectiveCompanyId = companyId ?? selectedCompanyId;
@@ -181,7 +182,7 @@ export function AgentAdapterFields({ agent, companyId }: AgentAdapterFieldsProps
               <button className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-sm hover:bg-accent/50 transition-colors w-full justify-between">
                 <span className="inline-flex items-center gap-1.5">
                   {agent.adapterType === "opencode_local" && <OpenCodeLogoIcon className="h-3.5 w-3.5" />}
-                  <span>{adapterLabels[agent.adapterType] ?? agent.adapterType}</span>
+                  <span>{t(`invite.adapter_${agent.adapterType}`) ?? agent.adapterType}</span>
                 </span>
                 <ChevronDown className="h-3 w-3 text-muted-foreground" />
               </button>

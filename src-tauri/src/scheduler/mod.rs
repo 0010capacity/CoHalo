@@ -67,7 +67,7 @@ fn run_scheduler_tick(
     let now = Utc::now().to_rfc3339();
     let mut stmt = conn
         .prepare(
-            "SELECT id, company_id, name, cron_expression, prompt, enabled, last_run_at, next_run_at, created_at, updated_at \
+            "SELECT id, company_id, name, cron_expression, prompt, enabled, agent_id, task_type, workflow_id, notifications_json, last_run_at, next_run_at, created_at, updated_at \
              FROM scheduled_tasks WHERE enabled = 1 AND next_run_at IS NOT NULL AND next_run_at <= ?",
         )
         .map_err(|e| format!("Failed to prepare statement: {}", e))?;
@@ -107,9 +107,25 @@ fn execute_scheduled_task(
 
     let conn = Connection::open(db_path).map_err(|e| format!("Failed to open database: {}", e))?;
 
-    // Find CEO agent for the company - fetch full agent info
-    let ceo_agent: Option<(String, String, String, String, String)> = conn
-        .query_row(
+    // Find the agent for this task - use task.agent_id if set, otherwise fallback to CEO
+    let agent: Option<(String, String, String, String, String)> = if let Some(ref agent_id) = task.agent_id {
+        // Use the specific agent assigned to this task
+        conn.query_row(
+            "SELECT a.id, a.company_id, a.adapter_type, a.adapter_config, COALESCE(a.system_prompt, '') \
+             FROM agents a WHERE a.id = ? LIMIT 1",
+            [agent_id],
+            |row| Ok((
+                row.get::<_, String>(0)?,  // id
+                row.get::<_, String>(1)?,  // company_id
+                row.get::<_, String>(2)?,  // adapter_type
+                row.get::<_, String>(3)?,  // adapter_config
+                row.get::<_, String>(4)?,  // system_prompt
+            )),
+        )
+        .ok()
+    } else {
+        // Fallback to CEO agent for the company
+        conn.query_row(
             "SELECT a.id, a.company_id, a.adapter_type, a.adapter_config, COALESCE(a.system_prompt, '') \
              FROM agents a WHERE a.company_id = ? AND a.role = 'ceo' LIMIT 1",
             [&task.company_id],
@@ -121,9 +137,10 @@ fn execute_scheduled_task(
                 row.get::<_, String>(4)?,  // system_prompt
             )),
         )
-        .ok();
+        .ok()
+    };
 
-    let (ceo_agent_id, company_id, adapter_type, adapter_config_json, system_prompt) = match ceo_agent {
+    let (ceo_agent_id, company_id, adapter_type, adapter_config_json, system_prompt) = match agent {
         Some(agent) => agent,
         None => {
             warn!(

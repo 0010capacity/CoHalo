@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "@/lib/router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { goalsApi } from "../api/goals";
@@ -22,6 +23,7 @@ import { Plus, Trash2 } from "lucide-react";
 import type { Goal, Project } from "@/lib/shared";
 
 export function GoalDetail() {
+  const { t } = useTranslation("pages");
   const { goalId } = useParams<{ goalId: string }>();
   const navigate = useNavigate();
   const { selectedCompanyId, setSelectedCompanyId } = useCompany();
@@ -97,7 +99,7 @@ export function GoalDetail() {
   });
 
   const handleDeleteGoal = () => {
-    if (window.confirm("Are you sure you want to delete this goal? This action cannot be undone.")) {
+    if (window.confirm(t("goals.delete_confirm"))) {
       deleteGoal.mutate();
     }
   };

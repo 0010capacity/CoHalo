@@ -197,3 +197,37 @@ fn insert_inbox_message(
 pub fn stop_discord_poller(running: &AtomicBool) {
     running.store(false, Ordering::SeqCst);
 }
+
+/// Send a message to a Discord channel using the bot token
+pub fn send_message(bot_token: &str, channel_id: &str, message: &str) -> Result<(), String> {
+    let client = reqwest::blocking::Client::builder()
+        .timeout(std::time::Duration::from_secs(10))
+        .build()
+        .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
+
+    let base_url = "https://discord.com/api/v10";
+    let url = format!("{}/channels/{}/messages", base_url, channel_id);
+
+    #[derive(Serialize)]
+    struct DiscordSendMessage {
+        content: String,
+    }
+
+    let response = client
+        .post(&url)
+        .header("Authorization", format!("Bot {}", bot_token))
+        .header("Content-Type", "application/json")
+        .json(&DiscordSendMessage {
+            content: message.to_string(),
+        })
+        .send()
+        .map_err(|e| format!("Failed to send Discord message: {}", e))?;
+
+    if !response.status().is_success() {
+        let status = response.status();
+        let body = response.text().unwrap_or_default();
+        return Err(format!("Discord API error {}: {}", status, body));
+    }
+
+    Ok(())
+}

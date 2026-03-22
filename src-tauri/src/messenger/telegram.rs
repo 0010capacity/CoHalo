@@ -235,3 +235,38 @@ fn insert_inbox_message(
 pub fn stop_telegram_poller(running: &AtomicBool) {
     running.store(false, Ordering::SeqCst);
 }
+
+/// Send a message to a Telegram chat
+pub fn send_message(bot_token: &str, chat_id: i64, message: &str) -> Result<(), String> {
+    let client = reqwest::blocking::Client::builder()
+        .timeout(std::time::Duration::from_secs(10))
+        .build()
+        .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
+
+    let base_url = format!("https://api.telegram.org/bot{}", bot_token);
+
+    #[derive(Serialize)]
+    struct TelegramSendMessage {
+        chat_id: i64,
+        text: String,
+    }
+
+    let url = format!("{}/sendMessage", base_url);
+
+    let response = client
+        .post(&url)
+        .json(&TelegramSendMessage {
+            chat_id,
+            text: message.to_string(),
+        })
+        .send()
+        .map_err(|e| format!("Failed to send Telegram message: {}", e))?;
+
+    if !response.status().is_success() {
+        let status = response.status();
+        let body = response.text().unwrap_or_default();
+        return Err(format!("Telegram API error {}: {}", status, body));
+    }
+
+    Ok(())
+}

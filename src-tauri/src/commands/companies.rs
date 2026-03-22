@@ -128,3 +128,12 @@ pub async fn delete_company(db: State<'_, Database>, id: String) -> Result<()> {
     conn.execute("DELETE FROM companies WHERE id = ?", [&id])?;
     Ok(())
 }
+
+/// Developer-only: Reset all companies and their associated data
+#[tauri::command]
+pub async fn reset_all_companies(db: State<'_, Database>) -> Result<()> {
+    let conn = db.get_connection()?;
+    // Delete all companies (cascades to agents, projects, issues, etc. via FK)
+    conn.execute("DELETE FROM companies", [])?;
+    Ok(())
+}

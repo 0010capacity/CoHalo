@@ -1,13 +1,13 @@
 use tauri::State;
 use uuid::Uuid;
 use crate::db::Database;
-use crate::error::Result;
-use crate::models::{Issue, CreateIssue, UpdateIssue};
+use crate::error::{AppError, Result};
+use crate::models::{Issue, CreateIssue, UpdateIssue, IssueComment, IssueLabel};
 
 fn fetch_issue(conn: &rusqlite::Connection, id: &str) -> Result<Issue> {
     let mut stmt = conn.prepare("SELECT * FROM issues WHERE id = ?")?;
     let issue = stmt.query_row([&id], |row| Issue::from_row(row))
-        .map_err(|_| crate::error::AppError::NotFound(format!("Issue not found: {}", id)))?;
+        .map_err(|_| AppError::NotFound(format!("Issue not found: {}", id)))?;
     Ok(issue)
 }
 
@@ -119,4 +119,218 @@ pub async fn delete_issue(db: State<'_, Database>, id: String) -> Result<()> {
     let conn = db.get_connection()?;
     conn.execute("DELETE FROM issues WHERE id = ?", [&id])?;
     Ok(())
+}
+
+// ── Issue Comments ──
+
+#[derive(serde::Deserialize)]
+pub struct CreateIssueComment {
+    pub issue_id: String,
+    pub author_type: String,
+    pub author_id: String,
+    pub body: String,
+}
+
+#[tauri::command]
+pub async fn list_issue_comments(db: State<'_, Database>, issue_id: String) -> Result<Vec<IssueComment>> {
+    let conn = db.get_connection()?;
+    let mut stmt = conn.prepare(
+        "SELECT id, issue_id, author_type, author_id, body, created_at, updated_at
+         FROM issue_comments WHERE issue_id = ? ORDER BY created_at ASC"
+    )?;
+
+    let comments = stmt.query_map([&issue_id], |row| IssueComment::from_row(row))?
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+
+    Ok(comments)
+}
+
+#[tauri::command]
+pub async fn create_issue_comment(db: State<'_, Database>, input: CreateIssueComment) -> Result<IssueComment> {
+    let conn = db.get_connection()?;
+    let id = Uuid::new_v4().to_string();
+    let now = chrono::Utc::now().to_rfc3339();
+
+    conn.execute(
+        "INSERT INTO issue_comments (id, issue_id, author_type, author_id, body, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)",
+        rusqlite::params![id, input.issue_id, input.author_type, input.author_id, input.body, now, now],
+    )?;
+
+    let mut stmt = conn.prepare(
+        "SELECT id, issue_id, author_type, author_id, body, created_at, updated_at
+         FROM issue_comments WHERE id = ?"
+    )?;
+    stmt.query_row([&id], |row| IssueComment::from_row(row))
+        .map_err(AppError::from)
+}
+
+#[tauri::command]
+pub async fn update_issue_comment(db: State<'_, Database>, id: String, body: String) -> Result<IssueComment> {
+    let conn = db.get_connection()?;
+    let now = chrono::Utc::now().to_rfc3339();
+
+    conn.execute(
+        "UPDATE issue_comments SET body = ?, updated_at = ? WHERE id = ?",
+        rusqlite::params![body, now, id],
+    )?;
+
+    let mut stmt = conn.prepare(
+        "SELECT id, issue_id, author_type, author_id, body, created_at, updated_at
+         FROM issue_comments WHERE id = ?"
+    )?;
+    stmt.query_row([&id], |row| IssueComment::from_row(row))
+        .map_err(AppError::from)
+}
+
+#[tauri::command]
+pub async fn delete_issue_comment(db: State<'_, Database>, id: String) -> Result<()> {
+    let conn = db.get_connection()?;
+    conn.execute("DELETE FROM issue_comments WHERE id = ?", [&id])?;
+    Ok(())
+}
+
+// ── Labels ──
+
+#[derive(serde::Deserialize)]
+pub struct CreateLabel {
+    pub company_id: String,
+    pub name: String,
+    pub color: Option<String>,
+}
+
+#[tauri::command]
+pub async fn list_labels(db: State<'_, Database>, company_id: String) -> Result<Vec<IssueLabel>> {
+    let conn = db.get_connection()?;
+    let mut stmt = conn.prepare(
+        "SELECT id, company_id, name, color, created_at, updated_at
+         FROM labels WHERE company_id = ? ORDER BY name ASC"
+    )?;
+
+    let labels = stmt.query_map([&company_id], |row| IssueLabel::from_row(row))?
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+
+    Ok(labels)
+}
+
+#[tauri::command]
+pub async fn create_label(db: State<'_, Database>, input: CreateLabel) -> Result<IssueLabel> {
+    let conn = db.get_connection()?;
+    let id = Uuid::new_v4().to_string();
+    let now = chrono::Utc::now().to_rfc3339();
+    let color = input.color.unwrap_or_else(|| "#6366f1".to_string());
+
+    conn.execute(
+        "INSERT INTO labels (id, company_id, name, color, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?)",
+        rusqlite::params![id, input.company_id, input.name, color, now, now],
+    )?;
+
+    let mut stmt = conn.prepare(
+        "SELECT id, company_id, name, color, created_at, updated_at FROM labels WHERE id = ?"
+    )?;
+    stmt.query_row([&id], |row| IssueLabel::from_row(row))
+        .map_err(AppError::from)
+}
+
+#[tauri::command]
+pub async fn delete_label(db: State<'_, Database>, id: String) -> Result<()> {
+    let conn = db.get_connection()?;
+    conn.execute("DELETE FROM labels WHERE id = ?", [&id])?;
+    Ok(())
+}
+
+// ── Issue-Label Assignment ──
+
+#[tauri::command]
+pub async fn set_issue_labels(db: State<'_, Database>, issue_id: String, label_ids: Vec<String>) -> Result<Vec<IssueLabel>> {
+    let conn = db.get_connection()?;
+
+    // Replace all labels for this issue
+    conn.execute("DELETE FROM issue_labels WHERE issue_id = ?", [&issue_id])?;
+
+    for label_id in &label_ids {
+        conn.execute(
+            "INSERT OR IGNORE INTO issue_labels (issue_id, label_id) VALUES (?, ?)",
+            rusqlite::params![issue_id, label_id],
+        )?;
+    }
+
+    // Return the updated labels
+    let mut stmt = conn.prepare(
+        "SELECT l.id, l.company_id, l.name, l.color, l.created_at, l.updated_at
+         FROM labels l INNER JOIN issue_labels il ON l.id = il.label_id
+         WHERE il.issue_id = ? ORDER BY l.name"
+    )?;
+
+    let rows = stmt.query_map([&issue_id], |row| IssueLabel::from_row(row))?;
+    rows.collect::<std::result::Result<Vec<_>, _>>()
+        .map_err(AppError::from)
+}
+
+#[tauri::command]
+pub async fn get_issue_labels(db: State<'_, Database>, issue_id: String) -> Result<Vec<IssueLabel>> {
+    let conn = db.get_connection()?;
+    let mut stmt = conn.prepare(
+        "SELECT l.id, l.company_id, l.name, l.color, l.created_at, l.updated_at
+         FROM labels l INNER JOIN issue_labels il ON l.id = il.label_id
+         WHERE il.issue_id = ? ORDER BY l.name"
+    )?;
+
+    let rows = stmt.query_map([&issue_id], |row| IssueLabel::from_row(row))?;
+    rows.collect::<std::result::Result<Vec<_>, _>>()
+        .map_err(AppError::from)
+}
+
+// ── Issue Read States ──
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct IssueReadState {
+    pub issue_id: String,
+    pub read_at: String,
+}
+
+#[tauri::command]
+pub async fn mark_issue_read(db: State<'_, Database>, issue_id: String) -> Result<IssueReadState> {
+    let conn = db.get_connection()?;
+    let now = chrono::Utc::now().to_rfc3339();
+
+    conn.execute(
+        "INSERT INTO issue_read_states (issue_id, read_at) VALUES (?, ?)
+         ON CONFLICT(issue_id) DO UPDATE SET read_at = excluded.read_at",
+        rusqlite::params![issue_id, now],
+    )?;
+
+    Ok(IssueReadState { issue_id, read_at: now })
+}
+
+#[tauri::command]
+pub async fn mark_all_issues_read(db: State<'_, Database>, company_id: String) -> Result<i32> {
+    let conn = db.get_connection()?;
+    let now = chrono::Utc::now().to_rfc3339();
+
+    // Mark all non-hidden issues in this company as read
+    let affected = conn.execute(
+        "INSERT INTO issue_read_states (issue_id, read_at)
+         SELECT id, ? FROM issues WHERE company_id = ? AND hidden_at IS NULL
+         ON CONFLICT(issue_id) DO UPDATE SET read_at = excluded.read_at",
+        rusqlite::params![now, company_id],
+    )?;
+
+    Ok(affected as i32)
+}
+
+#[tauri::command]
+pub async fn get_unread_issue_count(db: State<'_, Database>, company_id: String) -> Result<i32> {
+    let conn = db.get_connection()?;
+
+    let count: i32 = conn.query_row(
+        "SELECT COUNT(*) FROM issues
+         WHERE company_id = ? AND hidden_at IS NULL
+         AND id NOT IN (SELECT issue_id FROM issue_read_states)",
+        [&company_id],
+        |row| row.get(0),
+    ).unwrap_or(0);
+
+    Ok(count)
 }

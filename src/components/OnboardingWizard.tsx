@@ -2,7 +2,7 @@ import { useEffect, useState, useRef, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { AdapterEnvironmentTestResult } from "@/lib/shared";
+import type { AdapterEnvironmentTestResult, Company } from "@/lib/shared";
 import { ORG_TEMPLATES_V2, type OrgTemplateV2 } from "@/lib/shared";
 import { useDialog } from "../context/DialogContext";
 import { useCompany } from "../context/CompanyContext";
@@ -629,14 +629,15 @@ export function OnboardingWizard() {
     setError(null);
     try {
       // 1. Create Company
-      const companyResp = await companiesApi.create({
+      // Note: In Tauri mode, API returns Company directly; in server mode returns CompanyCreateResult
+      const company = await companiesApi.create({
         name: companyName.trim(),
         description: `Template: ${getTemplateLabel(t, companyTemplate)}`,
         templateKey: companyTemplate,
         workspacePath: companyWorkspacePath.trim() || null,
-      });
-      const newCompanyId = companyResp.company.id;
-      const newCompanyPrefix = companyResp.company.issuePrefix;
+      }) as Company;
+      const newCompanyId = company.id;
+      const newCompanyPrefix = company.issuePrefix;
       setCreatedCompanyId(newCompanyId);
       setCreatedCompanyPrefix(newCompanyPrefix);
       setSelectedCompanyId(newCompanyId);

@@ -45,7 +45,13 @@ async function tauriRequest<T>(command: string, args?: Record<string, unknown>):
   try {
     return await invoke<T>(command, args);
   } catch (error) {
-    throw new ApiError(String(error), 500, error);
+    const message =
+      typeof error === "string"
+        ? error
+        : error instanceof Error
+          ? error.message
+          : (error as { message?: string })?.message ?? String(error);
+    throw new ApiError(message, 500, error);
   }
 }
 

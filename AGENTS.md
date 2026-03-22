@@ -4,139 +4,108 @@ Guidance for human and AI contributors working in this repository.
 
 ## 1. Purpose
 
-CoHalo is a control plane for AI-agent companies.
-The current implementation target is V1 and is defined in `doc/SPEC-implementation.md`.
+Cohalo is a Tauri desktop application for orchestrating AI-agent companies.
+The app uses a local SQLite database and provides a React-based UI for managing agents, projects, goals, and tasks.
 
-## 2. Read This First
+## 2. Project Structure
 
-Before making changes, read in this order:
+- `src/`: React + Vite frontend
+  - `api/`: API clients that use Tauri invoke or HTTP fetch
+  - `components/`: UI components
+  - `context/`: React context providers
+  - `pages/`: Page components
+  - `lib/`: Utilities, types, validators, constants
+- `src-tauri/`: Tauri/Rust backend
+  - `src/commands/`: Tauri command handlers (API endpoints)
+  - `src/db/`: SQLite schema and database operations
+  - `src/models/`: Rust data models
+- `public/`: Static assets
 
-1. `doc/GOAL.md`
-2. `doc/PRODUCT.md`
-3. `doc/SPEC-implementation.md`
-4. `doc/DEVELOPING.md`
-5. `doc/DATABASE.md`
+## 3. Dev Setup
 
-`doc/SPEC.md` is long-horizon product context.
-`doc/SPEC-implementation.md` is the concrete V1 build contract.
-
-## 3. Repo Map
-
-- `server/`: Express REST API and orchestration services
-- `ui/`: React + Vite board UI
-- `packages/db/`: Drizzle schema, migrations, DB clients
-- `packages/shared/`: shared types, constants, validators, API path constants
-- `doc/`: operational and product docs
-
-## 4. Dev Setup (Auto DB)
-
-Use embedded PGlite in dev by leaving `DATABASE_URL` unset.
-
-```sh
-pnpm install
-pnpm dev
+```bash
+npm install
+npm run tauri:dev
 ```
 
 This starts:
+- Frontend: `http://localhost:5173` (Vite dev server)
+- Tauri window with hot reload
 
-- API: `http://localhost:3100`
-- UI: `http://localhost:3100` (served by API server in dev middleware mode)
+Prerequisites:
+- Node.js 20+
+- Rust 1.77.2+
+- Platform-specific build tools (see Tauri docs)
 
-Quick checks:
+## 4. Architecture
 
-```sh
-curl http://localhost:3100/api/health
-curl http://localhost:3100/api/companies
-```
+### Frontend-Backend Communication
 
-Reset local dev DB:
+The app uses a dual-mode API client:
+- **Tauri mode**: Uses `invoke()` to call Rust commands directly
+- **Web mode**: Falls back to HTTP fetch (for development/testing)
 
-```sh
-rm -rf data/pglite
-pnpm dev
-```
+All API calls go through `src/api/client.ts` which detects the environment and routes accordingly.
+
+### Database
+
+SQLite database is stored in the app's data directory:
+- macOS: `~/Library/Application Support/com.cohalo.desktop/`
+- Windows: `%APPDATA%\com.cohalo.desktop\`
+- Linux: `~/.local/share/com.cohalo.desktop/`
+
+Schema is defined in `src-tauri/src/db/schema.rs` with migrations run on startup.
 
 ## 5. Core Engineering Rules
 
-1. Keep changes company-scoped.
-Every domain entity should be scoped to a company and company boundaries must be enforced in routes/services.
+1. **Keep changes company-scoped.**
+   Every domain entity should be scoped to a company and company boundaries must be enforced.
 
-2. Keep contracts synchronized.
-If you change schema/API behavior, update all impacted layers:
-- `packages/db` schema and exports
-- `packages/shared` types/constants/validators
-- `server` routes/services
-- `ui` API clients and pages
+2. **Keep contracts synchronized.**
+   If you change data models, update all impacted layers:
+   - `src-tauri/src/db/schema.rs` (Rust schema)
+   - `src-tauri/src/models/` (Rust models)
+   - `src-tauri/src/commands/` (Rust commands)
+   - `src/lib/shared/types/` (TypeScript types)
+   - `src/api/` (API clients)
 
-3. Preserve control-plane invariants.
-- Single-assignee task model
-- Atomic issue checkout semantics
-- Approval gates for governed actions
-- Budget hard-stop auto-pause behavior
-- Activity logging for mutating actions
-
-4. Do not replace strategic docs wholesale unless asked.
-Prefer additive updates. Keep `doc/SPEC.md` and `doc/SPEC-implementation.md` aligned.
+3. **Use the shared type system.**
+   TypeScript types in `src/lib/shared/` should match Rust models in `src-tauri/src/models/`.
 
 ## 6. Database Change Workflow
 
 When changing data model:
 
-1. Edit `packages/db/src/schema/*.ts`
-2. Ensure new tables are exported from `packages/db/src/schema/index.ts`
-3. Generate migration:
-
-```sh
-pnpm db:generate
-```
-
-4. Validate compile:
-
-```sh
-pnpm -r typecheck
-```
-
-Notes:
-- `packages/db/drizzle.config.ts` reads compiled schema from `dist/schema/*.js`
-- `pnpm db:generate` compiles `packages/db` first
+1. Edit `src-tauri/src/db/schema.rs`
+2. Add migration function and call it in `run_migrations()`
+3. Update `src-tauri/src/models/` with corresponding Rust structs
+4. Update `src/lib/shared/types/` with corresponding TypeScript types
+5. Update `src-tauri/src/commands/` to expose new operations
+6. Update `src/api/` to call new Tauri commands
 
 ## 7. Verification Before Hand-off
 
 Run this full check before claiming done:
 
-```sh
-pnpm -r typecheck
-pnpm test:run
-pnpm build
+```bash
+npm run typecheck
+npm run build
+npm run tauri:build
 ```
 
-If anything cannot be run, explicitly report what was not run and why.
-
-## 8. API and Auth Expectations
-
-- Base path: `/api`
-- Board access is treated as full-control operator context
-- Agent access uses bearer API keys (`agent_api_keys`), hashed at rest
-- Agent keys must not access other companies
-
-When adding endpoints:
-
-- apply company access checks
-- enforce actor permissions (board vs agent)
-- write activity log entries for mutations
-- return consistent HTTP errors (`400/401/403/404/409/422/500`)
-
-## 9. UI Expectations
+## 8. UI Expectations
 
 - Keep routes and nav aligned with available API surface
 - Use company selection context for company-scoped pages
 - Surface failures clearly; do not silently ignore API errors
+- Follow the design system in `src/components/ui/`
 
-## 10. Definition of Done
+## 9. Definition of Done
 
 A change is done when all are true:
 
-1. Behavior matches `doc/SPEC-implementation.md`
-2. Typecheck, tests, and build pass
-3. Contracts are synced across db/shared/server/ui
-4. Docs updated when behavior or commands change
+1. TypeScript typecheck passes
+2. Frontend build passes
+3. Tauri build passes
+4. Types are synced across Rust and TypeScript
+5. UI reflects the changes correctly

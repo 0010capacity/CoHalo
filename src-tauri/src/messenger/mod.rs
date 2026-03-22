@@ -1,5 +1,6 @@
 pub mod telegram;
 pub mod discord;
+pub mod email;
 
 use std::path::PathBuf;
 use tauri::AppHandle;

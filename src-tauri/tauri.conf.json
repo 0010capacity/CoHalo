@@ -5,7 +5,7 @@
   "identifier": "com.cohalo.desktop",
   "build": {
     "frontendDist": "../dist",
-    "devUrl": "http://localhost:5173",
+    "devUrl": "http://localhost:5713",
     "beforeDevCommand": "npm run dev",
     "beforeBuildCommand": "npm run build"
   },

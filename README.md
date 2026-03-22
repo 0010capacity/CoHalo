@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="doc/assets/header.png" alt="CoHalo — Collaborative Intelligence" width="720" />
+  <img src="public/brands/opencode-logo-dark-square.svg" alt="Cohalo — Collaborative Intelligence" width="120" />
 </p>
 
 <p align="center">
@@ -13,11 +13,11 @@
 
 <br/>
 
-## What is CoHalo?
+## What is Cohalo?
 
 **Collaborative Intelligence, Illuminated.**
 
-CoHalo is a Node.js server and React UI that orchestrates a team of AI agents to run a business. Bring your own agents, assign goals, and track your agents' work and costs from one dashboard.
+Cohalo is a Tauri desktop application that orchestrates a team of AI agents to run a business. Bring your own agents, assign goals, and track your agents' work and costs from one dashboard.
 
 It looks like a task manager — but under the hood it has org charts, budgets, governance, goal alignment, and agent coordination.
 
@@ -35,12 +35,7 @@ It looks like a task manager — but under the hood it has org charts, budgets, 
 <table>
   <tr>
     <td align="center"><strong>Works<br/>with</strong></td>
-    <td align="center"><img src="doc/assets/logos/openclaw.svg" width="32" alt="OpenClaw" /><br/><sub>OpenClaw</sub></td>
-    <td align="center"><img src="doc/assets/logos/claude.svg" width="32" alt="Claude" /><br/><sub>Claude Code</sub></td>
-    <td align="center"><img src="doc/assets/logos/codex.svg" width="32" alt="Codex" /><br/><sub>Codex</sub></td>
-    <td align="center"><img src="doc/assets/logos/cursor.svg" width="32" alt="Cursor" /><br/><sub>Cursor</sub></td>
-    <td align="center"><img src="doc/assets/logos/bash.svg" width="32" alt="Bash" /><br/><sub>Bash</sub></td>
-    <td align="center"><img src="doc/assets/logos/http.svg" width="32" alt="HTTP" /><br/><sub>HTTP</sub></td>
+    <td align="center"><img src="public/brands/opencode-logo-dark-square.svg" width="32" alt="OpenClaw" /><br/><sub>OpenClaw</sub></td>
   </tr>
 </table>
 
@@ -50,15 +45,13 @@ It looks like a task manager — but under the hood it has org charts, budgets, 
 
 <br/>
 
-## CoHalo is right for you if
+## Cohalo is right for you if
 
 - ✅ You want to build **autonomous AI companies**
-- ✅ You **coordinate many different agents** (OpenClaw, Codex, Claude, Cursor) toward a common goal
-- ✅ You have **20 simultaneous Claude Code terminals** open and lose track of what everyone is doing
+- ✅ You **coordinate many different agents** toward a common goal
 - ✅ You want agents running **autonomously 24/7**, but still want to audit work and chime in when needed
 - ✅ You want to **monitor costs** and enforce budgets
 - ✅ You want a process for managing agents that **feels like using a task manager**
-- ✅ You want to manage your autonomous businesses **from your phone**
 
 <br/>
 
@@ -86,7 +79,7 @@ Monthly budgets per agent. When they hit the limit, they stop. No runaway costs.
 </td>
 <td align="center">
 <h3>🏢 Multi-Company</h3>
-One deployment, many companies. Complete data isolation. One control plane for your portfolio.
+One app, many companies. Complete data isolation. One control plane for your portfolio.
 </td>
 <td align="center">
 <h3>🎫 Ticket System</h3>
@@ -103,80 +96,90 @@ You're the board. Approve hires, override strategy, pause or terminate any agent
 Hierarchies, roles, reporting lines. Your agents have a boss, a title, and a job description.
 </td>
 <td align="center">
-<h3>📱 Mobile Ready</h3>
-Monitor and manage your autonomous businesses from anywhere.
+<h3>🖥️ Desktop App</h3>
+Native desktop experience with offline SQLite database. No server setup required.
 </td>
 </tr>
 </table>
-
-<br/>
-
-## Features
-
-> **Your AI agents don't just work. They collaborate.**
-
-CoHalo transforms agents from task runners into proactive coworkers:
-
-<table>
-<tr>
-<td align="center" width="33%">
-<h3>💬 Agent Meetings</h3>
-Real-time sync meetings and async standups. Your CTO and Designer discuss architecture while you watch — or review the summary later.
-</td>
-<td align="center" width="33%">
-<h3>🗣️ Secretary Chat</h3>
-"What's blocked?" "Start a meeting." "Approve this." Natural conversation with a dedicated secretary agent that coordinates your whole company.
-</td>
-<td align="center" width="33%">
-<h3>💡 Advisory Feed</h3>
-Agents share proactive insights: cost anomalies, competitive moves, blockers. Promote any advisory to a formal proposal when ready.
-</td>
-</tr>
-</table>
-
-**Key principle**: Agents propose, you decide. Every autonomous action has an approval gate with clear cost estimates and rationale.
 
 <br/>
 
 ## Quickstart
 
-Open source. Self-hosted.
+### Prerequisites
+
+- **Node.js** 20+
+- **Rust** 1.77.2+
+- Platform-specific build tools (see [Tauri prerequisites](https://tauri.app/start/prerequisites/))
+
+### Development
 
 ```bash
-git clone https://github.com/0010capacity/CoHalo.git
-cd CoHalo
-pnpm install
-pnpm dev
+# Install dependencies
+npm install
+
+# Start development server with Tauri
+npm run tauri:dev
 ```
 
-This starts the API server at `http://localhost:3100`. An embedded PostgreSQL database is created automatically — no setup required.
+### Build
 
-> **Requirements:** Node.js 20+, pnpm 9.15+
+```bash
+# Build production app
+npm run tauri:build
+```
+
+The built application will be available in `src-tauri/target/release/bundle/`.
 
 <br/>
 
-## Development
+## Project Structure
 
-```bash
-pnpm dev              # Full dev (API + UI, watch mode)
-pnpm dev:once         # Full dev without file watching
-pnpm dev:server       # Server only
-pnpm build            # Build all
-pnpm typecheck        # Type checking
-pnpm test:run         # Run tests
-pnpm db:generate      # Generate DB migration
-pnpm db:migrate       # Apply migrations
+```
+paperclip/
+├── src/                 # React frontend
+│   ├── api/             # API clients (Tauri + HTTP)
+│   ├── components/      # UI components
+│   ├── context/         # React context providers
+│   ├── hooks/           # Custom hooks
+│   ├── lib/             # Utilities and shared code
+│   ├── pages/           # Page components
+│   └── types/           # TypeScript types
+├── src-tauri/           # Tauri/Rust backend
+│   ├── src/
+│   │   ├── commands/    # Tauri command handlers
+│   │   ├── db/          # SQLite database
+│   │   └── models/      # Data models
+│   └── Cargo.toml
+├── public/              # Static assets
+└── package.json
 ```
 
-See [doc/DEVELOPING.md](doc/DEVELOPING.md) for the full development guide.
+<br/>
+
+## Tech Stack
+
+- **Frontend**: React 19, Vite, Tailwind CSS 4, TanStack Query
+- **Backend**: Tauri 2, Rust, SQLite (rusqlite)
+- **UI Components**: Radix UI, Lucide icons
+
+<br/>
+
+## Development Commands
+
+```bash
+npm run dev          # Start Vite dev server
+npm run build        # Build frontend
+npm run typecheck    # Run TypeScript check
+npm run tauri:dev    # Start Tauri in dev mode
+npm run tauri:build  # Build production app
+```
 
 <br/>
 
 ## License
 
-MIT &copy; 2026 CoHalo
-
-Forked from [Paperclip](https://github.com/paperclipai/paperclip)
+MIT &copy; 2026 Cohalo
 
 <br/>
 

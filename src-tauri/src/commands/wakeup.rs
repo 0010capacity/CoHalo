@@ -88,7 +88,7 @@ pub async fn request_agent_wakeup(
 #[tauri::command]
 pub async fn get_wakeup_requests(
     db: State<'_, Database>,
-    agent_id: String,
+    agentId: String,
     status: Option<String>,
     limit: Option<i32>,
 ) -> Result<Vec<AgentWakeupRequest>> {
@@ -101,7 +101,7 @@ pub async fn get_wakeup_requests(
              WHERE agent_id = ? AND status = ?
              ORDER BY requested_at DESC LIMIT ?"
         )?;
-        let rows = stmt.query_map(rusqlite::params![agent_id, s, limit], |row| AgentWakeupRequest::from_row(row))?;
+        let rows = stmt.query_map(rusqlite::params![agentId, s, limit], |row| AgentWakeupRequest::from_row(row))?;
         rows.collect::<std::result::Result<Vec<_>, _>>().map_err(AppError::from)?
     } else {
         let mut stmt = conn.prepare(
@@ -109,7 +109,7 @@ pub async fn get_wakeup_requests(
              WHERE agent_id = ?
              ORDER BY requested_at DESC LIMIT ?"
         )?;
-        let rows = stmt.query_map(rusqlite::params![agent_id, limit], |row| AgentWakeupRequest::from_row(row))?;
+        let rows = stmt.query_map(rusqlite::params![agentId, limit], |row| AgentWakeupRequest::from_row(row))?;
         rows.collect::<std::result::Result<Vec<_>, _>>().map_err(AppError::from)?
     };
 
@@ -120,7 +120,7 @@ pub async fn get_wakeup_requests(
 #[tauri::command]
 pub async fn get_pending_wakeup_requests(
     db: State<'_, Database>,
-    company_id: String,
+    companyId: String,
     limit: Option<i32>,
 ) -> Result<Vec<AgentWakeupRequest>> {
     let conn = db.get_connection()?;
@@ -132,7 +132,7 @@ pub async fn get_pending_wakeup_requests(
          ORDER BY requested_at ASC LIMIT ?"
     )?;
 
-    let rows = stmt.query_map(rusqlite::params![company_id, limit], |row| AgentWakeupRequest::from_row(row))?;
+    let rows = stmt.query_map(rusqlite::params![companyId, limit], |row| AgentWakeupRequest::from_row(row))?;
     rows.collect::<std::result::Result<Vec<_>, _>>().map_err(AppError::from)
 }
 
@@ -164,7 +164,7 @@ pub async fn claim_wakeup_request(
 pub async fn complete_wakeup_request(
     db: State<'_, Database>,
     id: String,
-    run_id: Option<String>,
+    runId: Option<String>,
     error: Option<String>,
 ) -> Result<()> {
     let conn = db.get_connection()?;
@@ -173,7 +173,7 @@ pub async fn complete_wakeup_request(
 
     conn.execute(
         "UPDATE agent_wakeup_requests SET status = ?, run_id = ?, finished_at = ?, error = ? WHERE id = ?",
-        rusqlite::params![status, run_id, now, error, id],
+        rusqlite::params![status, runId, now, error, id],
     )?;
 
     Ok(())
@@ -214,7 +214,7 @@ pub async fn process_wakeup_queue(
     db: State<'_, Database>,
     registry: State<'_, Arc<ProcessRegistry>>,
     adapters: State<'_, std::sync::Arc<crate::adapters::AdapterRegistry>>,
-    company_id: String,
+    companyId: String,
     limit: Option<i32>,
 ) -> Result<Vec<WakeupProcessResult>> {
     let conn = db.get_connection()?;
@@ -229,7 +229,7 @@ pub async fn process_wakeup_queue(
     )?;
 
     let pending: Vec<(String, String, String, Option<String>, Option<String>)> = stmt
-        .query_map(rusqlite::params![company_id, limit], |row| {
+        .query_map(rusqlite::params![companyId, limit], |row| {
             Ok((
                 row.get(0)?,
                 row.get(1)?,
