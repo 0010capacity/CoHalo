@@ -8,6 +8,7 @@ pub mod adapters;
 pub mod messenger;
 pub mod scheduler;
 
+use std::sync::Arc;
 use tauri::Manager;
 use db::Database;
 use runtime::{ProcessRegistry, EventEmitter};
@@ -33,12 +34,12 @@ pub fn run() {
             app.manage(db);
 
             // Initialize process registry (wrapped in Arc for background thread access)
-            let registry = ProcessRegistry::new(app.handle().clone());
-            app.manage(std::sync::Arc::new(registry));
+            let registry = Arc::new(ProcessRegistry::new(app.handle().clone()));
+            app.manage(registry.clone());
 
             // Initialize adapter registry
-            let adapters = AdapterRegistry::new();
-            app.manage(std::sync::Arc::new(adapters));
+            let adapters = Arc::new(AdapterRegistry::new());
+            app.manage(adapters.clone());
 
             // Initialize event emitter for frontend notifications
             let emitter = EventEmitter::new(app.handle().clone());
@@ -53,7 +54,7 @@ pub fn run() {
 
             // Initialize scheduled tasks scheduler
             let app_for_scheduler = app.handle().clone();
-            scheduler::start_scheduler(app_for_scheduler, db_path_copy);
+            scheduler::start_scheduler(app_for_scheduler, db_path_copy, registry.clone(), adapters.clone());
 
             Ok(())
         })
