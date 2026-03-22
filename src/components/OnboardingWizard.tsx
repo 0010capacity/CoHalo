@@ -270,6 +270,11 @@ export function OnboardingWizard() {
     useState(false);
   const [unsetAnthropicLoading, setUnsetAnthropicLoading] = useState(false);
 
+  // Step 2.5 - Secretary configuration
+  const [secretaryName, setSecretaryName] = useState("Loki");
+  const [secretaryTone, setSecretaryTone] = useState<"friendly" | "neutral" | "formal">("friendly");
+  const [secretaryLanguage, setSecretaryLanguage] = useState<"ko" | "en">("ko");
+
   // Step 3
   const [taskTitle, setTaskTitle] = useState(() => getTemplateFirstTaskTitle(t, "balanced_startup"));
   const [taskDescription, setTaskDescription] = useState(
@@ -444,6 +449,9 @@ export function OnboardingWizard() {
     setCreatedAgentId(null);
     setCreatedSecretaryId(null);
     setCreatedIssueRef(null);
+    setSecretaryName("Loki");
+    setSecretaryTone("friendly");
+    setSecretaryLanguage("ko");
     // Reset language to browser default
     const browserLang = navigator.language.split("-")[0];
     setSelectedLanguage(browserLang === "ko" ? "ko" : "en");
@@ -572,6 +580,10 @@ export function OnboardingWizard() {
       if (!result) return;
     }
 
+    setStep(2.5);
+  }
+
+  async function handleStep2_5Next() {
     setStep(3);
   }
 
@@ -684,7 +696,7 @@ export function OnboardingWizard() {
       // If template did not include a secretary, create one automatically
       if (!secretaryAgent) {
         secretaryAgent = await agentsApi.create(newCompanyId, {
-          name: t("wizard.secretary_name", "비서"),
+          name: secretaryName,
           role: "secretary",
           adapterType,
           adapterConfig: buildAdapterConfig(),
@@ -700,8 +712,22 @@ export function OnboardingWizard() {
         });
         queryClient.invalidateQueries({ queryKey: queryKeys.agents.list(newCompanyId) });
       }
-      
-      if (secretaryAgent) createdSecretaryId = secretaryAgent.id;
+
+      if (secretaryAgent) {
+        createdSecretaryId = secretaryAgent.id;
+
+        // Update secretary settings with tone and language from wizard
+        await agentsApi.updateSecretarySettings(
+          secretaryAgent.id,
+          {
+            name: secretaryName,
+            tone: secretaryTone,
+            language: secretaryLanguage,
+          },
+          newCompanyId
+        );
+        queryClient.invalidateQueries({ queryKey: queryKeys.agents.detail(secretaryAgent.id) });
+      }
 
       setCreatedAgentId(createdCeoId);
       setCreatedSecretaryId(createdSecretaryId);
@@ -810,6 +836,7 @@ export function OnboardingWizard() {
       else if (step === 1 && companyName.trim() && companyWorkspacePath.trim()) handleStep1Next();
       else if (step === 1.5) handleStep1_5Next();
       else if (step === 2) handleStep2Next();
+      else if (step === 2.5) handleStep2_5Next();
       else if (step === 3 && taskTitle.trim()) handleStep3Next();
       else if (step === 4) handleLaunch();
     }
@@ -851,14 +878,14 @@ export function OnboardingWizard() {
                     <span className="text-sm font-medium">{t("wizard.get_started")}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    {[1, 2, 3, 4].map((s) => (
+                    {[1, 2, 2.5, 3, 4].map((s) => (
                       <div
                         key={s}
                         className={cn(
                           "h-1.5 w-6 rounded-full transition-colors",
-                          s < Math.ceil(step)
+                          s < step
                             ? "bg-primary"
-                            : s === Math.ceil(step)
+                            : s === step
                               ? "bg-primary/50"
                               : "bg-muted"
                         )}
@@ -1260,6 +1287,79 @@ export function OnboardingWizard() {
                 </div>
               )}
 
+              {step === 2.5 && (
+                <div className="space-y-5">
+                  <div className="flex items-center gap-3 mb-1">
+                    <div className="bg-muted/50 p-2">
+                      <Bot className="h-5 w-5 text-muted-foreground" />
+                    </div>
+                    <div>
+                      <h3 className="font-medium">{t("wizard.secretary_title", "Secretary Configuration")}</h3>
+                      <p className="text-xs text-muted-foreground">
+                        {t("wizard.secretary_desc", "Configure your personal secretary agent")}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Secretary Name */}
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1 block">
+                      {t("wizard.secretary_name", "Name")}
+                    </label>
+                    <input
+                      className="w-full rounded-md border border-border bg-transparent px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-ring placeholder:text-muted-foreground/50"
+                      placeholder={t("wizard.secretary_name_placeholder", "Secretary name")}
+                      value={secretaryName}
+                      onChange={(e) => setSecretaryName(e.target.value)}
+                    />
+                  </div>
+
+                  {/* Secretary Tone */}
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-muted-foreground">
+                      {t("wizard.secretary_tone", "Tone")}
+                    </label>
+                    <div className="flex rounded-md border border-border overflow-hidden">
+                      {[
+                        { value: "friendly", label: t("wizard.tone_friendly", "Friendly") },
+                        { value: "neutral", label: t("wizard.tone_neutral", "Neutral") },
+                        { value: "formal", label: t("wizard.tone_formal", "Formal") },
+                      ].map((option) => (
+                        <button
+                          key={option.value}
+                          type="button"
+                          onClick={() => setSecretaryTone(option.value as "friendly" | "neutral" | "formal")}
+                          className={cn(
+                            "flex-1 px-3 py-2 text-sm transition-colors",
+                            "hover:bg-accent/50",
+                            secretaryTone === option.value
+                              ? "bg-primary text-primary-foreground"
+                              : "bg-background"
+                          )}
+                        >
+                          {option.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Secretary Language */}
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-muted-foreground mb-1 block">
+                      {t("wizard.secretary_language", "Language")}
+                    </label>
+                    <select
+                      className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-ring"
+                      value={secretaryLanguage}
+                      onChange={(e) => setSecretaryLanguage(e.target.value as "ko" | "en")}
+                    >
+                      <option value="ko">{t("wizard.language_ko", "한국어 (Korean)")}</option>
+                      <option value="en">{t("wizard.language_en", "English")}</option>
+                    </select>
+                  </div>
+                </div>
+              )}
+
               {step === 3 && (
                 <div className="space-y-5">
                   <div className="flex items-center gap-3 mb-1">
@@ -1382,7 +1482,7 @@ export function OnboardingWizard() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => setStep((step === 1 ? 0 : step === 1.5 ? 1 : step === 2 ? 1.5 : step - 1) as Step)}
+                    onClick={() => setStep((step === 1 ? 0 : step === 1.5 ? 1 : step === 2 ? 1.5 : step === 2.5 ? 2 : step === 3 ? 2.5 : step === 4 ? 3 : step) as Step)}
                     disabled={loading}
                   >
                     <ArrowLeft className="h-3.5 w-3.5 mr-1" />
@@ -1436,6 +1536,16 @@ export function OnboardingWizard() {
                       <ArrowRight className="h-3.5 w-3.5 mr-1" />
                     )}
                     {loading ? t("wizard.creating") : t("wizard.continue")}
+                  </Button>
+                )}
+                {step === 2.5 && (
+                  <Button
+                    size="sm"
+                    disabled={loading}
+                    onClick={handleStep2_5Next}
+                  >
+                    <ArrowRight className="h-3.5 w-3.5 mr-1" />
+                    {t("wizard.continue")}
                   </Button>
                 )}
                 {step === 3 && (
