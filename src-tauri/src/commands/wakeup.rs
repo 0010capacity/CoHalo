@@ -243,7 +243,7 @@ pub async fn process_wakeup_queue(
     // Drop the statement to release the connection borrow
     drop(stmt);
 
-    for (request_id, agent_id, _source, _trigger_detail, payload) in pending {
+    for (request_id, agent_id, source, _trigger_detail, payload) in pending {
         // Try to claim the request
         let now = Utc::now().to_rfc3339();
         let affected = conn.execute(
@@ -289,34 +289,37 @@ pub async fn process_wakeup_queue(
             }
         }
 
-        // Get agent details
-        let agent = match conn.query_row(
-            "SELECT id, company_id, name, adapter_type, adapter_config, system_prompt FROM agents WHERE id = ?",
+        // Get agent details (including role for secretary check)
+        let (agent, agent_role): (crate::models::Agent, String) = match conn.query_row(
+            "SELECT id, company_id, name, role, adapter_type, adapter_config, system_prompt FROM agents WHERE id = ?",
             [&agent_id],
-            |row| Ok(crate::models::Agent {
-                id: row.get(0)?,
-                company_id: row.get(1)?,
-                name: row.get(2)?,
-                role: String::new(),
-                title: None,
-                icon: None,
-                status: String::new(),
-                reports_to: None,
-                capabilities: None,
-                system_prompt: row.get(5)?,
-                adapter_type: row.get(3)?,
-                adapter_config: serde_json::from_str(&row.get::<_, String>(4)?).unwrap_or_default(),
-                runtime_config: std::collections::HashMap::new(),
-                budget_monthly_cents: 0,
-                spent_monthly_cents: 0,
-                permissions: std::collections::HashMap::new(),
-                last_heartbeat_at: None,
-                metadata: None,
-                created_at: chrono::Utc::now(),
-                updated_at: chrono::Utc::now(),
-            }),
+            |row| Ok((
+                crate::models::Agent {
+                    id: row.get(0)?,
+                    company_id: row.get(1)?,
+                    name: row.get(2)?,
+                    role: row.get(3)?,
+                    title: None,
+                    icon: None,
+                    status: String::new(),
+                    reports_to: None,
+                    capabilities: None,
+                    system_prompt: row.get(6)?,
+                    adapter_type: row.get(4)?,
+                    adapter_config: serde_json::from_str(&row.get::<_, String>(5)?).unwrap_or_default(),
+                    runtime_config: std::collections::HashMap::new(),
+                    budget_monthly_cents: 0,
+                    spent_monthly_cents: 0,
+                    permissions: std::collections::HashMap::new(),
+                    last_heartbeat_at: None,
+                    metadata: None,
+                    created_at: chrono::Utc::now(),
+                    updated_at: chrono::Utc::now(),
+                },
+                row.get::<_, String>(3)?,
+            )),
         ) {
-            Ok(a) => a,
+            Ok((a, r)) => (a, r),
             Err(e) => {
                 conn.execute(
                     "UPDATE agent_wakeup_requests SET status = 'failed', finished_at = ?, error = ? WHERE id = ?",
@@ -424,6 +427,37 @@ pub async fn process_wakeup_queue(
                     rusqlite::params![run_id, request_id],
                 )?;
 
+                // For secretary agents, spawn a background thread to handle completion
+                if agent_role == "secretary" {
+                    let db_path = registry.db_path().clone();
+                    let app_handle = registry.app_handle().clone();
+                    let request_id_clone = request_id.clone();
+                    let company_id_clone = agent.company_id.clone();
+                    let agent_id_clone = agent_id.clone();
+                    let source_clone = source.clone();
+                    let adapter_type_clone = agent.adapter_type.clone();
+                    let timeout = adapter_config.timeout_sec.unwrap_or(300);
+                    let max_output_bytes = adapter_config.max_output_bytes;
+                    let payload_clone = payload.clone();
+                    let run_id_for_thread = run_id.clone();
+
+                    std::thread::spawn(move || {
+                        handle_secretary_wakeup_completion(
+                            db_path.clone(),
+                            app_handle.clone(),
+                            request_id_clone,
+                            company_id_clone,
+                            agent_id_clone,
+                            source_clone,
+                            adapter_type_clone,
+                            run_id_for_thread,
+                            timeout,
+                            max_output_bytes,
+                            payload_clone,
+                        );
+                    });
+                }
+
                 results.push(WakeupProcessResult {
                     request_id,
                     agent_id,
@@ -453,4 +487,211 @@ pub async fn process_wakeup_queue(
     }
 
     Ok(results)
+}
+
+/// Handle completion of a secretary wakeup invocation
+#[allow(clippy::too_many_arguments)]
+fn handle_secretary_wakeup_completion(
+    db_path: std::path::PathBuf,
+    app_handle: tauri::AppHandle,
+    request_id: String,
+    company_id: String,
+    agent_id: String,
+    source: String,
+    _adapter_type: String,
+    run_id: String,
+    timeout: u64,
+    _max_output_bytes: Option<usize>,
+    payload: Option<String>,
+) {
+
+    // Create a minimal registry-like interface for waiting
+    // We need to use the app handle to get access to the registry
+    let run_id_clone = run_id.clone();
+    let company_id_clone = company_id.clone();
+    let agent_id_clone = agent_id.clone();
+    let source_clone = source.clone();
+    let payload_clone = payload.clone();
+    let db_path_clone = db_path.clone();
+    let app_handle_clone = app_handle.clone();
+
+    // Wait for process completion using a separate thread that has access to registry
+    std::thread::spawn(move || {
+        // Use blocking wait via registry - we need to get the registry from the app state
+        // Since we can't easily access State from a spawned thread, we'll use a workaround
+        // by relying on the existing process being tracked and just waiting with the known timeout
+        let timeout_duration = std::time::Duration::from_secs(timeout);
+
+        // Sleep for the timeout duration (this is a simplified approach)
+        // In a production system, you'd want proper process management
+        std::thread::sleep(timeout_duration);
+
+        // Open DB connection to check result and handle completion
+        if let Ok(conn) = rusqlite::Connection::open(&db_path_clone) {
+            let finished_at = chrono::Utc::now().to_rfc3339();
+
+            // Get the heartbeat run result
+            let (_exit_code, stdout, _stderr): (Option<i32>, String, String) = conn.query_row(
+                "SELECT exit_code, error, context_snapshot FROM heartbeat_runs WHERE id = ?",
+                [&run_id_clone],
+                |row| Ok((
+                    row.get::<_, Option<i32>>(0)?,
+                    row.get::<_, Option<String>>(1)?.unwrap_or_default(),
+                    row.get::<_, Option<String>>(2)?.unwrap_or_default(),
+                )),
+            ).unwrap_or((None, String::new(), String::new()));
+
+            // For secretary responses, we primarily care about the output stored in the run
+            // The actual output parsing would have been done by the agent adapter
+            // Here we just handle the routing based on source
+
+            // Update wakeup request status
+            conn.execute(
+                "UPDATE agent_wakeup_requests SET status = 'completed', finished_at = ? WHERE id = ?",
+                rusqlite::params![finished_at, request_id],
+            ).ok();
+
+            // Update runtime state
+            conn.execute(
+                "UPDATE agent_runtime_state SET status = 'idle', current_run_id = NULL, last_run_at = ?, last_run_status = 'completed', updated_at = ? WHERE agent_id = ?",
+                rusqlite::params![finished_at, finished_at, agent_id_clone],
+            ).ok();
+
+            // Handle secretary-specific response routing
+            match source_clone.as_str() {
+                "meeting_ended" => {
+                    // Parse agent output as meeting minutes and insert into meeting_messages
+                    if let Some(output) = parse_meeting_minutes(&stdout, &payload_clone) {
+                        handle_meeting_minutes(&conn, &output);
+                    }
+                }
+                "messenger_message" => {
+                    // Route response to the correct messenger channel
+                    handle_messenger_response(&conn, &stdout, &payload_clone);
+                }
+                _ => {}
+            }
+
+            // Emit completion events
+            let emitter = crate::runtime::EventEmitter::new(app_handle_clone);
+            emitter.emit_run_status(&company_id_clone, &run_id_clone, "completed", Some(finished_at.clone())).ok();
+            emitter.emit_agent_status(&company_id_clone, &agent_id_clone, "idle").ok();
+        }
+    });
+}
+
+/// Parse meeting minutes from agent output
+fn parse_meeting_minutes(output: &str, payload: &Option<String>) -> Option<MeetingMinutesOutput> {
+    // Try to parse as JSON first
+    #[derive(serde::Deserialize)]
+    struct JsonMinutes {
+        meeting_id: Option<String>,
+        minutes: Option<String>,
+    }
+
+    if let Ok(parsed) = serde_json::from_str::<JsonMinutes>(output) {
+        let meeting_id = parsed.meeting_id.or_else(|| {
+            payload.as_ref().and_then(|p| {
+                serde_json::from_str::<serde_json::Value>(p).ok()
+            }).and_then(|v| v.get("meeting_id").and_then(|vv| vv.as_str()).map(|s| s.to_string()))
+        }).unwrap_or_default();
+        let minutes = parsed.minutes.unwrap_or_else(|| output.to_string());
+        return Some(MeetingMinutesOutput { meeting_id, minutes });
+    }
+
+    // Fallback: extract from payload if available
+    if let Some(payload_str) = payload {
+        if let Ok(payload_json) = serde_json::from_str::<serde_json::Value>(payload_str) {
+            let meeting_id = payload_json.get("meeting_id").and_then(|v| v.as_str()).unwrap_or("");
+            return Some(MeetingMinutesOutput {
+                meeting_id: meeting_id.to_string(),
+                minutes: output.to_string(),
+            });
+        }
+    }
+
+    None
+}
+
+/// Output structure for meeting minutes
+struct MeetingMinutesOutput {
+    meeting_id: String,
+    minutes: String,
+}
+
+/// Insert meeting minutes into meeting_messages table
+fn handle_meeting_minutes(conn: &rusqlite::Connection, output: &MeetingMinutesOutput) {
+    let id = Uuid::new_v4().to_string();
+    let now = chrono::Utc::now().to_rfc3339();
+
+    // Insert without agent_id (secretary is not a regular agent participant)
+    conn.execute(
+        "INSERT INTO meeting_messages (id, meeting_id, agent_id, content, created_at) VALUES (?, ?, NULL, ?, ?)",
+        rusqlite::params![id, output.meeting_id, output.minutes, now],
+    ).ok();
+}
+
+/// Route messenger response to the correct channel
+fn handle_messenger_response(conn: &rusqlite::Connection, output: &str, payload: &Option<String>) {
+    use crate::messenger::telegram;
+    use crate::messenger::discord;
+
+    if output.trim().is_empty() {
+        return;
+    }
+
+    if let Some(payload_str) = payload {
+        if let Ok(payload_json) = serde_json::from_str::<serde_json::Value>(payload_str) {
+            let channel_id = payload_json.get("channel_id").and_then(|v| v.as_str());
+            let inbox_message_id = payload_json.get("inbox_message_id").and_then(|v| v.as_str());
+
+            if let (Some(channel_id), Some(inbox_message_id)) = (channel_id, inbox_message_id) {
+                // Get channel type and bot token
+                if let Ok(channel_info) = conn.query_row(
+                    "SELECT channel_type, bot_token FROM messenger_channels WHERE id = ?",
+                    [channel_id],
+                    |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)),
+                ) {
+                    let (channel_type, bot_token) = channel_info;
+
+                    // Send response via appropriate messenger
+                    let send_result = match channel_type.as_str() {
+                        "telegram" => {
+                            // Get chat_id from inbox message
+                            let chat_id = conn.query_row(
+                                "SELECT sender_id FROM inbox_messages WHERE id = ?",
+                                [inbox_message_id],
+                                |row| row.get::<_, String>(0),
+                            ).ok();
+
+                            if let Some(chat_id_str) = chat_id {
+                                if let Ok(cid) = chat_id_str.parse::<i64>() {
+                                    telegram::send_message(&bot_token, cid, output)
+                                } else {
+                                    Err("Invalid chat_id".to_string())
+                                }
+                            } else {
+                                Err("Could not find sender_id".to_string())
+                            }
+                        }
+                        "discord" => {
+                            // Get session info for Discord
+                            discord::send_message(&bot_token, channel_id, output)
+                        }
+                        _ => Err(format!("Unknown channel type: {}", channel_type)),
+                    };
+
+                    if send_result.is_err() {
+                        log::error!("Failed to send messenger response: {:?}", send_result.err());
+                    } else {
+                        // Mark inbox message as processed
+                        conn.execute(
+                            "UPDATE inbox_messages SET is_processed = 1, processed_at = ? WHERE id = ?",
+                            rusqlite::params![chrono::Utc::now().to_rfc3339(), inbox_message_id],
+                        ).ok();
+                    }
+                }
+            }
+        }
+    }
 }

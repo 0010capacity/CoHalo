@@ -49,6 +49,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { AgentIcon, AgentIconPicker } from "../components/AgentIconPicker";
 import { SkillsSection } from "../components/agents/SkillsSection";
+import { SecretarySection } from "../components/agents/SecretarySection";
 import { isUuidLike, type Agent, type HeartbeatRun, type AgentRuntimeState } from "@/lib/shared";
 import { agentRouteRef } from "../lib/utils";
 import { AgentInlineFields } from "@/components/AgentInlineFields";
@@ -487,6 +488,16 @@ export function AgentDetail() {
         <h3 className="text-xs font-medium text-muted-foreground mb-4">Adapter</h3>
         <AgentAdapterFields agent={agent} companyId={resolvedCompanyId ?? undefined} />
       </section>
+
+      {/* Secretary Section - only for secretary agents */}
+      {agent.role === "secretary" && (
+        <SecretarySection
+          agentId={agent.id}
+          companyId={resolvedCompanyId ?? undefined}
+          metadata={(agent.metadata as { secretary?: { tone?: string; language?: string } } | null) ?? undefined}
+          currentName={agent.name}
+        />
+      )}
 
       {/* Skills Section */}
       <section className="rounded-lg border border-border p-4">

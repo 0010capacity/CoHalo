@@ -1203,3 +1203,99 @@ pub async fn restore_agent_config_revision(
     fetch_agent(&conn, &revision.agent_id)
 }
 
+// ============== Secretary Settings ==============
+
+#[derive(Debug, Deserialize)]
+pub struct UpdateSecretarySettingsInput {
+    pub name: Option<String>,
+    pub tone: Option<String>,       // "friendly" | "neutral" | "formal"
+    pub language: Option<String>,    // ISO language code
+}
+
+#[tauri::command]
+pub async fn update_secretary_settings(
+    db: State<'_, Database>,
+    id: String,
+    input: UpdateSecretarySettingsInput,
+) -> Result<Agent> {
+    let conn = db.get_connection()?;
+
+    // Verify the agent is a secretary
+    let role: String = conn.query_row(
+        "SELECT role FROM agents WHERE id = ?",
+        [&id],
+        |row| row.get(0),
+    ).map_err(|_| AppError::NotFound(format!("Agent not found: {}", id)))?;
+
+    if role != "secretary" {
+        return Err(AppError::validation("Agent is not a secretary"));
+    }
+
+    let now = chrono::Utc::now().to_rfc3339();
+
+    // Get existing metadata
+    let existing_metadata: Option<String> = conn.query_row(
+        "SELECT metadata FROM agents WHERE id = ?",
+        [&id],
+        |row| row.get(0),
+    ).ok().flatten();
+
+    // Parse existing metadata or create new
+    let mut metadata: serde_json::Map<String, serde_json::Value> = existing_metadata
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_default();
+
+    // Validate tone if provided
+    if let Some(ref tone) = input.tone {
+        if !["friendly", "neutral", "formal"].contains(&tone.as_str()) {
+            return Err(AppError::validation("Invalid tone. Must be friendly, neutral, or formal"));
+        }
+    }
+
+    // Build secretary settings object
+    let mut secretary_settings = serde_json::Map::new();
+
+    // Get existing secretary settings if they exist
+    if let Some(existing) = metadata.get("secretary").and_then(|v| v.as_object()) {
+        for (key, value) in existing {
+            secretary_settings.insert(key.clone(), value.clone());
+        }
+    }
+
+    // Update with new values
+    if let Some(tone) = &input.tone {
+        secretary_settings.insert("tone".to_string(), serde_json::json!(tone));
+    }
+
+    if let Some(language) = &input.language {
+        secretary_settings.insert("language".to_string(), serde_json::json!(language));
+    }
+
+    if let Some(name) = &input.name {
+        secretary_settings.insert("name".to_string(), serde_json::json!(name));
+    }
+
+    // Update metadata
+    metadata.insert("secretary".to_string(), serde_json::json!(secretary_settings));
+
+    // Build update query
+    let mut updates = vec!["metadata = ?", "updated_at = ?"];
+    let mut params: Vec<Box<dyn rusqlite::ToSql>> = vec![
+        Box::new(serde_json::to_string(&metadata).unwrap_or_default()),
+        Box::new(now.clone()),
+    ];
+
+    if let Some(name) = &input.name {
+        updates.push("name = ?");
+        params.push(Box::new(name.clone()));
+    }
+
+    params.push(Box::new(id.clone()));
+
+    let sql = format!("UPDATE agents SET {} WHERE id = ?", updates.join(", "));
+
+    conn.execute(&sql, rusqlite::params_from_iter(params.iter().map(|p| p.as_ref())))?;
+
+    fetch_agent(&conn, &id)
+}
+

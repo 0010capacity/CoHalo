@@ -4,6 +4,53 @@ use crate::db::Database;
 use crate::error::{AppError, Result};
 use crate::models::Meeting;
 
+/// Find the secretary agent for a company
+fn find_secretary(conn: &rusqlite::Connection, company_id: &str) -> Result<Option<String>> {
+    let result: Option<String> = conn.query_row(
+        "SELECT id FROM agents WHERE company_id = ? AND role = 'secretary' LIMIT 1",
+        [company_id],
+        |row| row.get(0),
+    ).ok();
+    Ok(result)
+}
+
+/// Wake up the secretary agent for meeting_ended event
+fn wakeup_secretary_for_meeting(
+    conn: &rusqlite::Connection,
+    company_id: &str,
+    meeting_id: &str,
+    title: &str,
+    summary: &str,
+) -> Result<()> {
+    if let Some(secretary_id) = find_secretary(conn, company_id)? {
+        let payload = serde_json::json!({
+            "meeting_id": meeting_id,
+            "title": title,
+            "summary": summary,
+            "source": "meeting_ended"
+        }).to_string();
+
+        let now = chrono::Utc::now().to_rfc3339();
+        let request_id = Uuid::new_v4().to_string();
+
+        conn.execute(
+            "INSERT INTO agent_wakeup_requests (id, company_id, agent_id, source, trigger_detail, reason, payload, status, requested_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, 'queued', ?)",
+            rusqlite::params![
+                request_id,
+                company_id,
+                secretary_id,
+                "meeting_ended",
+                format!("Meeting concluded: {}", title),
+                Some("Meeting ended - generate meeting minutes".to_string()),
+                payload,
+                now
+            ],
+        )?;
+    }
+    Ok(())
+}
+
 #[derive(serde::Deserialize)]
 pub struct CreateMeeting {
     pub company_id: String,
@@ -56,10 +103,16 @@ pub async fn conclude_meeting(db: State<'_, Database>, id: String, summary: Stri
     let conn = db.get_connection()?;
     let now = chrono::Utc::now().to_rfc3339();
 
+    // First get the meeting to know the company_id
+    let meeting = fetch_meeting(&conn, &id)?;
+
     conn.execute(
         "UPDATE meetings SET status = 'concluded', ended_at = ?, summary = ?, updated_at = ? WHERE id = ?",
         rusqlite::params![now, summary, now, id],
     )?;
+
+    // Wake up secretary to handle meeting minutes
+    wakeup_secretary_for_meeting(&conn, &meeting.company_id, &id, &meeting.title, &summary)?;
 
     fetch_meeting(&conn, &id)
 }

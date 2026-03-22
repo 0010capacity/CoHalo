@@ -228,6 +228,55 @@ fn insert_inbox_message(
         rusqlite::params![id, company_id, channel_id, message_id, sender_id, sender_name, content, raw_payload, now],
     ).map_err(|e| format!("Failed to insert inbox message: {}", e))?;
 
+    // Wake up secretary for the company to handle this message
+    wakeup_secretary_for_message(&conn, company_id, &id, channel_id, sender_name, content)?;
+
+    Ok(())
+}
+
+/// Wake up the secretary agent for messenger_message event
+fn wakeup_secretary_for_message(
+    conn: &Connection,
+    company_id: &str,
+    inbox_message_id: &str,
+    channel_id: &str,
+    sender_name: Option<&str>,
+    content: &str,
+) -> Result<(), String> {
+    // Find secretary for the company
+    let secretary_id: Option<String> = conn.query_row(
+        "SELECT id FROM agents WHERE company_id = ? AND role = 'secretary' LIMIT 1",
+        [company_id],
+        |row| row.get(0),
+    ).ok();
+
+    if let Some(secretary_id) = secretary_id {
+        let payload = serde_json::json!({
+            "inbox_message_id": inbox_message_id,
+            "channel_id": channel_id,
+            "sender_name": sender_name,
+            "content": content,
+            "source": "messenger_message"
+        }).to_string();
+
+        let request_id = Uuid::new_v4().to_string();
+        let now = chrono::Utc::now().to_rfc3339();
+
+        conn.execute(
+            "INSERT INTO agent_wakeup_requests (id, company_id, agent_id, source, trigger_detail, reason, payload, status, requested_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, 'queued', ?)",
+            rusqlite::params![
+                request_id,
+                company_id,
+                secretary_id,
+                "messenger_message",
+                format!("Message from {}", sender_name.unwrap_or("unknown")),
+                Some("Incoming messenger message - generate response".to_string()),
+                payload,
+                now
+            ],
+        ).map_err(|e| format!("Failed to insert wakeup request: {}", e))?;
+    }
     Ok(())
 }
 

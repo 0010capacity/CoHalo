@@ -4,6 +4,39 @@ use crate::db::Database;
 use crate::error::Result;
 use crate::models::{Company, CreateCompany, UpdateCompany};
 
+/// Auto-create a secretary agent for a newly created company
+fn create_secretary_agent(conn: &rusqlite::Connection, company_id: &str) -> Result<()> {
+    let id = Uuid::new_v4().to_string();
+    let now = chrono::Utc::now().to_rfc3339();
+    let metadata = serde_json::json!({
+        "secretary": {
+            "tone": "friendly",
+            "language": "ko"
+        }
+    }).to_string();
+
+    conn.execute(
+        "INSERT INTO agents (id, company_id, name, role, title, icon, adapter_type, adapter_config, runtime_config, permissions, metadata, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        rusqlite::params![
+            id,
+            company_id,
+            "Loki",
+            "secretary",
+            "Company Secretary",
+            "📋",
+            "process",
+            "{}",
+            "{}",
+            "{}",
+            metadata,
+            now,
+            now
+        ],
+    )?;
+    Ok(())
+}
+
 fn fetch_company(conn: &rusqlite::Connection, id: &str) -> Result<Company> {
     let mut stmt = conn.prepare("SELECT * FROM companies WHERE id = ?")?;
     let company = stmt.query_row([&id], |row| Company::from_row(row))
@@ -52,6 +85,9 @@ pub async fn create_company(db: State<'_, Database>, input: CreateCompany) -> Re
             now
         ],
     )?;
+
+    // Auto-create secretary agent for the new company
+    create_secretary_agent(&conn, &id)?;
 
     fetch_company(&conn, &id)
 }

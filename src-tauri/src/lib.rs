@@ -191,6 +191,8 @@ pub fn run() {
             commands::get_agent_config_revision,
             commands::create_agent_config_revision,
             commands::restore_agent_config_revision,
+            // Secretary
+            commands::update_secretary_settings,
             // Activity
             commands::list_activities,
             // Dashboard

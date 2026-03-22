@@ -252,6 +252,16 @@ export const agentsApi = {
   },
   loginWithClaude: (id: string, companyId?: string) =>
     api.post<ClaudeLoginResult>(agentPath(id, companyId, "/claude-login"), {}),
+  updateSecretarySettings: (
+    id: string,
+    data: { name?: string; tone?: string; language?: string },
+    companyId?: string,
+  ) => {
+    if (isTauri()) {
+      return invoke<Agent>("update_secretary_settings", { id, input: data });
+    }
+    return api.patch<Agent>(agentPath(id, companyId, "/secretary-settings"), data);
+  },
   applyTemplate: (
     companyId: string,
     data: {
