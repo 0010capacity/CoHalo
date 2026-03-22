@@ -4,7 +4,7 @@ use uuid::Uuid;
 use chrono::Utc;
 use crate::db::Database;
 use crate::error::{AppError, Result};
-use crate::models::{Agent, CreateAgent, UpdateAgent, AgentApiKey, AgentConfigRevision};
+use crate::models::{Agent, CreateAgent, UpdateAgent, AgentConfigRevision};
 use crate::runtime::ProcessRegistry;
 use crate::adapters::{AdapterRegistry, AdapterConfig, AdapterExecutionContext, AdapterEnvironmentTest};
 use serde::{Deserialize, Serialize};
@@ -72,6 +72,7 @@ fn prepare_agent_invocation(
     conn: &rusqlite::Connection,
     agent_id: &str,
     task_key: Option<&str>,
+    adapter_registry: &Arc<AdapterRegistry>,
 ) -> Result<PreparedInvocation> {
     let agent = fetch_agent(conn, agent_id)?;
 
@@ -89,13 +90,22 @@ fn prepare_agent_invocation(
     };
 
     // Load session params from task sessions if task_key is provided
+    // Use the adapter's codec to deserialize session params
     let session_params: Option<std::collections::HashMap<String, serde_json::Value>> =
         if let Some(tk) = task_key {
             let mut stmt = conn.prepare(
                 "SELECT session_params FROM agent_task_sessions WHERE agent_id = ? AND task_key = ?"
             )?;
             let params: Option<String> = stmt.query_row(rusqlite::params![agent_id, tk], |row| row.get(0)).ok();
-            params.and_then(|p| serde_json::from_str(&p).ok())
+            params.and_then(|p| {
+                // Use the adapter's codec to deserialize
+                if let Some(codec) = adapter_registry.get_session_codec(&agent.adapter_type) {
+                    codec.deserialize(&p)
+                } else {
+                    // Fallback to direct JSON parsing if no codec
+                    serde_json::from_str(&p).ok()
+                }
+            })
         } else {
             None
         };
@@ -317,7 +327,7 @@ pub async fn invoke_agent(
     // Phase 1: Prepare invocation data (brief mutex)
     let prepared = {
         let conn = db.get_connection()?;
-        prepare_agent_invocation(&conn, &agent_id, task_key.as_deref())?
+        prepare_agent_invocation(&conn, &agent_id, task_key.as_deref(), &*adapters)?
         // Mutex released here
     };
 
@@ -405,28 +415,38 @@ pub async fn invoke_agent(
         )?;
 
         // Save session to task sessions if we got a new session_id and have a task_key
+        // Use the adapter's codec to serialize session params
         if let (Some(ref tk), Some(ref session_id)) = (&task_key, &adapter_result.session_id) {
             let mut session_map = std::collections::HashMap::new();
             session_map.insert("session_id".to_string(), serde_json::json!(session_id));
-            let session_json = serde_json::to_string(&session_map)?;
 
-            let session_id_for_db = Uuid::new_v4().to_string();
-            conn.execute(
-                "INSERT INTO agent_task_sessions (id, agent_id, task_key, session_params, display_id, last_used_at, created_at)
-                 VALUES (?, ?, ?, ?, ?, ?, ?)
-                 ON CONFLICT(agent_id, task_key) DO UPDATE SET session_params = ?, last_used_at = ?",
-                rusqlite::params![
-                    session_id_for_db,
-                    agent_id,
-                    tk,
-                    session_json,
-                    session_id.get(..12.min(session_id.len())).map(|s| format!("{}...", s)),
-                    finished_at,
-                    finished_at,
-                    session_json,
-                    finished_at,
-                ],
-            )?;
+            // Use the adapter's codec to serialize
+            let session_json = if let Some(codec) = adapters.get_session_codec(&prepared.agent.adapter_type) {
+                codec.serialize(&session_map)
+            } else {
+                serde_json::to_string(&session_map).ok()
+            };
+
+            if let Some(session_json) = session_json {
+                let session_id_for_db = Uuid::new_v4().to_string();
+                let display_id = session_id.get(..12.min(session_id.len())).map(|s| format!("{}...", s));
+                conn.execute(
+                    "INSERT INTO agent_task_sessions (id, agent_id, task_key, session_params, display_id, last_used_at, created_at)
+                     VALUES (?, ?, ?, ?, ?, ?, ?)
+                     ON CONFLICT(agent_id, task_key) DO UPDATE SET session_params = ?, last_used_at = ?",
+                    rusqlite::params![
+                        session_id_for_db,
+                        agent_id,
+                        tk,
+                        session_json,
+                        display_id,
+                        finished_at,
+                        finished_at,
+                        session_json,
+                        finished_at,
+                    ],
+                )?;
+            }
         }
 
         // Update agent's last_heartbeat_at
@@ -464,7 +484,7 @@ pub async fn start_agent_invocation(
     // Phase 1: Prepare invocation data (brief mutex)
     let prepared = {
         let conn = db.get_connection()?;
-        prepare_agent_invocation(&conn, &agent_id, task_key.as_deref())?
+        prepare_agent_invocation(&conn, &agent_id, task_key.as_deref(), &*adapters)?
         // Mutex released here
     };
 
@@ -599,28 +619,38 @@ pub async fn start_agent_invocation(
                 );
 
                 // Save session to task sessions if we got a new session_id and have a task_key
+                // Use the adapter's codec to serialize session params
                 if let (Some(ref tk), Some(ref session_id)) = (&task_key_clone, &adapter_result.session_id) {
                     let mut session_map = std::collections::HashMap::new();
                     session_map.insert("session_id".to_string(), serde_json::json!(session_id));
-                    let session_json = serde_json::to_string(&session_map).unwrap_or_default();
-                    let session_id_for_db = uuid::Uuid::new_v4().to_string();
 
-                    let _ = conn.execute(
-                        "INSERT INTO agent_task_sessions (id, agent_id, task_key, session_params, display_id, last_used_at, created_at)
-                         VALUES (?, ?, ?, ?, ?, ?, ?)
-                         ON CONFLICT(agent_id, task_key) DO UPDATE SET session_params = ?, last_used_at = ?",
-                        rusqlite::params![
-                            session_id_for_db,
-                            agent_id,
-                            tk,
-                            session_json,
-                            session_id.get(..12.min(session_id.len())).map(|s| format!("{}...", s)),
-                            finished_at,
-                            finished_at,
-                            session_json,
-                            finished_at,
-                        ],
-                    );
+                    // Use the adapter's codec to serialize
+                    let session_json = if let Some(codec) = adapters_clone.get_session_codec(&adapter_type) {
+                        codec.serialize(&session_map)
+                    } else {
+                        serde_json::to_string(&session_map).ok()
+                    };
+
+                    if let Some(session_json) = session_json {
+                        let session_id_for_db = uuid::Uuid::new_v4().to_string();
+                        let display_id = session_id.get(..12.min(session_id.len())).map(|s| format!("{}...", s));
+                        let _ = conn.execute(
+                            "INSERT INTO agent_task_sessions (id, agent_id, task_key, session_params, display_id, last_used_at, created_at)
+                             VALUES (?, ?, ?, ?, ?, ?, ?)
+                             ON CONFLICT(agent_id, task_key) DO UPDATE SET session_params = ?, last_used_at = ?",
+                            rusqlite::params![
+                                session_id_for_db,
+                                agent_id,
+                                tk,
+                                session_json,
+                                display_id,
+                                finished_at,
+                                finished_at,
+                                session_json,
+                                finished_at,
+                            ],
+                        );
+                    }
                 }
             }
 
@@ -1173,71 +1203,3 @@ pub async fn restore_agent_config_revision(
     fetch_agent(&conn, &revision.agent_id)
 }
 
-// ============== Agent API Keys ==============
-
-#[derive(Debug, Deserialize)]
-pub struct CreateAgentApiKeyInput {
-    pub agent_id: String,
-    pub key_hash: String,
-    pub label: Option<String>,
-}
-
-#[tauri::command]
-pub async fn create_agent_api_key(
-    db: State<'_, Database>,
-    input: CreateAgentApiKeyInput,
-) -> Result<AgentApiKey> {
-    let conn = db.get_connection()?;
-    let id = Uuid::new_v4().to_string();
-    let now = chrono::Utc::now().to_rfc3339();
-
-    conn.execute(
-        "INSERT INTO agent_api_keys (id, agent_id, key_hash, label, created_at)
-         VALUES (?, ?, ?, ?, ?)",
-        rusqlite::params![
-            id,
-            input.agent_id,
-            input.key_hash,
-            input.label,
-            now,
-        ],
-    )?;
-
-    conn.query_row(
-        "SELECT * FROM agent_api_keys WHERE id = ?",
-        [&id],
-        |row| AgentApiKey::from_row(row),
-    ).map_err(|_| AppError::NotFound(format!("API key not found: {}", id)))
-}
-
-#[tauri::command]
-pub async fn list_agent_api_keys(
-    db: State<'_, Database>,
-    agent_id: String,
-) -> Result<Vec<AgentApiKey>> {
-    let conn = db.get_connection()?;
-    let mut stmt = conn.prepare(
-        "SELECT * FROM agent_api_keys WHERE agent_id = ? ORDER BY created_at DESC"
-    )?;
-
-    let keys = stmt.query_map([&agent_id], |row| AgentApiKey::from_row(row))?
-        .collect::<std::result::Result<Vec<_>, _>>()?;
-
-    Ok(keys)
-}
-
-#[tauri::command]
-pub async fn revoke_agent_api_key(
-    db: State<'_, Database>,
-    id: String,
-) -> Result<()> {
-    let conn = db.get_connection()?;
-    let now = chrono::Utc::now().to_rfc3339();
-
-    conn.execute(
-        "UPDATE agent_api_keys SET revoked_at = ? WHERE id = ?",
-        rusqlite::params![now, id],
-    )?;
-
-    Ok(())
-}

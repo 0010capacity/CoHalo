@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate, Link } from "@/lib/router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { agentsApi, type AgentKey, type ClaudeLoginResult } from "../api/agents";
+import { agentsApi, type ClaudeLoginResult } from "../api/agents";
 import { heartbeatsApi } from "../api/heartbeats";
 import { ChartCard, RunActivityChart, PriorityChart, IssueStatusChart, SuccessRateChart } from "../components/ActivityCharts";
 import { activityApi } from "../api/activity";
@@ -611,12 +611,6 @@ export function AgentDetail() {
 
       {/* Advanced Section (collapsed by default) */}
       <AgentAdvancedSection agent={agent} companyId={resolvedCompanyId ?? undefined} />
-
-      {/* API Keys Section */}
-      <section className="rounded-lg border border-border p-4">
-        <h3 className="text-xs font-medium text-muted-foreground mb-4">API Keys</h3>
-        <KeysTab agentId={agent.id} companyId={resolvedCompanyId ?? undefined} />
-      </section>
     </div>
   );
 }
@@ -912,139 +906,3 @@ function RunDetail({ run, agentRouteId, adapterType }: { run: HeartbeatRun; agen
   );
 }
 
-/* ---- Keys Tab ---- */
-
-function KeysTab({ agentId, companyId }: { agentId: string; companyId?: string }) {
-  const queryClient = useQueryClient();
-  const [newKeyName, setNewKeyName] = useState("");
-  const [newToken, setNewToken] = useState<string | null>(null);
-  const [tokenVisible, setTokenVisible] = useState(false);
-  const [copied, setCopied] = useState(false);
-
-  const { data: keys, isLoading } = useQuery({
-    queryKey: queryKeys.agents.keys(agentId),
-    queryFn: () => agentsApi.listKeys(agentId, companyId),
-  });
-
-  const createKey = useMutation({
-    mutationFn: () => agentsApi.createKey(agentId, newKeyName.trim() || "Default", companyId),
-    onSuccess: (data) => {
-      setNewToken(data.token);
-      setTokenVisible(true);
-      setNewKeyName("");
-      queryClient.invalidateQueries({ queryKey: queryKeys.agents.keys(agentId) });
-    },
-  });
-
-  const revokeKey = useMutation({
-    mutationFn: (keyId: string) => agentsApi.revokeKey(agentId, keyId, companyId) as Promise<void>,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.agents.keys(agentId) });
-    },
-  });
-
-  function copyToken() {
-    if (!newToken) return;
-    navigator.clipboard.writeText(newToken);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  }
-
-  const activeKeys = (keys ?? []).filter((k: AgentKey) => !k.revokedAt);
-  const revokedKeys = (keys ?? []).filter((k: AgentKey) => k.revokedAt);
-
-  return (
-    <div className="space-y-4">
-      {/* New token banner */}
-      {newToken && (
-        <div className="border border-yellow-300 dark:border-yellow-600/40 bg-yellow-50 dark:bg-yellow-500/5 rounded-lg p-3 space-y-2">
-          <p className="text-xs font-medium text-yellow-700 dark:text-yellow-400">
-            API key created — copy it now, it will not be shown again.
-          </p>
-          <div className="flex items-center gap-2">
-            <code className="flex-1 bg-neutral-100 dark:bg-neutral-950 rounded px-2 py-1 text-xs font-mono text-green-700 dark:text-green-300 truncate">
-              {tokenVisible ? newToken : newToken.replace(/./g, "•")}
-            </code>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => setTokenVisible((v) => !v)}
-              title={tokenVisible ? "Hide" : "Show"}
-            >
-              {tokenVisible ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              onClick={copyToken}
-              title="Copy"
-            >
-              <Copy className="h-3.5 w-3.5" />
-            </Button>
-            {copied && <span className="text-xs text-green-400">Copied!</span>}
-          </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-muted-foreground text-xs h-7"
-            onClick={() => setNewToken(null)}
-          >
-            Dismiss
-          </Button>
-        </div>
-      )}
-
-      {/* Create new key */}
-      <div className="flex items-center gap-2">
-        <Input
-          placeholder="Key name (e.g. production)"
-          value={newKeyName}
-          onChange={(e) => setNewKeyName(e.target.value)}
-          className="h-8 text-sm"
-          onKeyDown={(e) => {
-            if (e.key === "Enter") createKey.mutate();
-          }}
-        />
-        <Button
-          size="sm"
-          onClick={() => createKey.mutate()}
-          disabled={createKey.isPending}
-        >
-          <Plus className="h-3.5 w-3.5 mr-1" />
-          Create
-        </Button>
-      </div>
-
-      {/* Active keys */}
-      {isLoading && <p className="text-sm text-muted-foreground">Loading keys...</p>}
-
-      {!isLoading && activeKeys.length === 0 && !newToken && (
-        <p className="text-sm text-muted-foreground">No active API keys.</p>
-      )}
-
-      {activeKeys.length > 0 && (
-        <div className="border border-border rounded-lg divide-y divide-border">
-          {activeKeys.map((key: AgentKey) => (
-            <div key={key.id} className="flex items-center justify-between px-3 py-2">
-              <div>
-                <span className="text-sm font-medium">{key.name}</span>
-                <span className="text-xs text-muted-foreground ml-2">
-                  Created {formatDate(key.createdAt)}
-                </span>
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-destructive hover:text-destructive text-xs h-7"
-                onClick={() => revokeKey.mutate(key.id)}
-                disabled={revokeKey.isPending}
-              >
-                Revoke
-              </Button>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}

@@ -83,6 +83,36 @@ pub fn run_migrations(conn: &Connection) -> Result<()> {
         set_schema_version(conn, 10)?;
     }
 
+    // Version 11: Add scheduled tasks
+    if current_version < 11 {
+        migration_011_scheduled_tasks(conn)?;
+        set_schema_version(conn, 11)?;
+    }
+
+    // Version 12: Add agent_id to scheduled_tasks
+    if current_version < 12 {
+        migration_012_scheduled_tasks_agent_id(conn)?;
+        set_schema_version(conn, 12)?;
+    }
+
+    // Version 13: Add analysis workflow tables
+    if current_version < 13 {
+        migration_013_analysis_workflows(conn)?;
+        set_schema_version(conn, 13)?;
+    }
+
+    // Version 14: Extend scheduled_tasks with task_type, workflow_id, and notifications
+    if current_version < 14 {
+        migration_014_scheduled_tasks_notifications(conn)?;
+        set_schema_version(conn, 14)?;
+    }
+
+    // Version 15: Add project_id to scheduled_tasks
+    if current_version < 15 {
+        migration_015_scheduled_tasks_project_id(conn)?;
+        set_schema_version(conn, 15)?;
+    }
+
     Ok(())
 }
 
@@ -705,25 +735,6 @@ fn migration_006_workflow_tables(conn: &Connection) -> Result<()> {
         [],
     )?;
 
-    // Agent API keys
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS agent_api_keys (
-            id TEXT PRIMARY KEY,
-            agent_id TEXT NOT NULL,
-            key_hash TEXT NOT NULL,
-            label TEXT,
-            last_used_at TEXT,
-            created_at TEXT NOT NULL DEFAULT (datetime('now')),
-            revoked_at TEXT,
-            FOREIGN KEY (agent_id) REFERENCES agents(id) ON DELETE CASCADE
-        )",
-        [],
-    )?;
-    conn.execute(
-        "CREATE INDEX IF NOT EXISTS idx_agent_api_keys_agent ON agent_api_keys(agent_id)",
-        [],
-    )?;
-
     // Agent config revisions
     conn.execute(
         "CREATE TABLE IF NOT EXISTS agent_config_revisions (
@@ -1019,6 +1030,204 @@ fn migration_010_quota_windows(conn: &Connection) -> Result<()> {
     )?;
     conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_quota_windows_agent ON quota_windows(agent_id)",
+        [],
+    )?;
+
+    Ok(())
+}
+
+/// Migration 011: Add scheduled tasks
+fn migration_011_scheduled_tasks(conn: &Connection) -> Result<()> {
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS scheduled_tasks (
+            id TEXT PRIMARY KEY,
+            company_id TEXT NOT NULL,
+            name TEXT NOT NULL,
+            cron_expression TEXT NOT NULL,
+            prompt TEXT NOT NULL,
+            enabled INTEGER NOT NULL DEFAULT 1,
+            last_run_at TEXT,
+            next_run_at TEXT,
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+            FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE
+        )",
+        [],
+    )?;
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_scheduled_tasks_company ON scheduled_tasks(company_id)",
+        [],
+    )?;
+
+    Ok(())
+}
+
+/// Migration 012: Add agent_id to scheduled_tasks for custom agent selection
+fn migration_012_scheduled_tasks_agent_id(conn: &Connection) -> Result<()> {
+    // Check if agent_id column already exists (idempotent)
+    let columns: Vec<String> = {
+        let mut stmt = conn.prepare("SELECT name FROM pragma_table_info('scheduled_tasks')")?;
+        let rows: Vec<String> = stmt.query_map([], |row| row.get(0))?
+            .filter_map(|r| r.ok())
+            .collect();
+        rows
+    };
+
+    if !columns.contains(&"agent_id".to_string()) {
+        conn.execute(
+            "ALTER TABLE scheduled_tasks ADD COLUMN agent_id TEXT",
+            [],
+        )?;
+    }
+
+    Ok(())
+}
+
+/// Migration 013: Add analysis workflow tables
+fn migration_013_analysis_workflows(conn: &Connection) -> Result<()> {
+    // Analysis workflows table - defines reusable analysis templates
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS analysis_workflows (
+            id TEXT PRIMARY KEY,
+            company_id TEXT NOT NULL,
+            name TEXT NOT NULL,
+            description TEXT,
+            steps_json TEXT NOT NULL,
+            is_enabled INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+            FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE
+        )",
+        [],
+    )?;
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_analysis_workflows_company ON analysis_workflows(company_id)",
+        [],
+    )?;
+
+    // Analysis runs table - individual execution records
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS analysis_runs (
+            id TEXT PRIMARY KEY,
+            workflow_id TEXT NOT NULL,
+            company_id TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'pending',
+            triggered_by TEXT,
+            trigger_type TEXT NOT NULL DEFAULT 'manual',
+            started_at TEXT,
+            completed_at TEXT,
+            error TEXT,
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            FOREIGN KEY (workflow_id) REFERENCES analysis_workflows(id) ON DELETE CASCADE,
+            FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE
+        )",
+        [],
+    )?;
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_analysis_runs_workflow ON analysis_runs(workflow_id)",
+        [],
+    )?;
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_analysis_runs_company ON analysis_runs(company_id)",
+        [],
+    )?;
+
+    // Analysis run steps table - individual step results
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS analysis_run_steps (
+            id TEXT PRIMARY KEY,
+            run_id TEXT NOT NULL,
+            step_order INTEGER NOT NULL,
+            agent_id TEXT,
+            agent_role TEXT,
+            document_id TEXT,
+            status TEXT NOT NULL DEFAULT 'pending',
+            prompt TEXT,
+            result TEXT,
+            error TEXT,
+            started_at TEXT,
+            completed_at TEXT,
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            FOREIGN KEY (run_id) REFERENCES analysis_runs(id) ON DELETE CASCADE,
+            FOREIGN KEY (agent_id) REFERENCES agents(id) ON DELETE SET NULL,
+            FOREIGN KEY (document_id) REFERENCES company_documents(id) ON DELETE SET NULL
+        )",
+        [],
+    )?;
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_analysis_run_steps_run ON analysis_run_steps(run_id)",
+        [],
+    )?;
+
+    Ok(())
+}
+
+/// Migration 014: Extend scheduled_tasks with task_type, workflow_id, and notifications
+fn migration_014_scheduled_tasks_notifications(conn: &Connection) -> Result<()> {
+    // Get current columns
+    let columns: Vec<String> = {
+        let mut stmt = conn.prepare("SELECT name FROM pragma_table_info('scheduled_tasks')")?;
+        let rows: Vec<String> = stmt.query_map([], |row| row.get(0))?
+            .filter_map(|r| r.ok())
+            .collect();
+        rows
+    };
+
+    // Add task_type column if not exists
+    if !columns.contains(&"task_type".to_string()) {
+        conn.execute(
+            "ALTER TABLE scheduled_tasks ADD COLUMN task_type TEXT NOT NULL DEFAULT 'simple'",
+            [],
+        )?;
+    }
+
+    // Add workflow_id column if not exists
+    if !columns.contains(&"workflow_id".to_string()) {
+        conn.execute(
+            "ALTER TABLE scheduled_tasks ADD COLUMN workflow_id TEXT",
+            [],
+        )?;
+    }
+
+    // Add notifications_json column if not exists
+    if !columns.contains(&"notifications_json".to_string()) {
+        conn.execute(
+            "ALTER TABLE scheduled_tasks ADD COLUMN notifications_json TEXT NOT NULL DEFAULT '{}'",
+            [],
+        )?;
+    }
+
+    // Add index for workflow_id
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_scheduled_tasks_workflow ON scheduled_tasks(workflow_id)",
+        [],
+    )?;
+
+    Ok(())
+}
+
+/// Migration 015: Add project_id to scheduled_tasks
+fn migration_015_scheduled_tasks_project_id(conn: &Connection) -> Result<()> {
+    // Get current columns
+    let columns: Vec<String> = {
+        let mut stmt = conn.prepare("SELECT name FROM pragma_table_info('scheduled_tasks')")?;
+        let rows: Vec<String> = stmt.query_map([], |row| row.get(0))?
+            .filter_map(|r| r.ok())
+            .collect();
+        rows
+    };
+
+    // Add project_id column if not exists
+    if !columns.contains(&"project_id".to_string()) {
+        conn.execute(
+            "ALTER TABLE scheduled_tasks ADD COLUMN project_id TEXT REFERENCES projects(id) ON DELETE SET NULL",
+            [],
+        )?;
+    }
+
+    // Add index for project_id
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_scheduled_tasks_project ON scheduled_tasks(project_id)",
         [],
     )?;
 

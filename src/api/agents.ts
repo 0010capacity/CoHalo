@@ -1,7 +1,6 @@
 import type {
   Agent,
   AdapterEnvironmentTestResult,
-  AgentKeyCreated,
   AgentRuntimeState,
   AgentTaskSession,
   HeartbeatRun,
@@ -11,13 +10,6 @@ import type {
 import { isUuidLike, normalizeAgentUrlKey } from "@/lib/shared";
 import { ApiError, api, isTauri } from "./client";
 import { invoke } from "@tauri-apps/api/core";
-
-export interface AgentKey {
-  id: string;
-  name: string;
-  createdAt: Date;
-  revokedAt: Date | null;
-}
 
 export interface AdapterModel {
   id: string;
@@ -97,19 +89,31 @@ export const agentsApi = {
   },
   getConfiguration: (id: string, companyId?: string) =>
     api.get<Record<string, unknown>>(agentPath(id, companyId, "/configuration")),
-  listConfigRevisions: (id: string, companyId?: string) =>
-    api.get<AgentConfigRevision[]>(agentPath(id, companyId, "/config-revisions")),
-  getConfigRevision: (id: string, revisionId: string, companyId?: string) =>
-    api.get<AgentConfigRevision>(agentPath(id, companyId, `/config-revisions/${revisionId}`)),
-  rollbackConfigRevision: (id: string, revisionId: string, companyId?: string) =>
-    api.post<Agent>(agentPath(id, companyId, `/config-revisions/${revisionId}/rollback`), {}),
+  listConfigRevisions: (id: string, companyId?: string) => {
+    if (isTauri()) {
+      return invoke<AgentConfigRevision[]>("list_agent_config_revisions", { agentId: id });
+    }
+    return api.get<AgentConfigRevision[]>(agentPath(id, companyId, "/config-revisions"));
+  },
+  getConfigRevision: (id: string, revisionId: string, companyId?: string) => {
+    if (isTauri()) {
+      return invoke<AgentConfigRevision>("get_agent_config_revision", { id: revisionId });
+    }
+    return api.get<AgentConfigRevision>(agentPath(id, companyId, `/config-revisions/${revisionId}`));
+  },
+  rollbackConfigRevision: (id: string, revisionId: string, companyId?: string) => {
+    if (isTauri()) {
+      return invoke<Agent>("restore_agent_config_revision", { id: revisionId });
+    }
+    return api.post<Agent>(agentPath(id, companyId, `/config-revisions/${revisionId}/rollback`), {});
+  },
   create: (companyId: string, data: Record<string, unknown>) => {
     if (isTauri()) {
       return api.post<Agent>(
         `/companies/${companyId}/agents`,
         data,
         "create_agent",
-        { input: { companyId, ...data } },
+        { input: { company_id: companyId, ...data } },
       );
     }
     return api.post<Agent>(`/companies/${companyId}/agents`, data);
@@ -133,11 +137,6 @@ export const agentsApi = {
     }
     return api.delete<{ ok: true }>(agentPath(id, companyId));
   },
-  listKeys: (id: string, companyId?: string) => api.get<AgentKey[]>(agentPath(id, companyId, "/keys")),
-  createKey: (id: string, name: string, companyId?: string) =>
-    api.post<AgentKeyCreated>(agentPath(id, companyId, "/keys"), { name }),
-  revokeKey: (agentId: string, keyId: string, companyId?: string) =>
-    api.delete<{ ok: true }>(agentPath(agentId, companyId, `/keys/${encodeURIComponent(keyId)}`)),
   runtimeState: (id: string, companyId?: string) => {
     if (isTauri()) {
       return invoke<AgentRuntimeState | null>("get_agent_runtime_state", { agentId: id });
@@ -174,19 +173,33 @@ export const agentsApi = {
     companyId: string,
     type: string,
     data: { adapterConfig: Record<string, unknown> },
-  ) =>
-    api.post<AdapterEnvironmentTestResult>(
+  ) => {
+    if (isTauri()) {
+      return invoke<AdapterEnvironmentTestResult>("test_adapter_environment", {
+        adapterType: type,
+        config: data.adapterConfig,
+      });
+    }
+    return api.post<AdapterEnvironmentTestResult>(
       `/companies/${companyId}/adapters/${type}/test-environment`,
       data,
-    ),
+    );
+  },
   globalTestEnvironment: (
     type: string,
     data: { adapterConfig: Record<string, unknown> },
-  ) =>
-    api.post<AdapterEnvironmentTestResult>(
+  ) => {
+    if (isTauri()) {
+      return invoke<AdapterEnvironmentTestResult>("test_adapter_environment", {
+        adapterType: type,
+        config: data.adapterConfig,
+      });
+    }
+    return api.post<AdapterEnvironmentTestResult>(
       `/adapters/${type}/test-environment`,
       data,
-    ),
+    );
+  },
   invoke: (id: string, companyId?: string) => {
     if (isTauri()) {
       return invoke<HeartbeatRun>("invoke_agent", { agentId: id });

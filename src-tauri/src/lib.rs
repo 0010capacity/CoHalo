@@ -7,6 +7,10 @@ pub mod runtime;
 pub mod adapters;
 pub mod messenger;
 pub mod scheduler;
+pub mod services;
+pub mod tray;
+pub mod shortcuts;
+pub mod notifications;
 
 use std::sync::Arc;
 use tauri::Manager;
@@ -20,15 +24,12 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_shell::init())
+        .plugin(tauri_plugin_log::Builder::default().build())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(tauri_plugin_store::Builder::new().build())
         .setup(|app| {
-            if cfg!(debug_assertions) {
-                app.handle().plugin(
-                    tauri_plugin_log::Builder::default()
-                        .level(log::LevelFilter::Info)
-                        .build(),
-                )?;
-            }
-
             // Initialize database
             let db = Database::new(&app.handle())?;
             app.manage(db);
@@ -56,6 +57,12 @@ pub fn run() {
             let app_for_scheduler = app.handle().clone();
             scheduler::start_scheduler(app_for_scheduler, db_path_copy, registry.clone(), adapters.clone());
 
+            // Setup system tray
+            tray::setup_tray(app.handle())?;
+
+            // Setup global shortcuts
+            shortcuts::setup_shortcuts(app.handle())?;
+
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -65,6 +72,7 @@ pub fn run() {
             commands::create_company,
             commands::update_company,
             commands::delete_company,
+            commands::reset_all_companies,
             // Agents
             commands::get_agents,
             commands::get_agent,
@@ -183,10 +191,6 @@ pub fn run() {
             commands::get_agent_config_revision,
             commands::create_agent_config_revision,
             commands::restore_agent_config_revision,
-            // Agent API keys
-            commands::create_agent_api_key,
-            commands::list_agent_api_keys,
-            commands::revoke_agent_api_key,
             // Activity
             commands::list_activities,
             // Dashboard
@@ -254,6 +258,18 @@ pub fn run() {
             commands::update_scheduled_task,
             commands::delete_scheduled_task,
             commands::toggle_scheduled_task,
+            // Prompt helper
+            commands::refine_schedule_prompt,
+            // Analysis workflows
+            commands::list_analysis_workflows,
+            commands::get_analysis_workflow,
+            commands::create_analysis_workflow,
+            commands::delete_analysis_workflow,
+            commands::list_analysis_runs,
+            commands::get_analysis_run,
+            commands::get_analysis_run_steps,
+            commands::trigger_analysis_run,
+            commands::extract_issues_from_report,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
