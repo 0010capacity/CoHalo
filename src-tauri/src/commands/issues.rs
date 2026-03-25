@@ -42,13 +42,13 @@ pub async fn create_issue(db: State<'_, Database>, input: CreateIssue) -> Result
         "SELECT issue_prefix FROM companies WHERE id = ?",
         [&input.company_id],
         |row| row.get(0)
-    ).unwrap_or_else(|_| "PAP".to_string());
+    ).map_err(|_| AppError::NotFound(format!("Company not found: {}", input.company_id)))?;
 
     let issue_number: i32 = conn.query_row(
         "UPDATE companies SET issue_counter = issue_counter + 1, updated_at = ? WHERE id = ? RETURNING issue_counter",
         [&now, &input.company_id],
         |row| row.get(0)
-    ).unwrap_or(1);
+    ).map_err(|_| AppError::NotFound(format!("Failed to increment issue counter for company: {}", input.company_id)))?;
 
     let identifier = format!("{}-{}", company_prefix, issue_number);
 
