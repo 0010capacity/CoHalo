@@ -1299,3 +1299,220 @@ pub async fn update_secretary_settings(
     fetch_agent(&conn, &id)
 }
 
+// ============== Apply Org Template ==============
+
+#[derive(Debug, Deserialize)]
+pub struct ApplyTemplateInput {
+    pub template_key: String,
+    pub adapter_type: Option<String>,
+    pub adapter_config: Option<serde_json::Value>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct ApplyTemplateResult {
+    pub created: Vec<Agent>,
+    pub errors: Vec<String>,
+}
+
+/// Template agent definition (mirrors TypeScript OrgTemplateV2Agent)
+#[derive(Debug, Clone)]
+struct TemplateAgent {
+    key: String,
+    name: String,
+    role: String,
+    title: Option<String>,
+    capabilities: Option<String>,
+    reports_to_key: Option<String>,
+}
+
+/// Get template agents by template key
+fn get_template_agents(template_key: &str) -> Option<Vec<TemplateAgent>> {
+    match template_key {
+        "solo_founder" => Some(vec![
+            TemplateAgent {
+                key: "ceo".to_string(),
+                name: "CEO".to_string(),
+                role: "ceo".to_string(),
+                title: Some("Chief Executive Officer".to_string()),
+                capabilities: Some("Strategic leadership, company vision, decision making, resource allocation".to_string()),
+                reports_to_key: None,
+            },
+            TemplateAgent {
+                key: "secretary".to_string(),
+                name: "Secretary".to_string(),
+                role: "secretary".to_string(),
+                title: Some("Executive Secretary".to_string()),
+                capabilities: Some("Administrative support, scheduling, coordination, documentation".to_string()),
+                reports_to_key: Some("ceo".to_string()),
+            },
+        ]),
+        "lean_product_team" => Some(vec![
+            TemplateAgent {
+                key: "ceo".to_string(),
+                name: "CEO".to_string(),
+                role: "ceo".to_string(),
+                title: Some("Chief Executive Officer".to_string()),
+                capabilities: Some("Strategic leadership, product vision, stakeholder management".to_string()),
+                reports_to_key: None,
+            },
+            TemplateAgent {
+                key: "pm".to_string(),
+                name: "PM".to_string(),
+                role: "pm".to_string(),
+                title: Some("Product Manager".to_string()),
+                capabilities: Some("Feature specification, sprint planning, user research, roadmap management".to_string()),
+                reports_to_key: Some("ceo".to_string()),
+            },
+            TemplateAgent {
+                key: "engineer".to_string(),
+                name: "Engineer".to_string(),
+                role: "engineer".to_string(),
+                title: Some("Software Engineer".to_string()),
+                capabilities: Some("Full-stack development, feature implementation, bug fixing".to_string()),
+                reports_to_key: Some("pm".to_string()),
+            },
+            TemplateAgent {
+                key: "designer".to_string(),
+                name: "Designer".to_string(),
+                role: "designer".to_string(),
+                title: Some("Product Designer".to_string()),
+                capabilities: Some("UI/UX design, prototyping, user research, design systems".to_string()),
+                reports_to_key: Some("pm".to_string()),
+            },
+        ]),
+        "engineering_core" => Some(vec![
+            TemplateAgent {
+                key: "ceo".to_string(),
+                name: "CEO".to_string(),
+                role: "ceo".to_string(),
+                title: Some("Chief Executive Officer".to_string()),
+                capabilities: Some("Strategic leadership, company vision, resource allocation".to_string()),
+                reports_to_key: None,
+            },
+            TemplateAgent {
+                key: "cto".to_string(),
+                name: "CTO".to_string(),
+                role: "cto".to_string(),
+                title: Some("Chief Technology Officer".to_string()),
+                capabilities: Some("Technical leadership, architecture decisions, code review, technology strategy".to_string()),
+                reports_to_key: Some("ceo".to_string()),
+            },
+            TemplateAgent {
+                key: "senior_engineer".to_string(),
+                name: "Senior Engineer".to_string(),
+                role: "engineer".to_string(),
+                title: Some("Senior Software Engineer".to_string()),
+                capabilities: Some("Full-stack development, code review, mentoring, technical design".to_string()),
+                reports_to_key: Some("cto".to_string()),
+            },
+            TemplateAgent {
+                key: "engineer".to_string(),
+                name: "Engineer".to_string(),
+                role: "engineer".to_string(),
+                title: Some("Software Engineer".to_string()),
+                capabilities: Some("Software development, bug fixing, feature implementation, testing".to_string()),
+                reports_to_key: Some("senior_engineer".to_string()),
+            },
+            TemplateAgent {
+                key: "qa".to_string(),
+                name: "QA".to_string(),
+                role: "qa".to_string(),
+                title: Some("QA Engineer".to_string()),
+                capabilities: Some("Test planning, automated testing, bug reporting, quality assurance".to_string()),
+                reports_to_key: Some("cto".to_string()),
+            },
+            TemplateAgent {
+                key: "devops".to_string(),
+                name: "DevOps".to_string(),
+                role: "devops".to_string(),
+                title: Some("DevOps Engineer".to_string()),
+                capabilities: Some("CI/CD pipelines, infrastructure, deployment, monitoring".to_string()),
+                reports_to_key: Some("cto".to_string()),
+            },
+        ]),
+        _ => None,
+    }
+}
+
+#[tauri::command]
+pub async fn apply_template(
+    db: State<'_, Database>,
+    company_id: String,
+    input: ApplyTemplateInput,
+) -> Result<ApplyTemplateResult> {
+    let conn = db.get_connection()?;
+
+    let template_agents = match get_template_agents(&input.template_key) {
+        Some(agents) => agents,
+        None => {
+            return Ok(ApplyTemplateResult {
+                created: vec![],
+                errors: vec![format!("Unknown template: {}", input.template_key)],
+            });
+        }
+    };
+
+    let now = chrono::Utc::now().to_rfc3339();
+    let adapter_type = input.adapter_type.unwrap_or_else(|| "process".to_string());
+    let adapter_config_str = serde_json::to_string(
+        &input.adapter_config.unwrap_or_else(|| serde_json::json!({}))
+    ).unwrap_or_else(|_| "{}".to_string());
+    let runtime_config = "{}".to_string();
+    let permissions = "{}".to_string();
+
+    // First, collect all agents to create and their IDs
+    let mut agent_keys_to_ids: std::collections::HashMap<String, String> = std::collections::HashMap::new();
+    for agent in &template_agents {
+        agent_keys_to_ids.insert(agent.key.clone(), Uuid::new_v4().to_string());
+    }
+
+    let mut created_agents: Vec<Agent> = vec![];
+    let mut errors: Vec<String> = vec![];
+
+    // Create each agent
+    for template_agent in &template_agents {
+        let agent_id = agent_keys_to_ids.get(&template_agent.key).cloned().unwrap_or_else(|| Uuid::new_v4().to_string());
+        let reports_to = template_agent.reports_to_key
+            .as_ref()
+            .and_then(|k| agent_keys_to_ids.get(k))
+            .cloned();
+
+        let result = conn.execute(
+            "INSERT INTO agents (id, company_id, name, role, title, icon, adapter_type, adapter_config, runtime_config, permissions, reports_to, capabilities, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            rusqlite::params![
+                agent_id,
+                company_id,
+                template_agent.name,
+                template_agent.role,
+                template_agent.title,
+                None::<String>,
+                adapter_type,
+                adapter_config_str,
+                runtime_config,
+                permissions,
+                reports_to,
+                template_agent.capabilities,
+                now,
+                now
+            ],
+        );
+
+        match result {
+            Ok(_) => {
+                if let Ok(agent) = fetch_agent(&conn, &agent_id) {
+                    created_agents.push(agent);
+                }
+            }
+            Err(e) => {
+                errors.push(format!("Failed to create agent {}: {}", template_agent.name, e));
+            }
+        }
+    }
+
+    Ok(ApplyTemplateResult {
+        created: created_agents,
+        errors,
+    })
+}
+

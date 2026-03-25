@@ -193,6 +193,8 @@ pub fn run() {
             commands::restore_agent_config_revision,
             // Secretary
             commands::update_secretary_settings,
+            // Apply template
+            commands::apply_template,
             // Activity
             commands::list_activities,
             // Dashboard
