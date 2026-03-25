@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, useCallback, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -8,7 +8,6 @@ import { useDialog } from "../context/DialogContext";
 import { useCompany } from "../context/CompanyContext";
 import { companiesApi } from "../api/companies";
 import { agentsApi } from "../api/agents";
-import { issuesApi } from "../api/issues";
 import { writePersonaFile } from "../api/personas";
 import { generatePersonaContent } from "../lib/personas";
 import { queryKeys } from "../lib/queryKeys";
@@ -18,8 +17,6 @@ import {
   getTemplateLabel,
   getTemplateDescription,
   getTemplateAgentName,
-  getTemplateFirstTaskTitle,
-  getTemplateFirstTaskDescription,
   getHiringOrderPrefix,
   getSeedScopeNote,
   type CompanyTemplateKey,
@@ -65,7 +62,7 @@ import {
   Users
 } from "lucide-react";
 
-type Step = 0 | 1 | 1.5 | 2 | 2.5 | 3 | 4;
+type Step = 0 | 1 | 1.5 | 2 | 2.5 | 3;
 type AdapterType =
   | "claude_local"
   | "codex_local"
@@ -275,12 +272,6 @@ export function OnboardingWizard() {
   const [secretaryTone, setSecretaryTone] = useState<"friendly" | "neutral" | "formal">("friendly");
   const [secretaryLanguage, setSecretaryLanguage] = useState<"ko" | "en">("ko");
 
-  // Step 3
-  const [taskTitle, setTaskTitle] = useState(() => getTemplateFirstTaskTitle(t, "balanced_startup"));
-  const [taskDescription, setTaskDescription] = useState(
-    () => getTemplateFirstTaskDescription(t, "balanced_startup")
-  );
-
   // Step 0 - Language selection
   const [selectedLanguage, setSelectedLanguage] = useState<"en" | "ko">(() => {
     const saved = localStorage.getItem("cohalo.language");
@@ -291,15 +282,6 @@ export function OnboardingWizard() {
   });
 
 
-  // Auto-grow textarea for task description
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const autoResizeTextarea = useCallback(() => {
-    const el = textareaRef.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = el.scrollHeight + "px";
-  }, []);
-
   // Created entity IDs — pre-populate from existing company when skipping step 1
   const [createdCompanyId, setCreatedCompanyId] = useState<string | null>(
     existingCompanyId ?? null
@@ -309,7 +291,6 @@ export function OnboardingWizard() {
   >(null);
   const [createdAgentId, setCreatedAgentId] = useState<string | null>(null);
   const [createdSecretaryId, setCreatedSecretaryId] = useState<string | null>(null);
-  const [createdIssueRef, setCreatedIssueRef] = useState<string | null>(null);
 
   const selectedTemplateConfig = useMemo(() => getCompanyTemplateConfigByKey(companyTemplate), [companyTemplate]);
 
@@ -359,28 +340,6 @@ export function OnboardingWizard() {
     const company = companies.find((c) => c.id === createdCompanyId);
     if (company) setCreatedCompanyPrefix(company.issuePrefix);
   }, [onboardingOpen, createdCompanyId, createdCompanyPrefix, companies]);
-
-  // Resize textarea when step 3 is shown or description changes
-  useEffect(() => {
-    if (step === 3) autoResizeTextarea();
-  }, [step, taskDescription, autoResizeTextarea]);
-
-  useEffect(() => {
-    if (!onboardingOpen || step !== 1) return;
-    if (!taskTitle.trim() || taskTitle === "Create your CEO HEARTBEAT.md") {
-      setTaskTitle(getTemplateFirstTaskTitle(t, companyTemplate));
-    }
-    if (!taskDescription.trim()) {
-      setTaskDescription(getTemplateFirstTaskDescription(t, companyTemplate));
-    }
-  }, [
-    onboardingOpen,
-    step,
-    t,
-    companyTemplate,
-    taskTitle,
-    taskDescription,
-  ]);
 
   const {
     data: adapterModels,
@@ -442,13 +401,10 @@ export function OnboardingWizard() {
     setAdapterEnvLoading(false);
     setForceUnsetAnthropicApiKey(false);
     setUnsetAnthropicLoading(false);
-    setTaskTitle(getTemplateFirstTaskTitle(t, "balanced_startup"));
-    setTaskDescription(getTemplateFirstTaskDescription(t, "balanced_startup"));
     setCreatedCompanyId(null);
     setCreatedCompanyPrefix(null);
     setCreatedAgentId(null);
     setCreatedSecretaryId(null);
-    setCreatedIssueRef(null);
     setSecretaryName("Loki");
     setSecretaryTone("friendly");
     setSecretaryLanguage("ko");
@@ -673,9 +629,14 @@ export function OnboardingWizard() {
 
         if (result.errors.length > 0) {
           console.warn("Some agents from org template failed to create:", result.errors);
+          setError(`일부 에이전트 생성 실패: ${result.errors.join(", ")}`);
         }
       } catch (templateError) {
         console.error("Failed to apply org template:", templateError);
+        const errorMsg = templateError instanceof Error ? templateError.message : String(templateError);
+        setError(`조직 템플릿 적용 실패: ${errorMsg}`);
+        setLoading(false);
+        return;
       }
 
       queryClient.invalidateQueries({
@@ -816,9 +777,12 @@ export function OnboardingWizard() {
   }
 
   async function handleLaunch() {
-    if (!createdAgentId) return;
+    // Navigate even if CEO wasn't created
     setLoading(true);
-    setError(null);
+    // Only clear error if CEO was created successfully
+    if (createdAgentId) {
+      setError(null);
+    }
     setLoading(false);
     reset();
     closeOnboarding();
