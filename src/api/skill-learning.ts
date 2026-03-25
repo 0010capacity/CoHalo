@@ -1,4 +1,4 @@
-import { api } from "./client";
+import { api, isTauri } from "./client";
 
 // Types for skill learning - TODO: move to @cohalo/shared
 export type SkillLearnProvider = "github" | "clawhub" | "npm" | "local";
@@ -62,8 +62,24 @@ export interface SyncResult {
 
 export const skillLearningApi = {
   // Create a new learning job
-  learn: (input: CreateSkillLearnInput) =>
-    api.post<SkillLearnJob>("/skill-learning/learn", input),
+  learn: (input: CreateSkillLearnInput) => {
+    if (isTauri()) {
+      // Stub: skill-learning not yet implemented in Tauri backend
+      const job: SkillLearnJob = {
+        id: "",
+        repo: input.repo,
+        skillId: input.skillId ?? null,
+        providers: input.providers,
+        status: "queued",
+        error: null,
+        createdAt: new Date().toISOString(),
+        startedAt: null,
+        completedAt: null,
+      };
+      return Promise.resolve(job);
+    }
+    return api.post<SkillLearnJob>("/skill-learning/learn", input);
+  },
 
   // Get a specific job
   getJob: (jobId: string) =>
@@ -100,6 +116,11 @@ export const skillLearningApi = {
     api.get<InstalledSkillsResult>("/skill-learning/installed"),
 
   // Sync installed skills to database
-  syncInstalled: () =>
-    api.post<SyncResult>("/skill-learning/sync", {}),
+  syncInstalled: () => {
+    if (isTauri()) {
+      // Stub: skill-learning sync not yet implemented in Tauri backend
+      return Promise.resolve({ synced: 0, skills: [] });
+    }
+    return api.post<SyncResult>("/skill-learning/sync", {});
+  },
 };

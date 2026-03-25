@@ -271,9 +271,20 @@ export const agentsApi = {
       adapterConfig?: Record<string, unknown>;
       dissolveExisting?: boolean;
     },
-  ) =>
-    api.post<{ created: Agent[]; errors: string[] }>(
+  ) => {
+    if (isTauri()) {
+      return invoke<{ created: Agent[]; errors: string[] }>("apply_template", {
+        companyId,
+        input: {
+          template_key: data.templateKey,
+          adapter_type: data.adapterType ?? null,
+          adapter_config: data.adapterConfig ?? null,
+        },
+      });
+    }
+    return api.post<{ created: Agent[]; errors: string[] }>(
       `/companies/${companyId}/agents/batch-from-template`,
       data,
-    ),
+    );
+  },
 };

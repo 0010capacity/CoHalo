@@ -1,4 +1,4 @@
-import { api } from "./client";
+import { api, isTauri } from "./client";
 
 export interface SkillCatalogEntry {
   rank: number;
@@ -31,10 +31,26 @@ export interface SkillCatalogDetailResult {
 }
 
 export const skillCatalogApi = {
-  list: () => api.get<SkillCatalogListResult>("/skill-catalog"),
-  getDetail: (source: string, skillId: string) =>
-    api.get<SkillCatalogDetailResult>(
+  list: () => {
+    if (isTauri()) {
+      // Stub: skill-catalog not yet implemented in Tauri backend
+      return Promise.resolve({ skills: [], fromCache: false });
+    }
+    return api.get<SkillCatalogListResult>("/skill-catalog");
+  },
+  getDetail: (source: string, skillId: string) => {
+    if (isTauri()) {
+      // Stub: skill-catalog not yet implemented in Tauri backend
+      return Promise.resolve({ ok: true, detail: null, fromCache: false });
+    }
+    return api.get<SkillCatalogDetailResult>(
       `/skill-catalog/detail?source=${encodeURIComponent(source)}&skillId=${encodeURIComponent(skillId)}`
-    ),
-  clearCache: () => api.post<{ ok: boolean }>("/skill-catalog/clear-cache", {}),
+    );
+  },
+  clearCache: () => {
+    if (isTauri()) {
+      return Promise.resolve({ ok: true });
+    }
+    return api.post<{ ok: boolean }>("/skill-catalog/clear-cache", {});
+  },
 };

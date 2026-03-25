@@ -26,7 +26,7 @@ export async function writePersonaFile(
 
   return invoke<WritePersonaFileOutput>("write_persona_file", {
     input: {
-      workspacePath: input.workspacePath,
+      workspace_path: input.workspacePath,
       role: input.role,
       content: input.content,
     },
