@@ -1,43 +1,40 @@
-node_modules/
-dist/
-.env
-*.tsbuildinfo
-drizzle/meta/
-.vite/
-coverage/
-.DS_Store
-data/
-.cohalo/
-.pnpm-store/
-tmp-*
-cli/tmp/
 
-# Scratch/seed scripts (but not scripts/ dir)
-check-*.mjs
 !scripts/check-*.mjs
+# Build artifacts in src directories
+# Editor / tool temp files
+# Playwright
+# Scratch/seed scripts (but not scripts/ dir)
+# npm publish build artifacts
+*.tmp
+*.tsbuildinfo
+.DS_Store
+.claude/settings.local.json
+.cohalo-local/
+.cohalo/
+.env
+.pnpm-store/
+.vite/
+.vscode/
+check-*.mjs
+cli/package.dev.json
+cli/tmp/
+coverage/
+data/
+dist/
+drizzle/meta/
+firebase-debug.log
 new-agent*.json
 newcompany.json
+node_modules/
+packages/db/seed-*.mjs
 seed-*.mjs
 server/check-*.mjs
 server/seed-*.mjs
-packages/db/seed-*.mjs
-
-# npm publish build artifacts
-cli/package.dev.json
-
-# Build artifacts in src directories
-server/src/**/*.js
-server/src/**/*.js.map
 server/src/**/*.d.ts
 server/src/**/*.d.ts.map
-tmp/
-
-# Editor / tool temp files
-*.tmp
-.vscode/
-.claude/settings.local.json
-.cohalo-local/
-
-# Playwright
-tests/e2e/test-results/
+server/src/**/*.js
+server/src/**/*.js.map
 tests/e2e/playwright-report/firebase-debug.log
+tests/e2e/test-results/
+tmp-*
+tmp/
